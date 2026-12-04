@@ -1,0 +1,91 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import YAML from "yaml";
+
+export type Gate = "pause" | "continue";
+export type Format = "long" | "short" | "carousel";
+
+export interface StageDef {
+  name: string;
+  title: string;
+  /** "person" = this stage is done by the person (recording, capture). */
+  doneBy: "agent" | "person" | "studio";
+  /** Formats that skip this stage. */
+  skipFor?: Format[];
+}
+
+export interface BrandConfig {
+  /** Gate after each stage. Stages not listed continue. */
+  gates: Record<string, Gate>;
+}
+
+export interface Config {
+  /** Folder holding studio.yaml; relative paths below resolve against it. */
+  home: string;
+  libraryDir: string;
+  projectsDir: string;
+  indexFile: string;
+  ffmpeg: string;
+  ffprobe: string;
+  port: number;
+  stages: StageDef[];
+  brands: Record<string, BrandConfig>;
+  /** Upper limit of judge revise rounds before asking the person (spec Q8). */
+  maxReviseRounds: number;
+}
+
+// Defaults in code, overrides in studio.yaml, then studio.local.yaml (not in git).
+export const DEFAULT_STAGES: StageDef[] = [
+  { name: "ideate", title: "Ideate", doneBy: "agent" },
+  { name: "brief", title: "Brief", doneBy: "agent" },
+  { name: "research", title: "Research", doneBy: "agent" },
+  { name: "script", title: "Script", doneBy: "agent" },
+  { name: "record", title: "Record and capture", doneBy: "person", skipFor: ["carousel"] },
+  { name: "assemble", title: "Assemble", doneBy: "agent" },
+  { name: "preview", title: "Preview", doneBy: "studio" },
+  { name: "review", title: "Review", doneBy: "agent" },
+  { name: "package", title: "Package", doneBy: "agent" },
+  { name: "handoff", title: "Hand off", doneBy: "agent" },
+];
+
+const DEFAULT_GATES: Record<string, Gate> = { script: "pause", review: "pause" }; // spec Q4
+
+export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Config {
+  const home = findHome(path.resolve(start));
+  const raw = { ...readYaml(path.join(home, "studio.yaml")), ...readYaml(path.join(home, "studio.local.yaml")) };
+  const rel = (p: string) => (path.isAbsolute(p) ? p : path.join(home, p));
+  const libraryDir = rel(raw.libraryDir ?? "library");
+  const brands: Record<string, BrandConfig> = {};
+  const rawBrands = raw.brands ?? { A: {}, B: {} };
+  for (const [name, b] of Object.entries<any>(rawBrands)) {
+    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) } };
+  }
+  return {
+    home,
+    libraryDir,
+    projectsDir: rel(raw.projectsDir ?? "projects"),
+    indexFile: rel(raw.indexFile ?? path.join(path.relative(home, libraryDir) || ".", ".index", "index.db")),
+    ffmpeg: raw.ffmpeg ?? "ffmpeg",
+    ffprobe: raw.ffprobe ?? "ffprobe",
+    port: Number(raw.port ?? 7374),
+    stages: raw.stages ?? DEFAULT_STAGES,
+    brands,
+    maxReviseRounds: Number(raw.maxReviseRounds ?? 3),
+  };
+}
+
+/** Walk up from start to the folder that has studio.yaml; fall back to start. */
+function findHome(start: string): string {
+  let dir = start;
+  for (;;) {
+    if (existsSync(path.join(dir, "studio.yaml"))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return start;
+    dir = up;
+  }
+}
+
+function readYaml(file: string): any {
+  if (!existsSync(file)) return {};
+  return YAML.parse(readFileSync(file, "utf8")) ?? {};
+}

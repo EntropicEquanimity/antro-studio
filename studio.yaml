@@ -1,0 +1,15 @@
+# antro-studio settings. Defaults live in code (src/config/config.ts); this file overrides them.
+# Put machine-specific overrides (e.g. a library on another drive) in studio.local.yaml, which git ignores.
+
+libraryDir: library        # shared library; big media files are git-ignored, metadata is versioned
+projectsDir: projects      # one folder per project (git-ignored)
+ffmpeg: ffmpeg             # full path if not on PATH
+ffprobe: ffprobe
+port: 7374                 # web UI (S5)
+maxReviseRounds: 3         # judge revise rounds before asking the person
+
+brands:
+  A:                       # game dev progress and advertising
+    gates: { script: pause, review: pause }
+  B:                       # interesting topics
+    gates: { script: pause, review: pause }
