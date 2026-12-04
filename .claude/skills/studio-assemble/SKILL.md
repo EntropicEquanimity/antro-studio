@@ -12,6 +12,6 @@ Start only after the person has recorded: `project_status` should list `media/ra
 3. `project_advance` (assemble → preview).
 4. **Preview** with `render` and `quality: preview`. When the hard checks pass, the Preview stage finishes on its own.
    - If checks fail, read the messages. Typical fixes: too long → cut beats in `timeline.json` (`timeline_get`, `timeline_put`) or send the project back to script; black frames → more capture footage is needed (ask the person); licences → pick another asset.
-5. The project is now at **review**. Until the judge exists (S3), call `project_advance` so the Review gate pauses for the person. Tell them the preview is at `renders/preview.mp4`.
+5. The project is now at **review**. Follow `studio-review`: a fresh judge agent scores the preview. If it sends the project back here, the fixes are in `notes`. Apply every priority 1 fix, then repeat steps 3–5.
 
 Don't render `final` before the person approves the review.

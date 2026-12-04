@@ -14,6 +14,8 @@ import { gameActivity } from "../sources/gamedev.js";
 import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
+import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { listRubrics, loadRubric, settleReview, type JudgeInput, type Review } from "../taste/rubric.js";
 
 export interface ProjectView {
   project: Project;
@@ -95,12 +97,14 @@ export class StudioApi {
   }
 
   async advance(id: string, note?: string): Promise<ProjectView> {
+    await this.recordAgreement(id, "approved");
     await this.s.projects.advance(id, this.actor, note);
     return this.projectStatus(id);
   }
 
   async sendBack(id: string, stage: string, note: string): Promise<ProjectView> {
     await this.guard(id);
+    await this.recordAgreement(id, "sent_back");
     await this.s.projects.sendBack(id, stage, this.actor, note);
     return this.projectStatus(id);
   }
@@ -171,7 +175,8 @@ export class StudioApi {
     await this.guard(id);
     const text = await this.s.docs.read(id, "script");
     const script = text ? parseScript(text) : undefined;
-    return this.s.production.assemble(id, { ...o, title: o.title ?? script?.hook, style: o.style ?? script?.style });
+    const pickedHook = await this.s.taste.picked(id, "hook");
+    return this.s.production.assemble(id, { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style });
   }
 
   timelineGet(id: string): Promise<Timeline> {
@@ -231,6 +236,174 @@ export class StudioApi {
       mood: [...new Set([...cur.mood, ...(o.mood ?? [])])],
       license: { ...cur.license, ...Object.fromEntries(Object.entries(o.license ?? {}).filter(([, v]) => v !== undefined)) },
     });
+  }
+
+  // ------------------------------------------------------------ taste (stage 8)
+
+  rubricGet(brand: string, format: string) {
+    return loadRubric(this.s.config.libraryDir, brand, format);
+  }
+
+  rubricList() {
+    return listRubrics(this.s.config.libraryDir);
+  }
+
+  /**
+   * Build the review pack for the judge from the latest render (spec 5.2). The project should be
+   * at Review with a passing preview; the pack lands in review/pack/.
+   */
+  async reviewPack(id: string) {
+    const p = await this.s.projects.get(id);
+    const folder = this.s.projects.folder(id);
+    const video = ["renders/preview.mp4", "renders/final.mp4"].map((f) => path.join(folder, f)).find((f) => existsSync(f));
+    if (!video) throw new ProjectError("no_render", "render a preview first");
+    const rubric = loadRubric(this.s.config.libraryDir, p.brand, p.format);
+    const previous = await this.reviewsThisCycle(p);
+    const checks = await readJson<{ pass: boolean; results: any[] }>(path.join(folder, "checks.json"));
+    return buildReviewPack({
+      project: { id, title: p.title, brand: p.brand, format: p.format },
+      round: previous.length + 1,
+      maxRounds: this.s.config.maxReviseRounds,
+      video,
+      timeline: await this.s.production.timeline(id),
+      rubric,
+      checks,
+      scriptText: await this.s.docs.read(id, "script"),
+      references: await this.closestReferences(p),
+      picks: (await this.s.taste.picks(p.brand, 10)).map(({ topic, chosen, rejected, reason }) => ({ topic, chosen, rejected, reason })),
+      lessons: await this.s.taste.lessons(p.brand),
+      previous,
+      outDir: path.join(folder, "review", "pack"),
+      ffmpeg: this.s.config.ffmpeg,
+    });
+  }
+
+  /**
+   * The judge's verdict, checked against the rubric (see settleReview), saved as review.json, then acted on:
+   * pass finishes Review (the brand's gate may pause it for the person), revise sends the project
+   * back to the earliest stage the fixes name, ask_person stops it for the person.
+   */
+  async reviewSubmit(id: string, input: JudgeInput, by = "agent:judge"): Promise<{ review: Review; project: ProjectView }> {
+    const p = await this.guard(id);
+    const cur = this.s.projects.current(p);
+    if (cur?.name !== "review") throw new ProjectError("not_at_review", `project is at ${cur?.name ?? "the end"}, not review`);
+    const folder = this.s.projects.folder(id);
+    const checks = await readJson<{ pass: boolean }>(path.join(folder, "checks.json"));
+    const previous = await this.reviewsThisCycle(p);
+    const review = settleReview(input, loadRubric(this.s.config.libraryDir, p.brand, p.format), {
+      round: previous.length + 1,
+      maxRounds: this.s.config.maxReviseRounds,
+      hardChecksPass: checks?.pass ?? false,
+      by,
+      at: this.s.clock.now().toISOString(),
+    });
+    const all = await this.reviews(id);
+    await fs.mkdir(path.join(folder, "review"), { recursive: true });
+    await fs.writeFile(path.join(folder, "review", `${String(all.length + 1).padStart(2, "0")}.json`), JSON.stringify(review, null, 2) + "\n", "utf8");
+    await fs.writeFile(path.join(folder, "review.json"), JSON.stringify(review, null, 2) + "\n", "utf8");
+
+    const head = `judge round ${review.round}: ${review.verdict}, ${review.weighted}/5`;
+    if (review.verdict === "pass") {
+      await this.s.projects.advance(id, by, `${head}. ${review.summary}`);
+    } else if (review.verdict === "revise") {
+      const order = ["script", "record", "assemble"] as const;
+      const stage = order.find((st) => review.fixes.some((f) => f.stage === st)) ?? "assemble";
+      const fixes = [...review.fixes].sort((a, b) => a.priority - b.priority).map((f) => `[P${f.priority}${f.atS != null ? ` @${f.atS}s` : ""}] ${f.fix}`).join(" ");
+      await this.s.projects.sendBack(id, stage, by, `${head}. ${fixes}`);
+    } else {
+      await this.s.projects.requestPerson(id, by, `${head}. ${review.summary}`);
+    }
+    return { review, project: await this.projectStatus(id) };
+  }
+
+  async reviews(id: string): Promise<Review[]> {
+    const dir = path.join(this.s.projects.folder(id), "review");
+    const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((n) => /^\d+\.json$/.test(n)).sort();
+    return Promise.all(names.map(async (n) => JSON.parse(await fs.readFile(path.join(dir, n), "utf8")) as Review));
+  }
+
+  async abCreate(id: string, c: { topic: string; question: string; options: { label: string; value: string }[] }) {
+    await this.guard(id);
+    return this.s.taste.abCreate(id, c, this.actor);
+  }
+
+  abList(id: string) {
+    return this.s.taste.abList(id);
+  }
+
+  async abPick(id: string, n: number, key: string, reason?: string) {
+    this.personOnly("make an A/B pick");
+    const p = await this.s.projects.get(id);
+    return this.s.taste.abPick(id, p.brand, n, key, reason);
+  }
+
+  tasteStats() {
+    return this.s.taste.agreement();
+  }
+
+  /** Raw material for the lessons file: hand edits, A/B picks, judge-person disagreements. */
+  async tasteSignals(brand: string) {
+    const projects = (await this.s.projects.list()).filter((p) => p.brand === brand).map((p) => p.id);
+    return {
+      handEdits: await this.s.taste.handEdits(projects),
+      picks: await this.s.taste.picks(brand, 50),
+      disagreements: await this.s.taste.disagreements(brand, 20),
+      lessonsFile: this.s.taste.lessonsFile(brand),
+      lessons: (await this.s.taste.lessons(brand)) ?? null,
+    };
+  }
+
+  lessonsGet(brand: string) {
+    return this.s.taste.lessons(brand);
+  }
+
+  lessonsWrite(brand: string, text: string) {
+    if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
+    return this.s.taste.writeLessons(brand, text);
+  }
+
+  async rubricPropose(rubric: string, title: string, body: string) {
+    if (!this.rubricList().includes(rubric)) throw new ProjectError("unknown_rubric", `no rubric ${rubric}`);
+    return this.s.taste.proposeRubricChange(rubric, title, body, this.actor);
+  }
+
+  /** Reviews since the person last acted on the project: the revise rounds of this cycle. */
+  private async reviewsThisCycle(p: Project): Promise<Review[]> {
+    const lastPerson = p.events.filter((e) => isPerson(e.actor)).at(-1)?.at ?? "";
+    return (await this.reviews(p.id)).filter((r) => r.at > lastPerson);
+  }
+
+  /** When the person acts on a project the judge reviewed, log whether they agreed (spec 5.3). */
+  private async recordAgreement(id: string, action: "approved" | "sent_back"): Promise<void> {
+    if (!this.person) return;
+    const p = await this.s.projects.get(id);
+    const cur = this.s.projects.current(p);
+    if (cur?.name !== "review" || cur.status !== "awaiting_person") return;
+    const last = (await this.reviews(id)).at(-1);
+    if (!last || (cur.startedAt && last.at < cur.startedAt)) return;
+    await this.s.taste.recordAgreement({ project: id, brand: p.brand, round: last.round, judge: last.verdict, person: action });
+  }
+
+  /** Up to 3 rated references closest to this project: brand fit, format and style facets. */
+  private async closestReferences(p: Project): Promise<PackReference[]> {
+    const hits = this.s.library.search({ kind: "reference", limit: 500 });
+    const fit = `brand-${p.brand.toLowerCase()}`;
+    const scored: { score: number; ref: PackReference }[] = [];
+    for (const h of hits) {
+      const a = await this.s.library.get(h.id);
+      const v = (a?.data as any)?.verdict;
+      if (!a || !v?.rating || !v?.why) continue;
+      const f = a.facets ?? {};
+      let score = v.rating;
+      if (f.fit?.includes(fit)) score += 3;
+      else if (f.fit?.includes("either")) score += 1;
+      if (p.format === "short" && (a.data as any)?.measured?.aspect === "9:16") score += 1;
+      if (p.style && f.style?.some((x: string) => x.endsWith(p.style!))) score += 2;
+      if (p.brand === "A" && f.topic?.some((x: string) => x === "game-dev" || x === "indie-game-ad")) score += 2;
+      const media: string[] = (a.data as any)?.media ?? [];
+      scored.push({ score, ref: { id: a.id, title: a.title, rating: v.rating, why: v.why, copy: v.copy, avoid: v.avoid, stills: media.map((m) => path.join(this.s.config.libraryDir, m)), facets: f } });
+    }
+    return scored.sort((x, y) => y.score - x.score).slice(0, 3).map((x) => x.ref);
   }
 
   // ------------------------------------------------------------ references
@@ -305,3 +478,11 @@ export class StudioApi {
 }
 
 export type { AssetKind };
+
+async function readJson<T>(file: string): Promise<T | undefined> {
+  try {
+    return JSON.parse(await fs.readFile(file, "utf8")) as T;
+  } catch {
+    return undefined;
+  }
+}

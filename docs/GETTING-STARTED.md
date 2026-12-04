@@ -47,6 +47,17 @@ Agents set `STUDIO_ACTOR=agent:<name>` and add `--json` for machine-readable out
 
 Agents do most of this through MCP; see [AGENTS.md](AGENTS.md). Idea cards live in `ideas/`. `gameDirs` in `studio.yaml` lists the game folders agents may read git history from (read-only).
 
+## Taste (S3)
+
+    studio review pack <id>
+    studio review show <id> --all
+    studio ab list <id>
+    studio ab pick <id> 1 B --reason "shows the result"
+    studio taste stats
+    studio taste rubric A
+
+See [TASTE.md](TASTE.md).
+
 ## Making a short (S1)
 
     studio media add <id> D:\Captures\walljump.mp4 D:\Captures\walljump2.mp4 --role capture
