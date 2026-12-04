@@ -1,0 +1,55 @@
+id: sty_what-if-sim-ad
+kind: style
+file: styles/what-if-sim-ad
+title: What-if sim ad
+tags: []
+mood: []
+description: A 'what if' physics hypothetical acted out in a game-engine look with measurement callouts, narrated line by line, that pivots in the last seconds into an ad. The hook video and the product are unrelated; the absurd escalation carries viewers to the pitch.
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:30.074Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - ad
+  hook.type:
+    - what-if-hypothetical
+    - bait-and-switch
+  story.ending:
+    - product-pivot
+  visual.look:
+    - stylized-3d
+  visual.overlays:
+    - measurement-callouts
+  captions.style:
+    - word-pop
+  pace:
+    - fast
+  tone:
+    - funny
+    - educational
+data:
+  status: candidate
+  members:
+    - ref_whatif-pole-vault-ford-ad
+  recipe:
+    - "0-2 s: 'If you tried to <impossible thing>' over the attempt failing."
+    - Escalate the plan step by step ('now if you...'), each step a new absurd setup with red measurement callouts.
+    - "Climax: the plan works, big motion (flight, launch)."
+    - "Last 5-6 s: the landing point is the product ('...and land safely at <business>, where you can...')."
+  why_it_works: Curiosity about the physics keeps people watching; the ad arrives only after the payoff, and the pivot is itself a joke, so it gets shared instead of skipped.
+  brand_notes:
+    brand-a: "Natural fit: we can stage the hypothetical inside our own Unity game (or a quick Unity scene), then pivot to 'wishlist <game>'. The game IS the sim, so the hook doubles as gameplay footage."
+    brand-b: Works for science what-ifs without the ad pivot.
+  remotion_parts_needed:
+    - word-by-word subtitle track
+    - measurement callout (line + number + unit) overlay
+    - map fly-over shot slot
+    - product end card
+  licence_note: Hook footage must be ours (Unity captures). Real brand names only for our own products.

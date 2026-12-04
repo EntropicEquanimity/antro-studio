@@ -62,23 +62,628 @@ data:
   aspect: 1:1 (960x960)
   inputs: full-video
   measured:
+    durationS: 52.03
+    width: 960
+    height: 960
+    aspect: 1:1
+    cutTimesS:
+      - 2.53
+      - 5.03
+      - 7.23
+      - 8.07
+      - 9.7
+      - 12.33
+      - 15.3
+      - 17.33
+      - 18.83
+      - 21.23
+      - 23
+      - 26.07
+      - 27.07
+      - 28.3
+      - 30.43
+      - 32.43
+      - 34.73
+      - 36.17
+      - 38.57
+      - 42
+      - 44.27
+      - 45.7
+      - 47.67
+      - 48.83
     cuts: 24
-    avgShotS: 2.2
+    avgShotS: 2.08
+    hasAudio: true
     loudnessLufs: -14.1
     lra: 2.8
   style: sty_retro-3d-ai-skit
   hooks:
     - hok_in-medias-res-line
-  notes: "AI-made sitcom in a PS2-era 3D look: job interview in a glass office. Script read from burned-in subtitles: opens mid-scene 'You speak SEVEN languages?!' / 'Eight if you count sarcasm.' Rule of three escalation of obvious CV lies (CEO at nineteen of a lemonade stand, staff were unpaid cousins, ten years' experience at 22), each answered by the deadpan boss 'Mm. <approval>'. Twist: 'He starts Monday', 'You're hiring a LIAR?!', 'Mm. I lied on my CV too.' Final tag: 'Mm, I'm not the boss. I'm the intern.' Shot/reverse-shot, about 2 s per shot, every line subtitled in yellow."
+  notes: |-
+    AI-made sitcom in a PS2-era 3D look: job interview in a glass office. Script read from burned-in subtitles: opens mid-scene 'You speak SEVEN languages?!' / 'Eight if you count sarcasm.' Rule of three escalation of obvious CV lies (CEO at nineteen of a lemonade stand, staff were unpaid cousins, ten years' experience at 22), each answered by the deadpan boss 'Mm. <approval>'. Twist: 'He starts Monday', 'You're hiring a LIAR?!', 'Mm. I lied on my CV too.' Final tag: 'Mm, I'm not the boss. I'm the intern.' Shot/reverse-shot, about 2 s per shot, every line subtitled in yellow.
+
+    Audio pass: the transcript matches the burned-in subtitles line for line, so the script is all dialogue with timed pauses for the joke beats. No usable beat (confidence 0.11); timing is driven by delivery.
   deepDive:
     recommended: false
     status: analyzed
     reason: Downloaded; script from subtitles, cuts and loudness measured. Audio not heard.
   media:
     - references/ps2-interview-skit/contact-sheet.jpg
-    - references/ps2-interview-skit/frame-000.5s.jpg
-    - references/ps2-interview-skit/frame-004.0s.jpg
-    - references/ps2-interview-skit/frame-017.0s.jpg
-    - references/ps2-interview-skit/frame-033.0s.jpg
-    - references/ps2-interview-skit/frame-047.0s.jpg
-    - references/ps2-interview-skit/frame-051.0s.jpg
+    - references/ps2-interview-skit/frame-000.3s.jpg
+    - references/ps2-interview-skit/frame-001.5s.jpg
+    - references/ps2-interview-skit/frame-012.6s.jpg
+    - references/ps2-interview-skit/frame-026.4s.jpg
+    - references/ps2-interview-skit/frame-038.9s.jpg
+    - references/ps2-interview-skit/frame-049.1s.jpg
+  source: {}
+  audio:
+    bpm: 143.1
+    beatConfidence: 0.11
+    beatTimesS:
+      - 0.26
+      - 0.67
+      - 1.09
+      - 1.51
+      - 1.93
+      - 2.35
+      - 2.77
+      - 3.19
+      - 3.61
+      - 4.03
+      - 4.45
+      - 4.87
+      - 5.29
+      - 5.71
+      - 6.13
+      - 6.54
+      - 6.96
+      - 7.38
+      - 7.8
+      - 8.22
+      - 8.64
+      - 9.06
+      - 9.48
+      - 9.9
+      - 10.32
+      - 10.74
+      - 11.16
+      - 11.58
+      - 12
+      - 12.41
+      - 12.83
+      - 13.25
+      - 13.67
+      - 14.09
+      - 14.51
+      - 14.93
+      - 15.35
+      - 15.77
+      - 16.19
+      - 16.61
+      - 17.03
+      - 17.45
+      - 17.87
+      - 18.28
+      - 18.7
+      - 19.12
+      - 19.54
+      - 19.96
+      - 20.38
+      - 20.8
+      - 21.22
+      - 21.64
+      - 22.06
+      - 22.48
+      - 22.9
+      - 23.32
+      - 23.74
+      - 24.15
+      - 24.57
+      - 24.99
+      - 25.41
+      - 25.83
+      - 26.25
+      - 26.67
+      - 27.09
+      - 27.51
+      - 27.93
+      - 28.35
+      - 28.77
+      - 29.19
+      - 29.61
+      - 30.02
+      - 30.44
+      - 30.86
+      - 31.28
+      - 31.7
+      - 32.12
+      - 32.54
+      - 32.96
+      - 33.38
+      - 33.8
+      - 34.22
+      - 34.64
+      - 35.06
+      - 35.48
+      - 35.89
+      - 36.31
+      - 36.73
+      - 37.15
+      - 37.57
+      - 37.99
+      - 38.41
+      - 38.83
+      - 39.25
+      - 39.67
+      - 40.09
+      - 40.51
+      - 40.93
+      - 41.35
+      - 41.76
+      - 42.18
+      - 42.6
+      - 43.02
+      - 43.44
+      - 43.86
+      - 44.28
+      - 44.7
+      - 45.12
+      - 45.54
+      - 45.96
+      - 46.38
+      - 46.8
+      - 47.22
+      - 47.63
+      - 48.05
+      - 48.47
+      - 48.89
+      - 49.31
+      - 49.73
+      - 50.15
+      - 50.57
+      - 50.99
+      - 51.41
+      - 51.83
+    cutsOnBeat: 0.33
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -14
+      - -14
+      - -15
+      - -16
+      - -13
+      - -13
+      - -13
+      - -14
+      - -16
+      - -14
+      - -14
+      - -13
+      - -13
+      - -14
+      - -14
+      - -15
+      - -14
+      - -14
+      - -14
+      - -13
+      - -13
+      - -13
+      - -15
+      - -15
+      - -16
+      - -16
+      - -15
+      - -14
+      - -15
+      - -15
+      - -15
+      - -14
+      - -15
+      - -15
+      - -16
+      - -14
+      - -13
+      - -13
+      - -14
+      - -15
+      - -15
+      - -15
+      - -14
+      - -13
+      - -13
+      - -14
+      - -15
+      - -17
+      - -16
+      - -15
+    silences: []
+  transcript:
+    by: whisper.cpp
+    text: You speak seven languages? Fluently. Eight if you count sarcasm. Hmm, impressive. Say hello in Japanese. Bonjour. That's French. Hmm, confident French. I'll allow it. Damien? It also says CEO at 19. Of a lemonade stand. Four employees. Who are the employees? My cousins. Unpaid. Very loyal. Hmm. Unpaid and loyal. He understands business. Business? He also says 10 years of experience. Correct. You're 22. I started at 12. The lemonade stand. Experience is experience. And he wants double his last salary. My last salary was zero. Hmm, then double is very reasonable. Reasonable? Damien, he lied on every single line. And he never blinked. He starts Monday. You're hiring a liar? I lied on my CV, too. About what? Hmm, I'm not the boss. I'm the intern.
+    words:
+      - t: You
+        s: 0.05
+        e: 0.34
+      - t: speak
+        s: 0.34
+        e: 0.9
+      - t: seven
+        s: 0.9
+        e: 1.46
+      - t: languages?
+        s: 1.46
+        e: 2.64
+      - t: Fluently.
+        s: 2.64
+        e: 3.56
+      - t: Eight
+        s: 3.56
+        e: 3.9
+      - t: if
+        s: 3.9
+        e: 4.02
+      - t: you
+        s: 4.02
+        e: 4.23
+      - t: count
+        s: 4.23
+        e: 4.57
+      - t: sarcasm.
+        s: 4.57
+        e: 5.08
+      - t: Hmm,
+        s: 5.08
+        e: 5.35
+      - t: impressive.
+        s: 5.35
+        e: 6.08
+      - t: Say
+        s: 6.08
+        e: 6.24
+      - t: hello
+        s: 6.24
+        e: 6.54
+      - t: in
+        s: 6.54
+        e: 6.65
+      - t: Japanese.
+        s: 6.65
+        e: 7.32
+      - t: Bonjour.
+        s: 7.32
+        e: 8.16
+      - t: That's
+        s: 8.16
+        e: 8.83
+      - t: French.
+        s: 8.83
+        e: 9.88
+      - t: Hmm,
+        s: 9.88
+        e: 10.26
+      - t: confident
+        s: 10.26
+        e: 10.98
+      - t: French.
+        s: 10.98
+        e: 11.72
+      - t: I'll
+        s: 11.72
+        e: 11.93
+      - t: allow
+        s: 11.93
+        e: 12.2
+      - t: it.
+        s: 12.2
+        e: 12.48
+      - t: Damien?
+        s: 12.48
+        e: 13.32
+      - t: It
+        s: 13.32
+        e: 13.48
+      - t: also
+        s: 13.48
+        e: 13.84
+      - t: says
+        s: 13.84
+        e: 14.22
+      - t: CEO
+        s: 14.22
+        e: 14.45
+      - t: at
+        s: 14.45
+        e: 14.66
+      - t: "19."
+        s: 14.66
+        e: 15.44
+      - t: Of
+        s: 15.44
+        e: 15.55
+      - t: a
+        s: 15.55
+        e: 15.6
+      - t: lemonade
+        s: 15.6
+        e: 16.04
+      - t: stand.
+        s: 16.04
+        e: 16.52
+      - t: Four
+        s: 16.52
+        e: 16.88
+      - t: employees.
+        s: 16.88
+        e: 17.96
+      - t: Who
+        s: 17.96
+        e: 18.1
+      - t: are
+        s: 18.1
+        e: 18.24
+      - t: the
+        s: 18.24
+        e: 18.38
+      - t: employees?
+        s: 18.38
+        e: 19
+      - t: My
+        s: 19
+        e: 19.12
+      - t: cousins.
+        s: 19.12
+        e: 19.72
+      - t: Unpaid.
+        s: 19.72
+        e: 20.24
+      - t: Very
+        s: 20.24
+        e: 20.5
+      - t: loyal.
+        s: 20.5
+        e: 21.04
+      - t: Hmm.
+        s: 21.04
+        e: 21.32
+      - t: Unpaid
+        s: 21.32
+        e: 21.6
+      - t: and
+        s: 21.6
+        e: 21.74
+      - t: loyal.
+        s: 21.74
+        e: 22.16
+      - t: He
+        s: 22.16
+        e: 22.23
+      - t: understands
+        s: 22.23
+        e: 22.64
+      - t: business.
+        s: 22.64
+        e: 23.08
+      - t: Business?
+        s: 23.08
+        e: 23.8
+      - t: He
+        s: 23.8
+        e: 23.94
+      - t: also
+        s: 23.94
+        e: 24.22
+      - t: says
+        s: 24.22
+        e: 24.5
+      - t: "10"
+        s: 24.5
+        e: 24.92
+      - t: years
+        s: 24.92
+        e: 25.27
+      - t: of
+        s: 25.27
+        e: 25.41
+      - t: experience.
+        s: 25.41
+        e: 26.36
+      - t: Correct.
+        s: 26.36
+        e: 27.08
+      - t: You're
+        s: 27.08
+        e: 27.58
+      - t: "22."
+        s: 27.58
+        e: 28.36
+      - t: I
+        s: 28.36
+        e: 28.42
+      - t: started
+        s: 28.42
+        e: 28.86
+      - t: at
+        s: 28.86
+        e: 28.98
+      - t: "12."
+        s: 28.98
+        e: 29.56
+      - t: The
+        s: 29.61
+        e: 29.78
+      - t: lemonade
+        s: 29.78
+        e: 30.46
+      - t: stand.
+        s: 30.46
+        e: 31
+      - t: Experience
+        s: 31
+        e: 31.63
+      - t: is
+        s: 31.63
+        e: 31.9
+      - t: experience.
+        s: 31.9
+        e: 32.6
+      - t: And
+        s: 32.6
+        e: 32.81
+      - t: he
+        s: 32.81
+        e: 32.95
+      - t: wants
+        s: 32.95
+        e: 33.29
+      - t: double
+        s: 33.29
+        e: 33.7
+      - t: his
+        s: 33.7
+        e: 33.94
+      - t: last
+        s: 33.94
+        e: 34.19
+      - t: salary.
+        s: 34.19
+        e: 34.84
+      - t: My
+        s: 34.84
+        e: 35.02
+      - t: last
+        s: 35.02
+        e: 35.38
+      - t: salary
+        s: 35.38
+        e: 35.92
+      - t: was
+        s: 35.92
+        e: 36.19
+      - t: zero.
+        s: 36.19
+        e: 36.84
+      - t: Hmm,
+        s: 36.84
+        e: 37.12
+      - t: then
+        s: 37.12
+        e: 37.35
+      - t: double
+        s: 37.35
+        e: 37.74
+      - t: is
+        s: 37.74
+        e: 37.8
+      - t: very
+        s: 37.8
+        e: 38.18
+      - t: reasonable.
+        s: 38.18
+        e: 38.8
+      - t: Reasonable?
+        s: 38.8
+        e: 39.72
+      - t: Damien,
+        s: 39.72
+        e: 40.34
+      - t: he
+        s: 40.34
+        e: 40.62
+      - t: lied
+        s: 40.62
+        e: 40.82
+      - t: on
+        s: 40.82
+        e: 41.06
+      - t: every
+        s: 41.06
+        e: 41.37
+      - t: single
+        s: 41.37
+        e: 41.84
+      - t: line.
+        s: 41.84
+        e: 42.44
+      - t: And
+        s: 42.44
+        e: 42.59
+      - t: he
+        s: 42.59
+        e: 42.69
+      - t: never
+        s: 42.69
+        e: 42.95
+      - t: blinked.
+        s: 42.95
+        e: 43.48
+      - t: He
+        s: 43.48
+        e: 43.58
+      - t: starts
+        s: 43.58
+        e: 43.89
+      - t: Monday.
+        s: 43.89
+        e: 44.36
+      - t: You're
+        s: 44.36
+        e: 44.95
+      - t: hiring
+        s: 44.95
+        e: 45.54
+      - t: a
+        s: 45.54
+        e: 45.7
+      - t: liar?
+        s: 45.7
+        e: 46.36
+      - t: I
+        s: 46.36
+        e: 46.43
+      - t: lied
+        s: 46.43
+        e: 46.73
+      - t: on
+        s: 46.73
+        e: 46.88
+      - t: my
+        s: 46.88
+        e: 47.04
+      - t: CV,
+        s: 47.04
+        e: 47.34
+      - t: too.
+        s: 47.34
+        e: 47.84
+      - t: About
+        s: 47.84
+        e: 48.74
+      - t: what?
+        s: 48.74
+        e: 49.92
+      - t: Hmm,
+        s: 49.92
+        e: 50.23
+      - t: I'm
+        s: 50.23
+        e: 50.41
+      - t: not
+        s: 50.41
+        e: 50.6
+      - t: the
+        s: 50.6
+        e: 50.82
+      - t: boss.
+        s: 50.82
+        e: 51.28
+      - t: I'm
+        s: 51.28
+        e: 51.43
+      - t: the
+        s: 51.43
+        e: 51.59
+      - t: intern.
+        s: 51.59
+        e: 52.08

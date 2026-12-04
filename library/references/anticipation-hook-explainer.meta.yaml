@@ -65,23 +65,493 @@ data:
   aspect: 9:16 (720x1280)
   inputs: full-video
   measured:
+    durationS: 37.36
+    width: 720
+    height: 1280
+    aspect: 9:16
+    cutTimesS:
+      - 3.3
+      - 3.33
+      - 9.7
+      - 13.63
+      - 13.67
+      - 18.53
+      - 21.3
     cuts: 7
-    textChangesPerS: ~1
+    avgShotS: 4.67
+    hasAudio: true
     loudnessLufs: -14.1
     lra: 7.6
   style: sty_kinetic-text-explainer
   hooks:
     - hok_anticipation
-  notes: "Teaches the 'anticipation hook' by showing three: a car pulling away from a gas pump with the nozzle still in, a red car about to be hit from above, a giant hammer above a boulder. Footage dims and freezes while kinetic text builds word by word ('THIS is an ANTICIPATION HOOK', key words in orange condensed serif). Then 'HOOK + YOUR VIDEO' diagram (stitch a hook clip in front of your own video). CTA: 'Comment HOOKS' for a '50+ hook library' (lead magnet). Higher LRA (7.6) suggests voiceover with pauses; audio not heard."
+  notes: |-
+    Teaches the 'anticipation hook' by showing three: a car pulling away from a gas pump with the nozzle still in, a red car about to be hit from above, a giant hammer above a boulder. Footage dims and freezes while kinetic text builds word by word ('THIS is an ANTICIPATION HOOK', key words in orange condensed serif). Then 'HOOK + YOUR VIDEO' diagram (stitch a hook clip in front of your own video). CTA: 'Comment HOOKS' for a '50+ hook library' (lead magnet). Higher LRA (7.6) suggests voiceover with pauses; audio not heard.
+
+    Audio pass: one continuous voiceover reads the same lines as the kinetic text, ending on a comment-to-get CTA ("comment hooks to get my library of over 50 hooks"). Music is a bed under the voice; beat confidence 0.10, so the BPM is not reliable and cuts follow the voice, not a beat.
   deepDive:
     recommended: false
     status: analyzed
     reason: Downloaded; cuts, frames and loudness measured. Audio not heard.
   media:
     - references/anticipation-hook-explainer/contact-sheet.jpg
-    - references/anticipation-hook-explainer/frame-000.5s.jpg
-    - references/anticipation-hook-explainer/frame-004.5s.jpg
-    - references/anticipation-hook-explainer/frame-008.0s.jpg
-    - references/anticipation-hook-explainer/frame-022.0s.jpg
+    - references/anticipation-hook-explainer/frame-000.3s.jpg
+    - references/anticipation-hook-explainer/frame-001.5s.jpg
+    - references/anticipation-hook-explainer/frame-010.0s.jpg
+    - references/anticipation-hook-explainer/frame-018.8s.jpg
     - references/anticipation-hook-explainer/frame-028.0s.jpg
-    - references/anticipation-hook-explainer/frame-035.0s.jpg
+    - references/anticipation-hook-explainer/frame-037.1s.jpg
+  source: {}
+  audio:
+    bpm: 145.3
+    beatConfidence: 0.1
+    beatTimesS:
+      - 0.12
+      - 0.53
+      - 0.94
+      - 1.35
+      - 1.77
+      - 2.18
+      - 2.59
+      - 3.01
+      - 3.42
+      - 3.83
+      - 4.25
+      - 4.66
+      - 5.07
+      - 5.48
+      - 5.9
+      - 6.31
+      - 6.72
+      - 7.14
+      - 7.55
+      - 7.96
+      - 8.37
+      - 8.79
+      - 9.2
+      - 9.61
+      - 10.03
+      - 10.44
+      - 10.85
+      - 11.27
+      - 11.68
+      - 12.09
+      - 12.5
+      - 12.92
+      - 13.33
+      - 13.74
+      - 14.16
+      - 14.57
+      - 14.98
+      - 15.39
+      - 15.81
+      - 16.22
+      - 16.63
+      - 17.05
+      - 17.46
+      - 17.87
+      - 18.29
+      - 18.7
+      - 19.11
+      - 19.52
+      - 19.94
+      - 20.35
+      - 20.76
+      - 21.18
+      - 21.59
+      - 22
+      - 22.41
+      - 22.83
+      - 23.24
+      - 23.65
+      - 24.07
+      - 24.48
+      - 24.89
+      - 25.31
+      - 25.72
+      - 26.13
+      - 26.54
+      - 26.96
+      - 27.37
+      - 27.78
+      - 28.2
+      - 28.61
+      - 29.02
+      - 29.43
+      - 29.85
+      - 30.26
+      - 30.67
+      - 31.09
+      - 31.5
+      - 31.91
+      - 32.33
+      - 32.74
+      - 33.15
+      - 33.56
+      - 33.98
+      - 34.39
+      - 34.8
+      - 35.22
+      - 35.63
+      - 36.04
+      - 36.45
+      - 36.87
+    cutsOnBeat: 0.14
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -23
+      - -17
+      - -14
+      - -13
+      - -13
+      - -13
+      - -14
+      - -16
+      - -18
+      - -22
+      - -22
+      - -18
+      - -15
+      - -14
+      - -13
+      - -13
+      - -14
+      - -17
+      - -28
+      - -17
+      - -15
+      - -14
+      - -15
+      - -14
+      - -14
+      - -13
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -13
+      - -14
+      - -14
+      - -18
+    silences: []
+  transcript:
+    by: whisper.cpp
+    text: This is an anticipation hook, the car drove off with the gas hose in so you had to stop and wait to see what happened. This is also another anticipation hook, that pole is falling on the car so you have to see it land. And this is also an anticipation hook, a giant axe is coming down on that rock so you stay to see it hit. This is the trick, use these clips as hooks for your own videos, put the hook first and your video right after, comment hooks to get my library of over 50 hooks and start growing your business.
+    words:
+      - t: This
+        s: 0
+        e: 0.45
+      - t: is
+        s: 0.45
+        e: 0.67
+      - t: an
+        s: 0.67
+        e: 0.89
+      - t: anticipation
+        s: 0.89
+        e: 2.25
+      - t: hook,
+        s: 2.25
+        e: 2.92
+      - t: the
+        s: 2.92
+        e: 3.29
+      - t: car
+        s: 3.29
+        e: 3.6
+      - t: drove
+        s: 3.6
+        e: 4.17
+      - t: off
+        s: 4.17
+        e: 4.51
+      - t: with
+        s: 4.51
+        e: 4.97
+      - t: the
+        s: 4.97
+        e: 5.3
+      - t: gas
+        s: 5.3
+        e: 5.64
+      - t: hose
+        s: 5.64
+        e: 6.1
+      - t: in
+        s: 6.1
+        e: 6.31
+      - t: so
+        s: 6.31
+        e: 6.58
+      - t: you
+        s: 6.58
+        e: 6.87
+      - t: had
+        s: 6.87
+        e: 7.21
+      - t: to
+        s: 7.21
+        e: 7.43
+      - t: stop
+        s: 7.43
+        e: 8
+      - t: and
+        s: 8
+        e: 8.65
+      - t: wait
+        s: 8.65
+        e: 9.52
+      - t: to
+        s: 9.52
+        e: 10.02
+      - t: see
+        s: 10.02
+        e: 10.6
+      - t: what
+        s: 10.6
+        e: 11.47
+      - t: happened.
+        s: 11.47
+        e: 13.92
+      - t: This
+        s: 13.92
+        e: 14.12
+      - t: is
+        s: 14.12
+        e: 14.22
+      - t: also
+        s: 14.22
+        e: 14.42
+      - t: another
+        s: 14.42
+        e: 14.77
+      - t: anticipation
+        s: 14.77
+        e: 15.37
+      - t: hook,
+        s: 15.37
+        e: 15.67
+      - t: that
+        s: 15.67
+        e: 15.87
+      - t: pole
+        s: 15.87
+        e: 16.12
+      - t: is
+        s: 16.12
+        e: 16.17
+      - t: falling
+        s: 16.17
+        e: 16.52
+      - t: on
+        s: 16.52
+        e: 16.64
+      - t: the
+        s: 16.64
+        e: 16.77
+      - t: car
+        s: 16.77
+        e: 16.91
+      - t: so
+        s: 16.91
+        e: 17.01
+      - t: you
+        s: 17.01
+        e: 17.17
+      - t: have
+        s: 17.17
+        e: 17.4
+      - t: to
+        s: 17.4
+        e: 17.48
+      - t: see
+        s: 17.48
+        e: 18.49
+      - t: it
+        s: 18.49
+        e: 19.68
+      - t: land.
+        s: 19.68
+        e: 21.52
+      - t: And
+        s: 21.52
+        e: 21.69
+      - t: this
+        s: 21.69
+        e: 21.91
+      - t: is
+        s: 21.91
+        e: 22.02
+      - t: also
+        s: 22.02
+        e: 22.24
+      - t: an
+        s: 22.24
+        e: 22.35
+      - t: anticipation
+        s: 22.35
+        e: 23.03
+      - t: hook,
+        s: 23.03
+        e: 23.36
+      - t: a
+        s: 23.36
+        e: 23.41
+      - t: giant
+        s: 23.41
+        e: 23.72
+      - t: axe
+        s: 23.72
+        e: 23.86
+      - t: is
+        s: 23.86
+        e: 24.02
+      - t: coming
+        s: 24.02
+        e: 24.31
+      - t: down
+        s: 24.31
+        e: 24.53
+      - t: on
+        s: 24.53
+        e: 24.63
+      - t: that
+        s: 24.63
+        e: 24.98
+      - t: rock
+        s: 24.98
+        e: 25.08
+      - t: so
+        s: 25.08
+        e: 25.4
+      - t: you
+        s: 25.4
+        e: 25.48
+      - t: stay
+        s: 25.48
+        e: 25.68
+      - t: to
+        s: 25.68
+        e: 25.88
+      - t: see
+        s: 25.88
+        e: 26.18
+      - t: it
+        s: 26.18
+        e: 26.38
+      - t: hit.
+        s: 26.38
+        e: 27
+      - t: This
+        s: 27
+        e: 27.2
+      - t: is
+        s: 27.2
+        e: 27.3
+      - t: the
+        s: 27.3
+        e: 27.45
+      - t: trick,
+        s: 27.45
+        e: 27.81
+      - t: use
+        s: 27.81
+        e: 27.95
+      - t: these
+        s: 27.95
+        e: 28.22
+      - t: clips
+        s: 28.22
+        e: 28.48
+      - t: as
+        s: 28.48
+        e: 28.58
+      - t: hooks
+        s: 28.58
+        e: 28.84
+      - t: for
+        s: 28.84
+        e: 29.02
+      - t: your
+        s: 29.02
+        e: 29.2
+      - t: own
+        s: 29.2
+        e: 29.34
+      - t: videos,
+        s: 29.34
+        e: 29.75
+      - t: put
+        s: 29.75
+        e: 29.9
+      - t: the
+        s: 29.9
+        e: 30.04
+      - t: hook
+        s: 30.04
+        e: 30.25
+      - t: first
+        s: 30.25
+        e: 30.6
+      - t: and
+        s: 30.6
+        e: 30.76
+      - t: your
+        s: 30.76
+        e: 30.98
+      - t: video
+        s: 30.98
+        e: 31.26
+      - t: right
+        s: 31.26
+        e: 31.54
+      - t: after,
+        s: 31.54
+        e: 31.93
+      - t: comment
+        s: 31.93
+        e: 32.32
+      - t: hooks
+        s: 32.32
+        e: 32.6
+      - t: to
+        s: 32.6
+        e: 32.71
+      - t: get
+        s: 32.71
+        e: 32.89
+      - t: my
+        s: 32.89
+        e: 32.99
+      - t: library
+        s: 32.99
+        e: 33.38
+      - t: of
+        s: 33.38
+        e: 33.49
+      - t: over
+        s: 33.49
+        e: 33.71
+      - t: "50"
+        s: 33.71
+        e: 34.05
+      - t: hooks
+        s: 34.05
+        e: 34.32
+      - t: and
+        s: 34.32
+        e: 34.49
+      - t: start
+        s: 34.49
+        e: 34.84
+      - t: growing
+        s: 34.84
+        e: 35.12
+      - t: your
+        s: 35.12
+        e: 35.28
+      - t: business.
+        s: 35.28
+        e: 35.72

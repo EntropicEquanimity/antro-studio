@@ -1,0 +1,463 @@
+id: ref_penguins-kinetic-dialogue-edit
+kind: reference
+file: references/penguins-kinetic-dialogue-edit
+title: Penguins kinetic dialogue edit (film clip with animated subtitles)
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:29.560Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - montage
+  topic:
+    - culture
+  hook.type:
+    - visual-shock
+  hook.channel:
+    - mixed
+  story.arc:
+    - montage
+  story.ending:
+    - title-card
+  series:
+    - standalone
+  visual.look:
+    - stylized-3d
+  visual.camera:
+    - punch-ins
+  visual.overlays:
+    - none
+  captions.style:
+    - kinetic-type
+  captions.font:
+    - bold-sans
+    - condensed-serif
+  pace:
+    - fast
+  tone:
+    - funny
+    - hype
+  fit:
+    - either
+  effort:
+    - high
+  style:
+    - sty_kinetic-dialogue-edit
+data:
+  platform: instagram
+  source_note: Downloaded by the person via SnapInsta; original link not given
+  inputs: full-video
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  measured:
+    durationS: 47.37
+    width: 1276
+    height: 718
+    aspect: 1.78:1
+    cutTimesS:
+      - 5.2
+      - 6.6
+      - 8.07
+      - 10.63
+      - 13.7
+      - 13.73
+      - 13.8
+      - 16.27
+      - 16.3
+      - 16.37
+      - 16.4
+      - 17.13
+      - 17.23
+      - 18.93
+      - 19.57
+      - 19.63
+      - 19.7
+      - 20.03
+      - 20.4
+      - 20.43
+      - 20.53
+      - 23.13
+      - 23.2
+      - 23.27
+      - 23.93
+      - 23.97
+      - 24
+      - 24.03
+      - 24.07
+      - 24.7
+      - 25.9
+      - 26.57
+      - 26.63
+      - 26.97
+      - 27.33
+      - 27.4
+      - 27.47
+      - 27.5
+      - 29
+      - 40.97
+      - 41
+      - 41.03
+      - 41.07
+    cuts: 43
+    avgShotS: 1.08
+    hasAudio: true
+    loudnessLufs: -14.1
+    lra: 3.3
+  style: sty_kinetic-dialogue-edit
+  hooks:
+    - hok_kinetic-dialogue-open
+  notes: |-
+    Fan edit of film footage (Madagascar penguins, 16:9) where every spoken line becomes animated type placed beside the speaker: words pop in one by one, mixing sizes and colours per word (white, orange, red, cyan, pink, green; 'MY GOODNESS', 'PULL UP', 'NOW YOU JUST WANNA KISS THE GROUND', 'KOWALSKI', 'FULL THROTTLE'), so the text acts out the delivery. About 1 cut per second, with whip pans and speed changes; ends on a big glossy 'PENGUINS' title over a fiery hangar shot. Loudness range 3.3 suggests dialogue over a music bed. I can't hear it; the person likes the audio, so their notes on it belong in the verdict.
+
+    Audio pass: two halves. First the film dialogue carries it (every line becomes kinetic type), then a rap track takes over at about 139 BPM (beat confidence 0.47, the only reliable beat in the set) and 47% of cuts land within 80 ms of a beat. Lyrics are deliberately left out of the transcript.
+  person_said: Person likes the editing style, audio and subtitles.
+  deepDive:
+    recommended: false
+    status: analyzed
+    reason: Downloaded; cuts, loudness and stills measured, text read from subtitles. Audio not heard.
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  media:
+    - references/penguins-kinetic-dialogue-edit/contact-sheet.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-000.3s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-001.5s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-010.9s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-024.2s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-035.5s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-047.1s.jpg
+  source: {}
+  audio:
+    bpm: 139.1
+    beatConfidence: 0.47
+    beatTimesS:
+      - 0.33
+      - 0.76
+      - 1.19
+      - 1.62
+      - 2.05
+      - 2.48
+      - 2.91
+      - 3.34
+      - 3.78
+      - 4.21
+      - 4.64
+      - 5.07
+      - 5.5
+      - 5.93
+      - 6.36
+      - 6.8
+      - 7.23
+      - 7.66
+      - 8.09
+      - 8.52
+      - 8.95
+      - 9.38
+      - 9.81
+      - 10.25
+      - 10.68
+      - 11.11
+      - 11.54
+      - 11.97
+      - 12.4
+      - 12.83
+      - 13.27
+      - 13.7
+      - 14.13
+      - 14.56
+      - 14.99
+      - 15.42
+      - 15.85
+      - 16.28
+      - 16.72
+      - 17.15
+      - 17.58
+      - 18.01
+      - 18.44
+      - 18.87
+      - 19.3
+      - 19.74
+      - 20.17
+      - 20.6
+      - 21.03
+      - 21.46
+      - 21.89
+      - 22.32
+      - 22.75
+      - 23.19
+      - 23.62
+      - 24.05
+      - 24.48
+      - 24.91
+      - 25.34
+      - 25.77
+      - 26.21
+      - 26.64
+      - 27.07
+      - 27.5
+      - 27.93
+      - 28.36
+      - 28.79
+      - 29.23
+      - 29.66
+      - 30.09
+      - 30.52
+      - 30.95
+      - 31.38
+      - 31.81
+      - 32.24
+      - 32.68
+      - 33.11
+      - 33.54
+      - 33.97
+      - 34.4
+      - 34.83
+      - 35.26
+      - 35.7
+      - 36.13
+      - 36.56
+      - 36.99
+      - 37.42
+      - 37.85
+      - 38.28
+      - 38.71
+      - 39.15
+      - 39.58
+      - 40.01
+      - 40.44
+      - 40.87
+      - 41.3
+      - 41.73
+      - 42.17
+      - 42.6
+      - 43.03
+      - 43.46
+      - 43.89
+      - 44.32
+      - 44.75
+      - 45.18
+      - 45.62
+      - 46.05
+      - 46.48
+      - 46.91
+    cutsOnBeat: 0.47
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -13
+      - -13
+      - -13
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -13
+      - -14
+      - -13
+      - -13
+      - -13
+      - -14
+      - -16
+      - -15
+      - -16
+      - -15
+      - -14
+      - -14
+      - -13
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -15
+      - -15
+      - -14
+      - -12
+      - -12
+      - -12
+      - -13
+      - -15
+      - -16
+      - -16
+      - -16
+      - -15
+      - -14
+      - -14
+      - -14
+      - -15
+      - -15
+      - -16
+      - -17
+    silences: []
+  transcript:
+    by: whisper.cpp
+    text: My goodness, doll, you're shaking like a lead Rico, you've had your party, go up! Jimmy, now you just want to kiss the crowd Just a little peck, a smooch, like your kissin' is this it? Ah! [♪ sung lyrics omitted] Now, about maternity leave maternity leave [♪ sung lyrics omitted] Wolfie, who brought her? [♪ sung lyrics omitted] Music! [♪ sung lyrics omitted]
+    words:
+      - t: My
+        s: 0.06
+        e: 0.24
+      - t: goodness,
+        s: 0.24
+        e: 1.36
+      - t: doll,
+        s: 1.36
+        e: 1.68
+      - t: you're
+        s: 1.68
+        e: 2.1
+      - t: shaking
+        s: 2.1
+        e: 2.62
+      - t: like
+        s: 2.62
+        e: 2.87
+      - t: a
+        s: 2.87
+        e: 2.94
+      - t: lead
+        s: 2.94
+        e: 3.24
+      - t: Rico,
+        s: 3.24
+        e: 3.96
+      - t: you've
+        s: 3.96
+        e: 4.31
+      - t: had
+        s: 4.31
+        e: 4.59
+      - t: your
+        s: 4.59
+        e: 4.74
+      - t: party,
+        s: 4.74
+        e: 5.22
+      - t: go
+        s: 5.22
+        e: 5.34
+      - t: up!
+        s: 5.34
+        e: 5.7
+      - t: Jimmy,
+        s: 5.7
+        e: 6.64
+      - t: now
+        s: 6.64
+        e: 7.07
+      - t: you
+        s: 7.07
+        e: 7.44
+      - t: just
+        s: 7.44
+        e: 7.98
+      - t: want
+        s: 7.98
+        e: 8.52
+      - t: to
+        s: 8.52
+        e: 8.79
+      - t: kiss
+        s: 8.79
+        e: 9.33
+      - t: the
+        s: 9.33
+        e: 9.73
+      - t: crowd
+        s: 9.73
+        e: 10.44
+      - t: Just
+        s: 10.44
+        e: 10.7
+      - t: a
+        s: 10.7
+        e: 10.75
+      - t: little
+        s: 10.75
+        e: 11.15
+      - t: peck,
+        s: 11.15
+        e: 11.54
+      - t: a
+        s: 11.54
+        e: 11.59
+      - t: smooch,
+        s: 11.59
+        e: 12
+      - t: like
+        s: 12
+        e: 12.17
+      - t: your
+        s: 12.17
+        e: 12.34
+      - t: kissin'
+        s: 12.34
+        e: 12.63
+      - t: is
+        s: 12.63
+        e: 12.71
+      - t: this
+        s: 12.71
+        e: 12.94
+      - t: it?
+        s: 12.94
+        e: 13.14
+      - t: Ah!
+        s: 13.14
+        e: 13.64
+      - t: "[♪ sung lyrics omitted]"
+        s: 13.64
+        e: 26.64
+      - t: Now,
+        s: 27.5
+        e: 27.86
+      - t: about
+        s: 27.86
+        e: 28.23
+      - t: maternity
+        s: 28.23
+        e: 28.89
+      - t: leave
+        s: 28.89
+        e: 29.3
+      - t: maternity
+        s: 29.36
+        e: 31.3
+      - t: leave
+        s: 31.3
+        e: 31.301
+      - t: "[♪ sung lyrics omitted]"
+        s: 31.3
+        e: 31.56
+      - t: Wolfie,
+        s: 32.8
+        e: 33.43
+      - t: who
+        s: 33.43
+        e: 33.57
+      - t: brought
+        s: 33.57
+        e: 34.15
+      - t: her?
+        s: 34.15
+        e: 34.8
+      - t: "[♪ sung lyrics omitted]"
+        s: 34.8
+        e: 34.94
+      - t: Music!
+        s: 36.8
+        e: 37.8
+      - t: "[♪ sung lyrics omitted]"
+        s: 37.8
+        e: 45.42
