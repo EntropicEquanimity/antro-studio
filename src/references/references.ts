@@ -8,6 +8,8 @@ import type { Taxonomy, Violation } from "../library/taxonomy.js";
 import type { Asset, AssetKind, FacetGroup, Facets, SearchHit, SearchQuery } from "../library/types.js";
 import { slug } from "../util/ids.js";
 import type { Analyzer } from "./analyzer.js";
+import type { AudioAnalyzer } from "./audio.js";
+import type { Transcriber } from "../transcribe/transcriber.js";
 import type { Downloader } from "./downloader.js";
 
 /** Where a reference is in its life: marked for a deep look, downloaded, measured, fully analyzed. */
@@ -26,6 +28,8 @@ export interface AddFileOptions {
   slug?: string;
   /** Delete the media after analysis (the default policy: keep only stills and the breakdown). */
   deleteSource?: boolean;
+  /** Transcribe speech (default true when a transcriber is configured). */
+  transcribe?: boolean;
   addedBy?: string;
 }
 
@@ -40,6 +44,8 @@ export class References {
     private readonly taxonomy: Taxonomy,
     private readonly analyzer: Analyzer,
     private readonly downloader: Downloader,
+    private readonly audio?: AudioAnalyzer,
+    private readonly transcriber?: Transcriber,
   ) {}
 
   /** Folder for a reference's kept stills: library/references/<slug>/ */
@@ -58,6 +64,29 @@ export class References {
     data.inputs = "full-video";
     data.measured = measured;
     data.media = stills.map((f) => `${kindInfo("reference").folder}/${s}/${f}`);
+    // Agents cannot hear, so the audio is turned into text: beats, loudness shape, silences, transcript.
+    const warnings: string[] = [];
+    if (measured.hasAudio && this.audio) {
+      try {
+        data.audio = await this.audio.analyze(file, measured.cutTimesS);
+      } catch (e) {
+        warnings.push(`audio analysis failed: ${(e as Error).message}`);
+      }
+    }
+    if (measured.hasAudio && this.transcriber && o.transcribe !== false) {
+      try {
+        const words = withoutLyrics(await this.transcriber.transcribe(file));
+        data.transcript = {
+          by: this.transcriber.name,
+          text: words.map((w) => w.text).join("").trim(),
+          words: words.map((w) => ({ t: w.text.trim(), s: Math.round(w.startMs) / 1000, e: Math.round(w.endMs) / 1000 })),
+        };
+      } catch (e) {
+        warnings.push(`transcription failed: ${(e as Error).message}`);
+      }
+    }
+    if (warnings.length) data.warnings = warnings;
+    else delete data.warnings;
     data.deepDive = { ...(data.deepDive ?? {}), status: (data.deepDive?.status === "analyzed" ? "analyzed" : "measured") as DeepDiveStatus };
     data.verdict ??= emptyVerdict();
     const res = await this.library.putDocument({
@@ -209,6 +238,25 @@ export interface ImportReport {
   added: string[];
   updated: string[];
   violations: { id: string; violations: Violation[] }[];
+}
+
+/**
+ * Speech-to-text also transcribes songs (marked with ♪). Song lyrics are someone else's work and
+ * usually misheard, so they are replaced by one marker per sung passage; dialogue is kept.
+ */
+export function withoutLyrics<W extends { text: string; startMs: number; endMs: number }>(words: W[]): W[] {
+  const out: W[] = [];
+  let inSong = false;
+  for (const w of words) {
+    const notes = (w.text.match(/♪/g) ?? []).length;
+    if (inSong || notes) {
+      if (!inSong && notes) out.push({ ...w, text: " [♪ sung lyrics omitted]" });
+      if (notes % 2 === 1) inSong = !inSong;
+      continue;
+    }
+    out.push(w);
+  }
+  return out;
 }
 
 function refTitle(r: Record<string, any>): string {

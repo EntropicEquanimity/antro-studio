@@ -67,23 +67,130 @@ data:
   aspect: 16:9 (1280x720)
   inputs: full-video
   measured:
+    durationS: 18.74
+    width: 1280
+    height: 720
+    aspect: 16:9
+    cutTimesS:
+      - 0.1
+      - 3.5
+      - 4.03
+      - 4.53
+      - 5.03
+      - 5.5
+      - 6.83
+      - 6.97
+      - 8.27
+      - 9.2
+      - 10.1
+      - 10.63
+      - 11
+      - 11.1
+      - 11.77
+      - 12.17
+      - 12.6
+      - 14.4
+      - 17.17
     cuts: 19
-    avgShotS: 0.98
+    avgShotS: 0.94
+    hasAudio: true
     loudnessLufs: -14.1
     lra: 2.2
   style: sty_cinematic-aesthetic-vlog
   hooks:
     - hok_big-word-title
-  notes: Opens with creator doing a hand sign and the giant words 'DOMAIN EXPANSION' (anime reference), then a vending-machine shot and a serif 'TOKYO' title. Every following shot carries a small 'vlog' logo top-left and a time + activity label top-right (e.g. '1:35 PM FamilyMart run'). Shots average about 1 s. Ends with a black card 'good night' and a small 'thank you for watching'. Steady music bed (LRA 2.2), audio not heard.
+  notes: |-
+    Opens with creator doing a hand sign and the giant words 'DOMAIN EXPANSION' (anime reference), then a vending-machine shot and a serif 'TOKYO' title. Every following shot carries a small 'vlog' logo top-left and a time + activity label top-right (e.g. '1:35 PM FamilyMart run'). Shots average about 1 s. Ends with a black card 'good night' and a small 'thank you for watching'. Steady music bed (LRA 2.2), audio not heard.
+
+    Audio pass: the only speech is the intro line "Domain expansion. Infinite." (anime reference; whisper heard "Don’t mean expansion"). The rest is music only, with no reliable beat (confidence 0.14) and 11% of cuts on a beat, so the edit is paced by shot, not by music.
   deepDive:
     recommended: false
     status: analyzed
     reason: Downloaded; cuts, frames and loudness measured. Audio not heard.
   media:
     - references/tokyo-aesthetic-vlog/contact-sheet.jpg
-    - references/tokyo-aesthetic-vlog/frame-000.5s.jpg
-    - references/tokyo-aesthetic-vlog/frame-001.8s.jpg
-    - references/tokyo-aesthetic-vlog/frame-003.8s.jpg
-    - references/tokyo-aesthetic-vlog/frame-005.8s.jpg
+    - references/tokyo-aesthetic-vlog/frame-000.3s.jpg
+    - references/tokyo-aesthetic-vlog/frame-001.5s.jpg
+    - references/tokyo-aesthetic-vlog/frame-004.8s.jpg
     - references/tokyo-aesthetic-vlog/frame-009.5s.jpg
+    - references/tokyo-aesthetic-vlog/frame-014.7s.jpg
     - references/tokyo-aesthetic-vlog/frame-017.5s.jpg
+  source: {}
+  audio:
+    bpm: 119.2
+    beatConfidence: 0.14
+    beatTimesS:
+      - 0.35
+      - 0.85
+      - 1.36
+      - 1.86
+      - 2.36
+      - 2.87
+      - 3.37
+      - 3.87
+      - 4.38
+      - 4.88
+      - 5.38
+      - 5.89
+      - 6.39
+      - 6.89
+      - 7.4
+      - 7.9
+      - 8.4
+      - 8.91
+      - 9.41
+      - 9.91
+      - 10.42
+      - 10.92
+      - 11.42
+      - 11.93
+      - 12.43
+      - 12.93
+      - 13.44
+      - 13.94
+      - 14.44
+      - 14.95
+      - 15.45
+      - 15.95
+      - 16.46
+      - 16.96
+      - 17.46
+      - 17.97
+      - 18.47
+    cutsOnBeat: 0.11
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -19
+      - -16
+      - -14
+      - -13
+      - -13
+      - -13
+      - -13
+      - -14
+      - -14
+      - -14
+      - -14
+      - -13
+      - -13
+      - -13
+      - -13
+      - -13
+    silences: []
+  transcript:
+    by: whisper.cpp
+    text: Don't mean expansion. Infinite.
+    words:
+      - t: Don't
+        s: 0.02
+        e: 0.55
+      - t: mean
+        s: 0.55
+        e: 0.99
+      - t: expansion.
+        s: 0.99
+        e: 2
+      - t: Infinite.
+        s: 2
+        e: 3.5

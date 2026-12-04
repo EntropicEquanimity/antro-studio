@@ -62,7 +62,7 @@ data:
     durationS: 37.1
     width: 720
     height: 1280
-    aspect: 556
+    aspect: 9:16
     cutTimesS:
       - 30.6
       - 30.7
@@ -79,7 +79,10 @@ data:
   hooks:
     - hok_what-if-hypothetical
     - hok_bait-and-switch-pivot
-  notes: "Read from on-screen subtitles: 'If you try to pole vault the Empire State Building you would fly up about 20 ft before smashing into it. Now if you dug a giant slot in front and ran faster than a race car while hugging a pole that's almost 2000 feet long and four feet thick, you could plant it into the slot and the pole would snap back sending you flying at hundreds of feet per second. You would then [cross] the country and land safely at Middleton Ford, where you can then drive away in your brand new F-150.' Game-engine look (city, construction vehicles, athlete), red measurement callouts (20 ft, 779 ft, 1,995 ft, 203 ft/sec), white word-by-word subtitles low-centre, continuous camera moves (only 6 hard cuts), satellite map for the flight, then a real dealership exterior and a truck driving. The ad only appears in the last ~6 s."
+  notes: |-
+    Read from on-screen subtitles: 'If you try to pole vault the Empire State Building you would fly up about 20 ft before smashing into it. Now if you dug a giant slot in front and ran faster than a race car while hugging a pole that's almost 2000 feet long and four feet thick, you could plant it into the slot and the pole would snap back sending you flying at hundreds of feet per second. You would then [cross] the country and land safely at Middleton Ford, where you can then drive away in your brand new F-150.' Game-engine look (city, construction vehicles, athlete), red measurement callouts (20 ft, 779 ft, 1,995 ft, 203 ft/sec), white word-by-word subtitles low-centre, continuous camera moves (only 6 hard cuts), satellite map for the flight, then a real dealership exterior and a truck driving. The ad only appears in the last ~6 s.
+
+    Audio pass: full narration confirmed, one voice from the hypothetical straight into the pivot ("land safely at Middleton Ford ... drive away in your brand new F-150"). The product appears only in the last sentence. No reliable beat (confidence 0.08).
   person_said: "Person: 'use a different video as a hook into the content we're trying to market'."
   deepDive:
     recommended: false
@@ -99,3 +102,427 @@ data:
     - references/whatif-pole-vault-ford-ad/frame-018.6s.jpg
     - references/whatif-pole-vault-ford-ad/frame-030.9s.jpg
     - references/whatif-pole-vault-ford-ad/frame-033.4s.jpg
+  source: {}
+  audio:
+    bpm: 137.9
+    beatConfidence: 0.08
+    beatTimesS:
+      - 0.12
+      - 0.55
+      - 0.99
+      - 1.42
+      - 1.86
+      - 2.29
+      - 2.73
+      - 3.16
+      - 3.6
+      - 4.03
+      - 4.47
+      - 4.9
+      - 5.34
+      - 5.77
+      - 6.21
+      - 6.64
+      - 7.08
+      - 7.51
+      - 7.95
+      - 8.38
+      - 8.82
+      - 9.25
+      - 9.69
+      - 10.12
+      - 10.56
+      - 10.99
+      - 11.43
+      - 11.86
+      - 12.3
+      - 12.73
+      - 13.17
+      - 13.6
+      - 14.04
+      - 14.47
+      - 14.91
+      - 15.34
+      - 15.78
+      - 16.21
+      - 16.65
+      - 17.08
+      - 17.52
+      - 17.96
+      - 18.39
+      - 18.83
+      - 19.26
+      - 19.7
+      - 20.13
+      - 20.57
+      - 21
+      - 21.44
+      - 21.87
+      - 22.31
+      - 22.74
+      - 23.18
+      - 23.61
+      - 24.05
+      - 24.48
+      - 24.92
+      - 25.35
+      - 25.79
+      - 26.22
+      - 26.66
+      - 27.09
+      - 27.53
+      - 27.96
+      - 28.4
+      - 28.83
+      - 29.27
+      - 29.7
+      - 30.14
+      - 30.57
+      - 31.01
+      - 31.44
+      - 31.88
+      - 32.31
+      - 32.75
+      - 33.18
+      - 33.62
+      - 34.05
+      - 34.49
+      - 34.92
+      - 35.36
+      - 35.79
+      - 36.23
+      - 36.66
+    cutsOnBeat: 0.33
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -15
+      - -15
+      - -15
+      - -15
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -13
+      - -13
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -14
+      - -13
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -13
+    silences: []
+  transcript:
+    by: whisper.cpp
+    text: If you tried to pull vault over the Empire State Building, you would fly up about 20 feet before smashing into it. Now, if you dug a giant slot in front and ran faster than a race car, while hugging a pole that's almost 2,000 feet long and 4 feet thick, you could plant it into the slot and the pole would snap back, sending you flying at hundreds of feet per second. You would then fly across the country and land safely at Middleton Ford, where you can then drive away in your brand new F-150.
+    words:
+      - t: If
+        s: 0.08
+        e: 0.18
+      - t: you
+        s: 0.18
+        e: 0.43
+      - t: tried
+        s: 0.43
+        e: 0.93
+      - t: to
+        s: 0.93
+        e: 1.03
+      - t: pull
+        s: 1.03
+        e: 1.38
+      - t: vault
+        s: 1.38
+        e: 1.87
+      - t: over
+        s: 1.87
+        e: 2.17
+      - t: the
+        s: 2.17
+        e: 2.41
+      - t: Empire
+        s: 2.41
+        e: 2.9
+      - t: State
+        s: 2.9
+        e: 3.31
+      - t: Building,
+        s: 3.31
+        e: 4
+      - t: you
+        s: 4
+        e: 4.25
+      - t: would
+        s: 4.25
+        e: 4.67
+      - t: fly
+        s: 4.67
+        e: 4.93
+      - t: up
+        s: 4.93
+        e: 5.09
+      - t: about
+        s: 5.09
+        e: 5.51
+      - t: "20"
+        s: 5.51
+        e: 6.02
+      - t: feet
+        s: 6.02
+        e: 6.4
+      - t: before
+        s: 6.4
+        e: 6.9
+      - t: smashing
+        s: 6.9
+        e: 7.56
+      - t: into
+        s: 7.56
+        e: 7.89
+      - t: it.
+        s: 7.89
+        e: 8.32
+      - t: Now,
+        s: 8.32
+        e: 8.87
+      - t: if
+        s: 8.87
+        e: 9.09
+      - t: you
+        s: 9.09
+        e: 9.42
+      - t: dug
+        s: 9.42
+        e: 9.75
+      - t: a
+        s: 9.75
+        e: 9.86
+      - t: giant
+        s: 9.86
+        e: 10.41
+      - t: slot
+        s: 10.41
+        e: 10.85
+      - t: in
+        s: 10.85
+        e: 11.07
+      - t: front
+        s: 11.07
+        e: 11.75
+      - t: and
+        s: 11.75
+        e: 11.96
+      - t: ran
+        s: 11.96
+        e: 12.37
+      - t: faster
+        s: 12.37
+        e: 12.8
+      - t: than
+        s: 12.8
+        e: 13.22
+      - t: a
+        s: 13.22
+        e: 13.32
+      - t: race
+        s: 13.32
+        e: 13.74
+      - t: car,
+        s: 13.74
+        e: 14.08
+      - t: while
+        s: 14.08
+        e: 14.47
+      - t: hugging
+        s: 14.47
+        e: 15.01
+      - t: a
+        s: 15.01
+        e: 15.08
+      - t: pole
+        s: 15.08
+        e: 15.42
+      - t: that's
+        s: 15.42
+        e: 15.91
+      - t: almost
+        s: 15.91
+        e: 16.32
+      - t: 2,000
+        s: 16.32
+        e: 17.51
+      - t: feet
+        s: 17.51
+        e: 17.71
+      - t: long
+        s: 17.71
+        e: 18.13
+      - t: and
+        s: 18.13
+        e: 18.39
+      - t: "4"
+        s: 18.39
+        e: 18.7
+      - t: feet
+        s: 18.7
+        e: 19.11
+      - t: thick,
+        s: 19.11
+        e: 19.84
+      - t: you
+        s: 19.84
+        e: 20.12
+      - t: could
+        s: 20.12
+        e: 20.59
+      - t: plant
+        s: 20.59
+        e: 21.06
+      - t: it
+        s: 21.06
+        e: 21.25
+      - t: into
+        s: 21.25
+        e: 21.67
+      - t: the
+        s: 21.67
+        e: 21.91
+      - t: slot
+        s: 21.91
+        e: 22.33
+      - t: and
+        s: 22.33
+        e: 22.61
+      - t: the
+        s: 22.61
+        e: 22.9
+      - t: pole
+        s: 22.9
+        e: 23.28
+      - t: would
+        s: 23.28
+        e: 23.76
+      - t: snap
+        s: 23.76
+        e: 24.14
+      - t: back,
+        s: 24.14
+        e: 24.56
+      - t: sending
+        s: 24.56
+        e: 25.08
+      - t: you
+        s: 25.08
+        e: 25.3
+      - t: flying
+        s: 25.3
+        e: 25.74
+      - t: at
+        s: 25.74
+        e: 25.9
+      - t: hundreds
+        s: 25.9
+        e: 26.47
+      - t: of
+        s: 26.47
+        e: 26.61
+      - t: feet
+        s: 26.61
+        e: 26.94
+      - t: per
+        s: 26.94
+        e: 27.12
+      - t: second.
+        s: 27.12
+        e: 27.84
+      - t: You
+        s: 27.92
+        e: 28.06
+      - t: would
+        s: 28.06
+        e: 28.43
+      - t: then
+        s: 28.43
+        e: 28.77
+      - t: fly
+        s: 28.77
+        e: 28.94
+      - t: across
+        s: 28.94
+        e: 29.38
+      - t: the
+        s: 29.38
+        e: 29.67
+      - t: country
+        s: 29.67
+        e: 30.16
+      - t: and
+        s: 30.16
+        e: 30.45
+      - t: land
+        s: 30.45
+        e: 30.84
+      - t: safely
+        s: 30.84
+        e: 31.44
+      - t: at
+        s: 31.44
+        e: 31.64
+      - t: Middleton
+        s: 31.64
+        e: 32.54
+      - t: Ford,
+        s: 32.54
+        e: 32.96
+      - t: where
+        s: 32.96
+        e: 33.34
+      - t: you
+        s: 33.34
+        e: 33.57
+      - t: can
+        s: 33.57
+        e: 33.8
+      - t: then
+        s: 33.8
+        e: 34.1
+      - t: drive
+        s: 34.1
+        e: 34.48
+      - t: away
+        s: 34.48
+        e: 34.79
+      - t: in
+        s: 34.79
+        e: 34.93
+      - t: your
+        s: 34.93
+        e: 35.23
+      - t: brand
+        s: 35.23
+        e: 35.61
+      - t: new
+        s: 35.61
+        e: 35.84
+      - t: F-150.
+        s: 35.84
+        e: 36.96

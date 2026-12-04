@@ -468,14 +468,20 @@ ref
   .option("--title <title>")
   .option("--slug <slug>", "name for the id (default: from the file name)")
   .option("--keep-source", "keep the video file (default: delete it once measured; only stills are kept)")
+  .option("--no-transcribe", "skip speech-to-text (beats and loudness are still measured)")
   .action(async (file: string, o) => {
     const a = await withStudio((s) =>
-      s.references.addFile(file, { url: o.url, title: o.title, slug: o.slug, deleteSource: !o.keepSource, addedBy: actor }),
+      s.references.addFile(file, { url: o.url, title: o.title, slug: o.slug, deleteSource: !o.keepSource, transcribe: o.transcribe, addedBy: actor }),
     );
     const m = (a.data as any).measured;
     print(a, () => {
       console.log(`${a.id}  ${a.title}`);
       console.log(`  ${m.durationS}s ${m.aspect ?? ""}, ${m.cuts} cuts${m.avgShotS ? ` (avg shot ${m.avgShotS}s)` : ""}${m.loudnessLufs != null ? `, ${m.loudnessLufs} LUFS, LRA ${m.lra}` : ""}`);
+      const au = (a.data as any).audio;
+      if (au) console.log(`  audio: ${au.bpm ? `~${au.bpm} BPM (beat confidence ${au.beatConfidence})` : "no steady beat"}${au.cutsOnBeat != null ? `, ${Math.round(au.cutsOnBeat * 100)}% of cuts on a beat` : ""}, ${au.silences.length} silences`);
+      const tr = (a.data as any).transcript;
+      if (tr) console.log(`  transcript (${tr.by}): ${tr.text.slice(0, 120)}${tr.text.length > 120 ? "..." : ""}`);
+      for (const w of (a.data as any).warnings ?? []) console.log(`  warning: ${w}`);
       console.log(`  stills: ${((a.data as any).media ?? []).length} kept; facets are empty until an agent or you fill them (studio ref facet)`);
     });
   });
