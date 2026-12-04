@@ -1,0 +1,88 @@
+id: ref_dc3fznjyodr
+kind: reference
+file: references/dc3fznjyodr
+title: "alice_dlw: china vlog day 2"
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.321Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - cold-open-deadpan
+    - title-burst
+  hook.channel:
+    - visual-only
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - numbered-series
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - meme-inserts
+    - stickers
+    - fire-burst-fx
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  tone:
+    - funny
+    - chaotic
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_meme-cut-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/Dc3fZNJyODR/
+  creator: alice_dlw
+  posted: 2026-09-04
+  durationS: 50.2
+  aspect: 9:16
+  stats:
+    likes: 442400
+    comments: 1300
+    reposts: 11000
+    shares: 78300
+  caption: china vlog day 2
+  hashtags: []
+  audio: Original audio
+  style: sty_meme-cut-vlog
+  hooks:
+    - hok_cold-open-title-burst
+  notes: "Highest-performing of the seven. Deadpan in bathrobe, mouth-open shock, then fire burst 'china day 2'. Meme insert example: 'no mirror no problem' with a cartoon elephant. Desert and car-window landscape shots. Ends 'DAY 2 end' with butterfly stickers. Top comment jokes the CapCut subscription expires tomorrow."
+  deepDive:
+    recommended: true
+    reason: Best example of the meme-cut template (442K likes). Need the audio to learn how meme SFX, the beat drop and the fire-burst title are timed.
+    status: wanted
+  media:
+    - references/dc3fznjyodr/browser-still-1.png
+    - references/dc3fznjyodr/browser-still-2.png
+    - references/dc3fznjyodr/browser-still-3.png
+    - references/dc3fznjyodr/browser-still-4.png

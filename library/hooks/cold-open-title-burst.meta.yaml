@@ -1,0 +1,32 @@
+id: hok_cold-open-title-burst
+kind: hook
+file: hooks/cold-open-title-burst
+title: Deadpan cold open, then title burst
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:43.096Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - cold-open-deadpan
+    - title-burst
+  hook.channel:
+    - visual-only
+data:
+  pattern: Stand still and stare at the camera for 1-2 s (no words), then smash-cut on a beat drop into a fire/explosion effect with '<subject> day N'.
+  why: The stillness reads as a pattern interrupt in a fast feed; the burst pays it off instantly and names the series.
+  adapt_brand_a: Stare at the camera at the desk, then burst into 'DEVLOG DAY 14' over a Unity capture.
+  examples:
+    - ref_dc3fznjyodr
+    - ref_dc6hvpqsu9z
+    - ref_dc-pazbs2ez
+    - ref_deebialssng
+    - ref_dguxytvuftq

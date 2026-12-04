@@ -1,0 +1,27 @@
+id: hok_anticipation
+kind: hook
+file: hooks/anticipation
+title: "Anticipation: show the moment before the inevitable"
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:43.028Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - anticipation
+  hook.channel:
+    - visual-only
+data:
+  pattern: Open on a situation where something is clearly about to go wrong (car driving off with the nozzle in, object about to fall) and hold or cut just before it lands.
+  why: Viewers stay to see the outcome; works with sound off.
+  adapt_brand_a: A Unity physics tower wobbling before it collapses, or a player about to step on an obvious trap.
+  examples:
+    - ref_anticipation-hook-explainer

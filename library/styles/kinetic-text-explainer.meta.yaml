@@ -1,0 +1,54 @@
+id: sty_kinetic-text-explainer
+kind: style
+file: styles/kinetic-text-explainer
+title: Kinetic text explainer
+tags: []
+mood: []
+description: "Short teaching clip: striking footage dims and freezes while big kinetic text builds word by word over it, mixing bold white sans with an accent condensed serif. Ends on a comment-keyword lead magnet."
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.934Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - tutorial
+  story.arc:
+    - list
+  story.ending:
+    - cta
+  captions.style:
+    - kinetic-type
+  captions.font:
+    - bold-sans
+    - condensed-serif
+  pace:
+    - fast
+  tone:
+    - educational
+    - hype
+data:
+  status: candidate
+  members:
+    - ref_anticipation-hook-explainer
+  recipe:
+    - "0-3 s: play a strong example clip right up to the moment of tension."
+    - Freeze and darken it; build the lesson text word by word, key words in the accent colour.
+    - Repeat with 2 more examples (rule of three).
+    - Show the formula as a simple diagram.
+    - "CTA: 'Comment <WORD>' for a free resource."
+  why_it_works: The examples are the hook, the text makes it skimmable with sound off, and the comment keyword drives comments (reach) and DMs.
+  brand_notes:
+    brand-a: Good for 'game dev tip' clips over Unity footage; low effort.
+    brand-b: Good for quick 'fact' explainers.
+  remotion_parts_needed:
+    - freeze-and-dim clip
+    - word-by-word kinetic text with two fonts
+    - formula diagram card
+    - comment-CTA card
+  licence_note: Example clips here are third-party; we would use our own game footage or licensed stock.

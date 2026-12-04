@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import "./quiet.js";
 import { Command, Option } from "commander";
+import YAML from "yaml";
 import { compose, type Studio } from "../app/compose.js";
 import type { Format } from "../config/config.js";
 import { isKind, KINDS } from "../library/kinds.js";
 import type { AddOutcome } from "../library/library.js";
 import type { AssetKind, LicenseStatus, SearchHit } from "../library/types.js";
 import { ProjectError, type Project } from "../projects/projects.js";
+import type { Violation } from "../library/taxonomy.js";
 
 // Who is acting. Agents set STUDIO_ACTOR=agent:<name>; the person leaves it unset.
 // (Real enforcement arrives with per-agent tokens on the local API in S2.)
@@ -19,6 +21,13 @@ const program = new Command()
 
 const json = () => Boolean(program.opts().json);
 const list = (v: string, prev: string[] = []) => prev.concat(v.split(",").map((s) => s.trim()).filter(Boolean));
+/** --where tone=funny --where fit=brand-a,either  ->  { tone: ["funny"], fit: ["brand-a", "either"] } */
+const where = (v: string, prev: Record<string, string[]> = {}) => {
+  const i = v.indexOf("=");
+  if (i < 1) throw new Error(`--where needs facet=value, got "${v}"`);
+  const k = v.slice(0, i).trim();
+  return { ...prev, [k]: [...(prev[k] ?? []), ...list(v.slice(i + 1))] };
+};
 
 async function withStudio<T>(fn: (s: Studio) => Promise<T>): Promise<T> {
   const s = compose();
@@ -90,6 +99,7 @@ lib
   .option("--max <seconds>", "maximum length", Number)
   .option("--publishable", "only assets whose licence allows publishing")
   .option("--account <account>", "prefer assets not used recently on this account")
+  .option("--where <facet=value>", "facet filter, e.g. tone=funny; repeatable; a,b = either", where, {})
   .option("--limit <n>", "max results", Number, 20)
   .action(async (text: string[], o) => {
     if (o.kind && !isKind(o.kind)) throw new Error(`unknown kind ${o.kind}`);
@@ -103,6 +113,7 @@ lib
         maxDurationMs: o.max != null ? o.max * 1000 : undefined,
         publishable: o.publishable,
         account: o.account,
+        facets: o.where,
         limit: o.limit,
       }),
     );
@@ -237,6 +248,143 @@ project
     print(p, () => console.log(`${p.id} handed back to agents`));
   });
 
+
+// ---------------------------------------------------------------- references
+const ref = program
+  .command("ref")
+  .description("reference videos broken down into sortable facets, grouped into styles, with reusable hooks");
+
+ref
+  .command("add")
+  .description("measure a downloaded video (cuts, loudness), keep stills, and create its reference entry")
+  .argument("<file>")
+  .option("--url <url>", "where the video was found")
+  .option("--title <title>")
+  .option("--slug <slug>", "name for the id (default: from the file name)")
+  .option("--keep-source", "keep the video file (default: delete it once measured; only stills are kept)")
+  .action(async (file: string, o) => {
+    const a = await withStudio((s) =>
+      s.references.addFile(file, { url: o.url, title: o.title, slug: o.slug, deleteSource: !o.keepSource, addedBy: actor }),
+    );
+    const m = (a.data as any).measured;
+    print(a, () => {
+      console.log(`${a.id}  ${a.title}`);
+      console.log(`  ${m.durationS}s ${m.aspect ?? ""}, ${m.cuts} cuts${m.avgShotS ? ` (avg shot ${m.avgShotS}s)` : ""}${m.loudnessLufs != null ? `, ${m.loudnessLufs} LUFS, LRA ${m.lra}` : ""}`);
+      console.log(`  stills: ${((a.data as any).media ?? []).length} kept; facets are empty until an agent or you fill them (studio ref facet)`);
+    });
+  });
+
+ref
+  .command("import")
+  .description("import breakdowns from a folder with references/, styles/, hooks/ and media/")
+  .argument("<dir>")
+  .action(async (dir: string) => {
+    const r = await withStudio((s) => s.references.importDir(dir, actor));
+    print(r, () => {
+      console.log(`${r.added.length} added, ${r.updated.length} updated`);
+      printViolations(r.violations);
+    });
+    if (r.violations.length) process.exitCode = 1;
+  });
+
+ref
+  .command("list")
+  .description("references (or hooks/styles with --kind), filtered by facets, optionally grouped")
+  .argument("[text...]")
+  .addOption(new Option("--kind <kind>").choices(["reference", "style", "hook"]).default("reference"))
+  .option("--where <facet=value>", "facet filter, e.g. hook.type=anticipation; repeatable; a,b = either", where, {})
+  .option("--by <facet>", "group by a facet, e.g. style, tone, hook.type, fit")
+  .option("--limit <n>", "max results", Number, 500)
+  .action(async (text: string[], o) => {
+    await withStudio(async (s) => {
+      const q = { kind: o.kind as AssetKind, text: text.join(" "), facets: o.where, limit: o.limit };
+      if (o.by) {
+        const groups = s.library.groupBy(o.by, q);
+        const titles = new Map(s.library.search({ ...q, limit: 10_000 }).map((h) => [h.id, h.title]));
+        print(groups, () => {
+          if (!groups.length) return console.log(`nothing has a "${o.by}" facet`);
+          for (const g of groups) {
+            console.log(`${g.value}  (${g.count})`);
+            for (const id of g.ids) console.log(`    ${id}  ${titles.get(id) ?? ""}`);
+          }
+        });
+      } else {
+        const hits = s.library.search(q);
+        print(hits, () => {
+          if (!hits.length) return console.log("no matches");
+          for (const h of hits) {
+            const f = Object.entries(h.facets).filter(([k]) => ["style", "hook.type", "tone", "fit"].includes(k)).map(([k, v]) => `${k}=${v.join(",")}`);
+            console.log(`${h.id}  ${h.title}  [${f.join("  ")}]`);
+          }
+        });
+      }
+    });
+  });
+
+ref
+  .command("show")
+  .description("everything about one reference, hook or style")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const a = await withStudio((s) => s.library.get(id));
+    if (!a) throw new Error(`no asset ${id}`);
+    print(a, () => console.log(YAMLish(a)));
+  });
+
+ref
+  .command("facet")
+  .description("set facets on a reference, hook or style; values must be in library/taxonomy.yaml")
+  .argument("<id>")
+  .argument("<facet=value...>", "e.g. tone=funny,chaotic hook.type=anticipation")
+  .option("--replace", "replace all facets instead of merging")
+  .action(async (id: string, pairs: string[], o) => {
+    const facets = pairs.reduce((acc, p) => where(p, acc), {} as Record<string, string[]>);
+    const r = await withStudio((s) => s.references.setFacets(id, facets, o.replace));
+    print(r, () => {
+      if (r.violations.length) printViolations([{ id, violations: r.violations }]);
+      else console.log(`${id}: ${Object.entries(r.asset.facets ?? {}).map(([k, v]) => `${k}=${v.join(",")}`).join("  ")}`);
+    });
+    if (r.violations.length) process.exitCode = 1;
+  });
+
+ref
+  .command("verdict")
+  .description("your rating and why (person only); a reference counts for the judge once both are set")
+  .argument("<id>")
+  .option("--rating <1-5>", "how much you like it", Number)
+  .option("--why <text>", "why it is good (the judge reads this)")
+  .option("--copy <text>", "what to copy")
+  .option("--avoid <text>", "what to avoid")
+  .action(async (id: string, o) => {
+    personOnly("set a verdict");
+    const a = await withStudio((s) => s.references.setVerdict(id, { rating: o.rating, why: o.why, copy: o.copy, avoid: o.avoid }));
+    const v = (a.data as any).verdict;
+    print(a, () => console.log(`${id}: rating ${v.rating ?? "-"}, ${v.confirmed ? "confirmed, the judge will use it" : "not confirmed yet (needs rating and why)"}`));
+  });
+
+ref
+  .command("check")
+  .description("list facets that are not in the vocabulary (library/taxonomy.yaml)")
+  .action(async () => {
+    const r = await withStudio((s) => s.references.check());
+    print(r, () => (r.length ? printViolations(r) : console.log("all facets are in the vocabulary")));
+    if (r.length) process.exitCode = 1;
+  });
+
+ref
+  .command("vocab")
+  .description("show the vocabulary, or one facet's values")
+  .argument("[facet]")
+  .action(async (facet?: string) => {
+    await withStudio(async (s) => {
+      const t = s.taxonomy;
+      const data = facet ? { [facet]: t.values(facet) } : Object.fromEntries([...t.facets].map(([k, v]) => [k, [...v]]));
+      print(data, () => {
+        for (const [k, v] of Object.entries(data)) console.log(`${k}: ${v.join(", ")}`);
+      });
+    });
+  });
+
 // ---------------------------------------------------------------- output
 function printAdd(res: AddOutcome[]): void {
   let added = 0;
@@ -283,6 +431,18 @@ function fmtProbe(pr: { durationMs?: number; width?: number; height?: number; lo
 function fmtDur(ms: number): string {
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function printViolations(list: { id: string; violations: Violation[] }[]): void {
+  for (const { id, violations } of list) {
+    for (const v of violations) console.log(`  ${id}: ${v.facet}${v.value ? `=${v.value}` : ""} (${v.problem})`);
+  }
+  if (list.length) console.log("add accepted values to library/taxonomy.yaml, or fix the entry");
+}
+
+/** Compact, readable dump for humans; agents use --json. */
+function YAMLish(o: unknown): string {
+  return YAML.stringify(o, { lineWidth: 0 });
 }
 
 function uniq(xs: string[]): string[] {

@@ -1,0 +1,87 @@
+id: ref_deh4iz9ulsr
+kind: reference
+file: references/deh4iz9ulsr
+title: "zincou92: can I get 1 year of free Panda Express now ? #c..."
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.636Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - montage
+  topic:
+    - culture
+    - geopolitics
+    - tech
+  hook.type:
+    - irreverent-greeting
+    - visual-shock
+  hook.channel:
+    - mixed
+  story.arc:
+    - montage
+  story.ending:
+    - payoff
+  series:
+    - standalone
+  visual.look:
+    - flat-vector-illustration
+  captions.style:
+    - subtitle-italic
+  pace:
+    - fast
+  tone:
+    - hype
+    - ironic
+  fit:
+    - brand-b
+  effort:
+    - medium
+  style:
+    - sty_ai-illustrated-montage
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reels/Deh4IZ9uLsR/
+  creator: zincou92
+  posted: 2026-10-16
+  durationS: 14.7
+  aspect: 4:3
+  stats:
+    likes: 322300
+    comments: 1900
+    reposts: 36300
+    shares: 106400
+  caption: "can I get 1 year of free Panda Express now ? #china (made partly with Higgsfield AI)"
+  hashtags:
+    - china
+  audio: Original audio
+  style: sty_ai-illustrated-montage
+  hooks:
+    - hok_irreverent-greeting
+  notes: "AI flat-vector images: leader portrait, J-20 style jets, autumn Beijing skyline, humanoid robots doing kung fu, EVs racing, drone-show fireworks spelling 福到了. Highest shares of the set (106K). Comments split between 'propaganda' and 'please don't be AI'. Political subject is a risk; the art style and pacing are the reusable part."
+  deepDive:
+    recommended: true
+    reason: Only 15 s and the most shared (106K). Need exact cut rhythm, image motion and the voice line to rebuild it in Remotion for Brand B.
+    status: wanted
+  media:
+    - references/deh4iz9ulsr/browser-still-1.png
+    - references/deh4iz9ulsr/browser-still-2.png
+    - references/deh4iz9ulsr/browser-still-3.png
+    - references/deh4iz9ulsr/browser-still-4.png

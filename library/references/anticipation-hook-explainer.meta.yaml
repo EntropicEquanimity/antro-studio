@@ -1,0 +1,87 @@
+id: ref_anticipation-hook-explainer
+kind: reference
+file: references/anticipation-hook-explainer
+title: Anticipation hook explainer (kinetic text)
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.265Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - tutorial
+  topic:
+    - content-creation
+  hook.type:
+    - anticipation
+  hook.channel:
+    - mixed
+  story.arc:
+    - list
+  story.ending:
+    - cta
+  series:
+    - standalone
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - none
+  captions.style:
+    - kinetic-type
+  captions.font:
+    - bold-sans
+    - condensed-serif
+  pace:
+    - fast
+  tone:
+    - educational
+    - hype
+  fit:
+    - either
+  effort:
+    - low
+  style:
+    - sty_kinetic-text-explainer
+data:
+  platform: instagram
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: null
+  source_note: Downloaded by the person via SnapInsta; original link not given
+  durationS: 37.4
+  aspect: 9:16 (720x1280)
+  inputs: full-video
+  measured:
+    cuts: 7
+    textChangesPerS: ~1
+    loudnessLufs: -14.1
+    lra: 7.6
+  style: sty_kinetic-text-explainer
+  hooks:
+    - hok_anticipation
+  notes: "Teaches the 'anticipation hook' by showing three: a car pulling away from a gas pump with the nozzle still in, a red car about to be hit from above, a giant hammer above a boulder. Footage dims and freezes while kinetic text builds word by word ('THIS is an ANTICIPATION HOOK', key words in orange condensed serif). Then 'HOOK + YOUR VIDEO' diagram (stitch a hook clip in front of your own video). CTA: 'Comment HOOKS' for a '50+ hook library' (lead magnet). Higher LRA (7.6) suggests voiceover with pauses; audio not heard."
+  deepDive:
+    recommended: false
+    status: analyzed
+    reason: Downloaded; cuts, frames and loudness measured. Audio not heard.
+  media:
+    - references/anticipation-hook-explainer/contact-sheet.jpg
+    - references/anticipation-hook-explainer/frame-000.5s.jpg
+    - references/anticipation-hook-explainer/frame-004.5s.jpg
+    - references/anticipation-hook-explainer/frame-008.0s.jpg
+    - references/anticipation-hook-explainer/frame-022.0s.jpg
+    - references/anticipation-hook-explainer/frame-028.0s.jpg
+    - references/anticipation-hook-explainer/frame-035.0s.jpg

@@ -1,0 +1,86 @@
+id: ref_dc6hvpqsu9z
+kind: reference
+file: references/dc6hvpqsu9z
+title: "alice_dlw: china day 3 vlog, 今天是充满希望的一天"
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.377Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - cold-open-deadpan
+    - title-burst
+  hook.channel:
+    - visual-only
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - numbered-series
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - meme-inserts
+    - fire-burst-fx
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  tone:
+    - funny
+    - chaotic
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_meme-cut-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/Dc6HVpQSU9Z/
+  creator: alice_dlw
+  posted: 2026-09-05
+  durationS: 48.7
+  aspect: 9:16
+  stats:
+    likes: 101400
+    comments: 351
+    reposts: 1900
+    shares: 16000
+  caption: china day 3 vlog, 今天是充满希望的一天
+  hashtags: []
+  audio: Original audio
+  style: sty_meme-cut-vlog
+  hooks:
+    - hok_cold-open-title-burst
+  notes: "Same template as day 2: pajamas in hotel room, friend asleep behind, then fire 'china day 3'. Inserts: laughing cat over a cartoon rainbow. Comments ask for a tutorial and how she finds the meme clips."
+  deepDive:
+    recommended: false
+    reason: Same template as ref_dc3fznjyodr; frames and metadata are enough.
+    status: not-needed
+  media:
+    - references/dc6hvpqsu9z/browser-still-1.png
+    - references/dc6hvpqsu9z/browser-still-2.png
+    - references/dc6hvpqsu9z/browser-still-3.png
