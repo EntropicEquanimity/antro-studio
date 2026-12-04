@@ -170,3 +170,11 @@ function hasFfmpeg(): boolean {
     return false;
   }
 }
+
+test("render style listing ignores style groups (library sidecars)", async () => {
+  const { listStyles } = await import("../src/styles/styles.js");
+  const { root } = setup();
+  writeYaml(path.join(root, "styles", "devlog-punchy.yaml"), { name: "devlog-punchy" });
+  writeYaml(path.join(root, "styles", "meme-cut-vlog.meta.yaml"), { id: "sty_meme-cut-vlog", kind: "style" });
+  assert.deepEqual(listStyles(root), ["devlog-punchy"]);
+});

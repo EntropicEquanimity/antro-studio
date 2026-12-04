@@ -24,3 +24,6 @@ library/**/*.otf
 library/**/*.woff
 library/**/*.woff2
 library/**/*.lottie
+/.tools/
+*.16k.wav
+/ideas/

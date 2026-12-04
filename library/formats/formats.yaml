@@ -1,0 +1,24 @@
+# Format profiles: hard specs per output format (spec 4.2). Safe zones are fractions of the
+# frame kept clear of platform buttons and captions overlays.
+short:
+  width: 1080
+  height: 1920
+  fps: 30
+  maxMs: 180000          # YouTube Shorts and Reels allow up to 3 minutes
+  targetMs: 60000        # aim for 60 s or less
+  loudnessLufs: -14
+  loudnessToleranceLu: 1.5
+  truePeakDb: -1
+  safe: { top: 0.12, bottom: 0.22, left: 0.06, right: 0.12 }
+  hookTextWithinMs: 1000 # on-screen text in the first second
+long:
+  width: 1920
+  height: 1080
+  fps: 30
+  maxMs: 3600000
+  targetMs: 600000
+  loudnessLufs: -14
+  loudnessToleranceLu: 1.5
+  truePeakDb: -1
+  safe: { top: 0.05, bottom: 0.1, left: 0.05, right: 0.05 }
+  hookTextWithinMs: 0

@@ -1,0 +1,50 @@
+---
+name: studio-script
+description: Write script.md for an antro-studio project (stage 4), check it, and make the recording sheet. Use when a project is at the script stage.
+---
+
+# Script (stage 4)
+
+Read `brief.md`, `research.md`, the `notes` in `project_status`, and `library/hooks/patterns.md`.
+
+## Format (the studio parses it)
+
+```markdown
+---
+hook: I broke wall jumps for three days
+hooks:
+  - I broke wall jumps for three days
+  - This one bug ate my whole week
+  - "Wall jumps: before vs after"
+targetSeconds: 40
+style: devlog-punchy
+---
+
+## Hook
+VO: I broke wall jumps for three days.
+TEXT: 3 DAYS. ONE BUG.
+SHOT: player slides off the wall instead of sticking, slowed down
+
+## Problem
+VO: ...
+SHOT: ...
+```
+
+- `hook` is the chosen one. It becomes the title text in the first second. `hooks` lists the three variants you considered.
+- `VO:` lines are what the person says. Write how people talk: short sentences, one idea per line, no stage directions.
+- `SHOT:` lines become the shot list the person captures in Unity. Make them concrete: what is on screen, what moves, from which angle.
+- `TEXT:` lines are ideas for on-screen text. For now only the hook is shown as text; captions come from the voice.
+
+## Craft for shorts
+
+- Promise the payoff in the first 2 seconds and deliver it by the end. No "hey guys", no intro.
+- One visual change every 2–4 seconds, so every beat needs a shot.
+- Show the before/after or the failure; don't describe it.
+- End on the payoff or a one-line call to action, not a summary.
+
+## Finish
+
+1. `doc_write` the script.
+2. `script_check`. Fix every FAIL. Fix the warnings too, unless you have a reason; give it in the advance note.
+3. `recording_sheet`. This makes `recording.md` and the teleprompter `recording.html` for the person.
+4. `project_advance`. By default the Script gate pauses here for the person. Tell them the script and recording sheet are ready.
