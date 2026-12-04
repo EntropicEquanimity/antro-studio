@@ -1,0 +1,27 @@
+id: hok_before-after-split
+kind: hook
+file: hooks/before-after-split
+title: Before vs after
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - result-first
+  hook.channel:
+  - mixed
+data:
+  pattern: '<thing>: before vs after, with both shown in the first second.'
+  why: The result is visible at once, and the viewer stays to see how the change happened.
+  adapt_brand_a: 'Wall jumps: before vs after, split screen over the Unity capture.'
+  examples: []

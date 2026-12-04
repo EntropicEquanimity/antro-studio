@@ -1,0 +1,27 @@
+id: hok_number-surprise
+kind: hook
+file: hooks/number-surprise
+title: A number and a surprising result
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - bold-claim
+  hook.channel:
+  - on-screen-text
+data:
+  pattern: <number> + an unexpected result, as big on-screen text.
+  why: Concrete numbers read as credible and make a claim easy to test against what the viewer expects.
+  adapt_brand_a: 400 enemies, still 60 FPS.
+  examples: []
