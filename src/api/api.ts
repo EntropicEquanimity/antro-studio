@@ -131,6 +131,33 @@ export class StudioApi {
     return this.projectStatus(id);
   }
 
+  // ------------------------------------------------------------ antro link (S4)
+
+  antroStatus() {
+    return this.s.antro.status();
+  }
+
+  /** What a hand off would send, with its checks. Sends nothing. */
+  async handoffPlan(id: string) {
+    return (await this.s.antro.handoff(id, this.actor, { dryRun: true })).plan;
+  }
+
+  /** Create or update the antro draft and submit its posts; antro's release rules take over. */
+  async handoff(id: string) {
+    await this.guard(id);
+    const { plan, record } = await this.s.antro.handoff(id, this.actor);
+    return { contentId: record!.contentId, posts: record!.posts, checks: plan.checks };
+  }
+
+  /** Read back handed-off posts: published, vetoed (back to Review), the person's edits, failed. */
+  antroSync(id?: string) {
+    return this.s.antro.sync(id);
+  }
+
+  async antroRecord(id: string) {
+    return this.s.antro.record(id);
+  }
+
   // ------------------------------------------------------------ stage documents
 
   async docRead(id: string, doc: string): Promise<{ doc: DocName; text: string | undefined }> {
