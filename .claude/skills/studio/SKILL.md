@@ -32,7 +32,7 @@ Use the `studio` MCP tools (`mcp__studio__*`) for everything. They apply the rul
 | record | none: the person records. Point them to `recording.md` and `recording.html` |
 | assemble, preview | `studio-assemble` |
 | review | `studio-review` (a fresh `studio-judge` subagent scores it; up to 3 revise rounds) |
-| package, handoff | not automated yet (S4). After the person approves the review, they render the final |
+| package, handoff | `studio-package` (package.md, final render, then the draft into antro) |
 
 Every few projects, or when asked, run `studio-lessons` so the judge learns from the person's edits and picks.
 
