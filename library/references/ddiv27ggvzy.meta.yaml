@@ -1,0 +1,94 @@
+id: ref_ddiv27ggvzy
+kind: reference
+file: references/ddiv27ggvzy
+title: "celfstudies: this remix is the perfect combo of my two perso..."
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.500Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - lifestyle
+  hook.type:
+    - intro-transition
+  hook.channel:
+    - visual-only
+  story.arc:
+    - chronological-day
+  story.ending:
+    - punchline
+  series:
+    - standalone
+  visual.look:
+    - live-action-cinematic
+  visual.overlays:
+    - masked-reveal
+    - letterbox
+    - timestamp-labels
+  captions.style:
+    - title-card-only
+  music.source:
+    - remix
+  pace:
+    - fast
+  tone:
+    - aspirational
+    - chill
+  fit:
+    - either
+  effort:
+    - high
+  style:
+    - sty_cinematic-aesthetic-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/DdiV27ggvzy/
+  creator: celfstudies
+  posted: 2026-09-21
+  durationS: 18.4
+  aspect: 9:16
+  stats:
+    likes: 90900
+    comments: 586
+    reposts: 1800
+    shares: 8900
+  caption: this remix is the perfect combo of my two personalities; trying out some new intro edits
+  hashtags:
+    - edits
+    - vlog
+    - dayinmylife
+    - editing
+    - cinematic
+  audio: TWICE - What is Love? (remix)
+  style: sty_cinematic-aesthetic-vlog
+  hooks:
+    - hok_intro-transition-reveal
+  notes: Letterbox strip opens to full frame, giant 'vlog' over motion blur, matcha pour with '10:15 AM / Matcha' labels, serif 'Good Night' end. Viewers rewatch for the transitions and ask for tutorials.
+  deepDive:
+    recommended: true
+    reason: The transitions are the whole appeal; need frame-accurate cuts and the song to see how reveals sync to the beat.
+    status: wanted
+  media:
+    - references/ddiv27ggvzy/browser-still-1.png
+    - references/ddiv27ggvzy/browser-still-2.png
+    - references/ddiv27ggvzy/browser-still-3.png
+    - references/ddiv27ggvzy/browser-still-4.png

@@ -12,6 +12,7 @@ import { isPerson, ProjectError, type Project, type StageState } from "../projec
 import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/script.js";
 import { gameActivity } from "../sources/gamedev.js";
 import { listStyles, loadFormat } from "../styles/styles.js";
+import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 
 export interface ProjectView {
@@ -230,6 +231,29 @@ export class StudioApi {
       mood: [...new Set([...cur.mood, ...(o.mood ?? [])])],
       license: { ...cur.license, ...Object.fromEntries(Object.entries(o.license ?? {}).filter(([, v]) => v !== undefined)) },
     });
+  }
+
+  // ------------------------------------------------------------ references
+
+  refList(q: SearchQuery & { by?: string }) {
+    const { by, ...rest } = q;
+    const query = { kind: "reference" as const, limit: 500, ...rest };
+    return by ? this.s.library.groupBy(by, query) : this.s.library.search(query);
+  }
+
+  async refFacet(id: string, facets: Record<string, string[]>, replace = false) {
+    const r = await this.s.references.setFacets(id, facets, replace);
+    if (r.violations.length) throw new ProjectError("vocabulary", `not in library/taxonomy.yaml: ${r.violations.map((v) => `${v.facet}${v.value ? "=" + v.value : ""}`).join(", ")}`);
+    return r.asset;
+  }
+
+  async refVerdict(id: string, v: Verdict) {
+    this.personOnly("set a reference verdict");
+    return this.s.references.setVerdict(id, v);
+  }
+
+  refVocab() {
+    return Object.fromEntries([...this.s.taxonomy.facets].map(([k, v]) => [k, [...v]]));
   }
 
   styles(): string[] {

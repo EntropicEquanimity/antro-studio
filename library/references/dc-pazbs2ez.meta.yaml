@@ -1,0 +1,88 @@
+id: ref_dc-pazbs2ez
+kind: reference
+file: references/dc-pazbs2ez
+title: "alice_dlw: hi vlog welcome to my guys today is china day 5..."
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.435Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - cold-open-deadpan
+    - title-burst
+  hook.channel:
+    - visual-only
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - numbered-series
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - meme-inserts
+    - stickers
+    - fire-burst-fx
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  tone:
+    - funny
+    - chaotic
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_meme-cut-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/Dc_PAzBS2Ez/
+  creator: alice_dlw
+  posted: 2026-09-07
+  durationS: 47.8
+  aspect: 9:16
+  stats:
+    likes: 9900
+    comments: 81
+    reposts: 151
+    shares: 1300
+  caption: hi vlog welcome to my guys today is china day 5 tomorrow is my last day see you guys tomorrow
+  hashtags: []
+  audio: Original audio
+  style: sty_meme-cut-vlog
+  hooks:
+    - hok_cold-open-title-burst
+  notes: "Arms-crossed cold open, fire burst. Inserts: galloping horses, b/w meme face. 'girl child its 8pm and we still not there' caption over a bus selfie. Butterfly sticker ending (commenters noticed). Far fewer views than day 2: series fatigue or less shareable moments."
+  deepDive:
+    recommended: false
+    reason: Same template as ref_dc3fznjyodr; frames and metadata are enough.
+    status: not-needed
+  media:
+    - references/dc-pazbs2ez/browser-still-1.png
+    - references/dc-pazbs2ez/browser-still-2.png
+    - references/dc-pazbs2ez/browser-still-3.png
+    - references/dc-pazbs2ez/browser-still-4.png

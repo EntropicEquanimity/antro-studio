@@ -1,0 +1,66 @@
+id: sty_ai-illustrated-montage
+kind: style
+file: styles/ai-illustrated-montage
+title: AI illustrated montage
+tags: []
+mood: []
+description: |
+  Rapid montage of AI-generated flat, cel-shaded vector illustrations (bold shapes, saturated reds and blues) with slight motion, one image per second or faster, over a meme voice line.
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.875Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - montage
+  topic:
+    - culture
+    - geopolitics
+    - tech
+  story.arc:
+    - montage
+  story.ending:
+    - punchline
+  series:
+    - standalone
+  visual.look:
+    - flat-vector-illustration
+  visual.camera:
+    - punch-ins
+  visual.overlays:
+    - none
+  captions.style:
+    - subtitle-italic
+  pace:
+    - fast
+  music.source:
+    - original-audio
+  voice:
+    - meme-voice-clips
+  tone:
+    - hype
+    - ironic
+data:
+  status: candidate
+  members:
+    - ref_deh4iz9ulsr
+  recipe:
+    - "0-1 s: iconic figure in illustrated style, eyes closed, then a meme greeting subtitle ('wassup <city>') in yellow italic."
+    - "Body: ~1 s per shot, escalating 'look how impressive' images (jets, skyline, robots, EVs)."
+    - "End: biggest spectacle shot (fireworks/drone show) as the payoff."
+  why_it_works: |
+    322K likes. The look is clean and readable at phone size, and the 'is this AI?' debate fills the comments, which boosts reach. Short (15 s) so it loops.
+  brand_notes:
+    brand-a: Could illustrate game lore or a feature list, but Brand A should show the real game.
+    brand-b: Strong fit for topic montages (history, science, places) made with image generation plus Remotion parallax.
+  remotion_parts_needed:
+    - ken-burns/parallax image shot
+    - subtitle-italic caption
+    - beat-synced cut list
+  licence_note: Creator credits Higgsfield AI for some scenes. Avoid real political figures; the comment section shows it attracts political fights.

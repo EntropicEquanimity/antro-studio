@@ -1,0 +1,90 @@
+id: ref_deebialssng
+kind: reference
+file: references/deebialssng
+title: "anaghaayaar: Mangalore Vlog"
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.575Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - visual-shock
+    - title-burst
+  hook.channel:
+    - mixed
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - standalone
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - meme-inserts
+    - stickers
+    - fire-burst-fx
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  tone:
+    - funny
+    - chaotic
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_meme-cut-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/DeEbIaLSSNg/
+  creator: anaghaayaar
+  posted: 2026-10-04
+  durationS: 56.5
+  aspect: 9:16
+  stats:
+    likes: 281800
+    comments: 1700
+    reposts: 3000
+    shares: 55100
+  caption: Mangalore Vlog
+  hashtags:
+    - vlog
+    - adayinmylife
+    - fyp
+  audio: Original audio
+  style: sty_meme-cut-vlog
+  hooks:
+    - hok_cold-open-title-burst
+  notes: "Opens on a face filter (drawn eyebrow, wide eye) with flaming 'Mangalore Vlog' title. 'I woke up in a new...' train-window shot. Ends with script 'bye bye'. Caption lists keyword tags in brackets. Comment theme: 'this is how my brain works', 'I communicate with stickers'."
+  deepDive:
+    recommended: false
+    reason: Same template as ref_dc3fznjyodr; frames and metadata are enough.
+    status: not-needed
+  media:
+    - references/deebialssng/browser-still-1.png
+    - references/deebialssng/browser-still-2.png
+    - references/deebialssng/browser-still-3.png

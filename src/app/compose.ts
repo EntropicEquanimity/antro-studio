@@ -13,12 +13,18 @@ import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
 import { RemotionRenderer } from "../render/remotion-renderer.js";
 import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
+import { Taxonomy } from "../library/taxonomy.js";
+import { FfmpegAnalyzer } from "../references/analyzer.js";
+import { ManualDownloader } from "../references/downloader.js";
+import { References } from "../references/references.js";
 import { systemClock, type Clock } from "../util/clock.js";
 
 export interface Studio {
   config: Config;
   library: Library;
   projects: Projects;
+  references: References;
+  taxonomy: Taxonomy;
   production: Production;
   ideas: Ideas;
   docs: ProjectDocs;
@@ -34,6 +40,13 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const prober = new FfmpegProber(config.ffprobe, config.ffmpeg);
   const library = new Library(config.libraryDir, new SidecarStore(config.libraryDir), index, prober, clock);
   const projects = new Projects(config.projectsDir, config.stages, config.brands, clock);
+  const taxonomy = Taxonomy.load(path.join(config.libraryDir, "taxonomy.yaml"));
+  const references = new References(
+    library,
+    taxonomy,
+    new FfmpegAnalyzer(config.ffmpeg, config.ffprobe),
+    new ManualDownloader(), // until the downloader decision is made (yt-dlp wrapper or our own)
+  );
   const transcriber = new WhisperCppTranscriber({
     dir: config.toolsDir,
     version: config.whisper.version,
@@ -54,5 +67,5 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   );
   const ideas = new Ideas(config.ideasDir, clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
-  return { config, library, projects, production, ideas, docs, clock, close: () => index.close() };
+  return { config, library, projects, references, taxonomy, production, ideas, docs, clock, close: () => index.close() };
 }

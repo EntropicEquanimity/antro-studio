@@ -1,0 +1,89 @@
+id: ref_tokyo-aesthetic-vlog
+kind: reference
+file: references/tokyo-aesthetic-vlog
+title: Tokyo aesthetic vlog ('DOMAIN EXPANSION' intro)
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.856Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - intro-transition
+    - big-word-title
+  hook.channel:
+    - on-screen-text
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - standalone
+  visual.look:
+    - live-action-cinematic
+  visual.overlays:
+    - timestamp-labels
+    - letterbox
+  captions.style:
+    - title-card-only
+  captions.font:
+    - bold-sans
+    - serif-script
+  pace:
+    - fast
+  tone:
+    - aspirational
+    - chill
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_cinematic-aesthetic-vlog
+data:
+  platform: instagram
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: null
+  source_note: Downloaded by the person via SnapInsta; original link not given
+  durationS: 18.7
+  aspect: 16:9 (1280x720)
+  inputs: full-video
+  measured:
+    cuts: 19
+    avgShotS: 0.98
+    loudnessLufs: -14.1
+    lra: 2.2
+  style: sty_cinematic-aesthetic-vlog
+  hooks:
+    - hok_big-word-title
+  notes: Opens with creator doing a hand sign and the giant words 'DOMAIN EXPANSION' (anime reference), then a vending-machine shot and a serif 'TOKYO' title. Every following shot carries a small 'vlog' logo top-left and a time + activity label top-right (e.g. '1:35 PM FamilyMart run'). Shots average about 1 s. Ends with a black card 'good night' and a small 'thank you for watching'. Steady music bed (LRA 2.2), audio not heard.
+  deepDive:
+    recommended: false
+    status: analyzed
+    reason: Downloaded; cuts, frames and loudness measured. Audio not heard.
+  media:
+    - references/tokyo-aesthetic-vlog/contact-sheet.jpg
+    - references/tokyo-aesthetic-vlog/frame-000.5s.jpg
+    - references/tokyo-aesthetic-vlog/frame-001.8s.jpg
+    - references/tokyo-aesthetic-vlog/frame-003.8s.jpg
+    - references/tokyo-aesthetic-vlog/frame-005.8s.jpg
+    - references/tokyo-aesthetic-vlog/frame-009.5s.jpg
+    - references/tokyo-aesthetic-vlog/frame-017.5s.jpg

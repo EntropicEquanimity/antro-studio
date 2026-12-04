@@ -42,7 +42,8 @@ export interface FormatProfile {
 export function listStyles(libraryDir: string): string[] {
   const dir = path.join(libraryDir, "styles");
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((f) => f.endsWith(".yaml")).map((f) => f.replace(/\.yaml$/, "")).sort();
+  // *.meta.yaml are style groups learned from references (library sidecars), not render styles.
+  return readdirSync(dir).filter((f) => f.endsWith(".yaml") && !f.endsWith(".meta.yaml")).map((f) => f.replace(/\.yaml$/, "")).sort();
 }
 
 export function loadStyle(libraryDir: string, name: string): Style {

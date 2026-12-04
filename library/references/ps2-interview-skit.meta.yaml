@@ -1,0 +1,84 @@
+id: ref_ps2-interview-skit
+kind: reference
+file: references/ps2-interview-skit
+title: He lied on every line and got hired (PS2-style AI skit)
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.781Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - skit
+  topic:
+    - workplace-comedy
+  hook.type:
+    - in-medias-res
+  hook.channel:
+    - mixed
+  story.arc:
+    - reveal
+  story.ending:
+    - twist
+  series:
+    - standalone
+  visual.look:
+    - retro-3d-ps2
+  visual.camera:
+    - static
+  captions.style:
+    - subtitle-yellow
+  pace:
+    - medium
+  tone:
+    - funny
+    - ironic
+  fit:
+    - brand-a
+  effort:
+    - medium
+  style:
+    - sty_retro-3d-ai-skit
+data:
+  platform: instagram
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: null
+  source_note: Downloaded by the person via savefromins; title 'He lied on every line and got hired', tags aivideo ps2 3danimation aianimation
+  durationS: 52
+  aspect: 1:1 (960x960)
+  inputs: full-video
+  measured:
+    cuts: 24
+    avgShotS: 2.2
+    loudnessLufs: -14.1
+    lra: 2.8
+  style: sty_retro-3d-ai-skit
+  hooks:
+    - hok_in-medias-res-line
+  notes: "AI-made sitcom in a PS2-era 3D look: job interview in a glass office. Script read from burned-in subtitles: opens mid-scene 'You speak SEVEN languages?!' / 'Eight if you count sarcasm.' Rule of three escalation of obvious CV lies (CEO at nineteen of a lemonade stand, staff were unpaid cousins, ten years' experience at 22), each answered by the deadpan boss 'Mm. <approval>'. Twist: 'He starts Monday', 'You're hiring a LIAR?!', 'Mm. I lied on my CV too.' Final tag: 'Mm, I'm not the boss. I'm the intern.' Shot/reverse-shot, about 2 s per shot, every line subtitled in yellow."
+  deepDive:
+    recommended: false
+    status: analyzed
+    reason: Downloaded; script from subtitles, cuts and loudness measured. Audio not heard.
+  media:
+    - references/ps2-interview-skit/contact-sheet.jpg
+    - references/ps2-interview-skit/frame-000.5s.jpg
+    - references/ps2-interview-skit/frame-004.0s.jpg
+    - references/ps2-interview-skit/frame-017.0s.jpg
+    - references/ps2-interview-skit/frame-033.0s.jpg
+    - references/ps2-interview-skit/frame-047.0s.jpg
+    - references/ps2-interview-skit/frame-051.0s.jpg

@@ -1,0 +1,27 @@
+id: hok_irreverent-greeting
+kind: hook
+file: hooks/irreverent-greeting
+title: Irreverent greeting from an unlikely speaker
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:43.204Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - irreverent-greeting
+  hook.channel:
+    - mixed
+data:
+  pattern: A serious or iconic figure/character opens with a casual meme line ('wassup <city>'), subtitled, then the montage starts.
+  why: Tone clash in the first second; it is funny and makes people send it on.
+  adapt_brand_a: The game's stern boss character says 'yo chat' before a feature montage.
+  examples:
+    - ref_deh4iz9ulsr

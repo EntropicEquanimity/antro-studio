@@ -1,0 +1,93 @@
+id: ref_dguxytvuftq
+kind: reference
+file: references/dguxytvuftq
+title: "mymayana: Danang day 7 mini vlog"
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.710Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  topic:
+    - travel
+  hook.type:
+    - cold-open-deadpan
+    - title-burst
+  hook.channel:
+    - visual-only
+  story.arc:
+    - chronological-day
+  story.ending:
+    - punchline
+  series:
+    - numbered-series
+  visual.look:
+    - live-action-phone
+  visual.overlays:
+    - meme-inserts
+    - fire-burst-fx
+    - timestamp-labels
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  tone:
+    - funny
+    - chaotic
+  fit:
+    - either
+  effort:
+    - medium
+  style:
+    - sty_meme-cut-vlog
+data:
+  platform: instagram
+  inputs: frames-only
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  url: https://www.instagram.com/reel/DgUxyTVufTQ/
+  creator: mymayana
+  posted: 2026-11-30
+  durationS: 61.5
+  aspect: 9:16
+  stats:
+    likes: 46100
+    comments: 583
+    reposts: 1800
+    shares: 8100
+  caption: ""
+  hashtags:
+    - minivlog
+    - travellingvlog
+    - sdvgvlog
+    - vietnam
+    - danang
+  audio: Original audio
+  location: Danang City, Vietnam
+  style: sty_meme-cut-vlog
+  hooks:
+    - hok_cold-open-title-burst
+  notes: "Russian-language copy of the same template: deadpan in hotel room, fire 'DANANG DAY 7'. Every scene gets a clock label ('17:30 billiards'). Inserts: news reporter clip, horror mask jump-scare. Commenters: 'can't tell where the inserts end and your video starts'. Shows the template travels across languages."
+  deepDive:
+    recommended: false
+    reason: Same template as ref_dc3fznjyodr; frames and metadata are enough.
+    status: not-needed
+  media:
+    - references/dguxytvuftq/browser-still-1.png
+    - references/dguxytvuftq/browser-still-2.png
+    - references/dguxytvuftq/browser-still-3.png

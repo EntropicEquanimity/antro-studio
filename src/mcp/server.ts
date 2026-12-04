@@ -114,8 +114,9 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     tags: z.array(z.string()).optional(), mood: z.array(z.string()).optional(),
     minSeconds: z.number().optional(), maxSeconds: z.number().optional(), publishable: z.boolean().optional(),
     account: z.string().optional(), limit: z.number().int().optional(),
+    facets: z.record(z.string(), z.array(z.string())).optional().describe("facet filters from library/taxonomy.yaml, e.g. {\"hook.type\": [\"anticipation\"]}; values of one facet match any"),
   }, async (a) => api.libSearch({
-    kind: a.kind as any, text: a.text, tags: a.tags, mood: a.mood, publishable: a.publishable, account: a.account, limit: a.limit ?? 20,
+    kind: a.kind as any, text: a.text, tags: a.tags, mood: a.mood, publishable: a.publishable, account: a.account, limit: a.limit ?? 20, facets: a.facets,
     minDurationMs: a.minSeconds != null ? a.minSeconds * 1000 : undefined, maxDurationMs: a.maxSeconds != null ? a.maxSeconds * 1000 : undefined,
   }));
   tool("lib_show", "All metadata of one asset, including licence and where it was used.", { id: z.string() }, (a) => api.libShow(a.id));
@@ -127,6 +128,13 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("lib_tag", "Add tags or moods to an asset.", {
     id: z.string(), tags: z.array(z.string()).optional(), mood: z.array(z.string()).optional(),
   }, (a) => api.libTag(a.id, { tags: a.tags, mood: a.mood }));
+  tool("ref_list", "Reference videos the person likes, filtered by facets and optionally grouped by one (e.g. by=style, tone, hook.type). See ref_vocab for the words.", {
+    text: z.string().optional(), facets: z.record(z.string(), z.array(z.string())).optional(), by: z.string().optional(),
+  }, async (a) => api.refList({ text: a.text, facets: a.facets, by: a.by }));
+  tool("ref_vocab", "The fixed vocabulary for facets on references, hooks and styles.", {}, async () => api.refVocab());
+  tool("ref_facet", "Set facets on a reference, hook or style. Values must be in the vocabulary; propose new ones to the person instead.", {
+    id: z.string(), facets: z.record(z.string(), z.array(z.string())), replace: z.boolean().optional(),
+  }, (a) => api.refFacet(a.id, a.facets, a.replace));
   tool("style_list", "Names of the styles in library/styles.", {}, async () => api.styles());
 
   // ---------------------------------------------------------------- idea sources
