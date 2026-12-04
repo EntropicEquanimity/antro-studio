@@ -12,7 +12,8 @@ import { SidecarStore } from "../src/library/sidecar.js";
 import { Taxonomy } from "../src/library/taxonomy.js";
 import { FfmpegAnalyzer, keyTimes, parseShowinfoTimes, type Analyzer } from "../src/references/analyzer.js";
 import { ManualDownloader } from "../src/references/downloader.js";
-import { References } from "../src/references/references.js";
+import { beatTimes, estimateTempo, FfmpegAudioAnalyzer, onBeatShare, onsetEnvelope, parseShortTerm } from "../src/references/audio.js";
+import { References, withoutLyrics } from "../src/references/references.js";
 import { fixedClock } from "../src/util/clock.js";
 
 const VOCAB = {
@@ -177,4 +178,61 @@ test("render style listing ignores style groups (library sidecars)", async () =>
   writeYaml(path.join(root, "styles", "devlog-punchy.yaml"), { name: "devlog-punchy" });
   writeYaml(path.join(root, "styles", "meme-cut-vlog.meta.yaml"), { id: "sty_meme-cut-vlog", kind: "style" });
   assert.deepEqual(listStyles(root), ["devlog-punchy"]);
+});
+
+test("tempo: a 120 BPM click track is found, not its half or double", () => {
+  const sr = 11025;
+  const pcm = new Float32Array(sr * 12);
+  for (let t = 0; t < 12; t += 0.5) for (let i = 0; i < 300; i++) pcm[Math.floor(t * sr) + i] = Math.sin(i / 2);
+  const env = onsetEnvelope(pcm);
+  const fps = sr / 256;
+  const tempo = estimateTempo(env, fps);
+  assert.ok(Math.abs((tempo.bpm ?? 0) - 120) < 2, `got ${tempo.bpm}`);
+  assert.ok(tempo.confidence > 0.5);
+  const beats = beatTimes(env, fps, tempo.bpm!);
+  assert.ok(beats.some((b) => Math.abs(b - 3) < 0.05), "beats sit on the clicks");
+  assert.equal(onBeatShare([3, 3.25, 6.5], beats, 0.08), 0.67);
+});
+
+test("silence has no tempo", () => {
+  assert.equal(estimateTempo(onsetEnvelope(new Float32Array(11025 * 8)), 11025 / 256).bpm, undefined);
+});
+
+test("parseShortTerm keeps one value per second", () => {
+  const log = [0.9, 1.0, 1.1, 2.0].map((t) => `[Parsed_ebur128_0 @ x] t: ${t}  TARGET:-23 LUFS    M: -20.0 S: -${10 + t} I: -15 LUFS`).join("\n");
+  assert.deepEqual(parseShortTerm(log), [-11, -12]);
+});
+
+test("add turns audio into text: beats and a transcript", async () => {
+  const transcriber = { name: "fake", transcribe: async () => [{ text: "hola", startMs: 0, endMs: 400 }, { text: " amigos", startMs: 400, endMs: 900 }] };
+  const audio = { analyze: async () => ({ bpm: 128, beatConfidence: 0.6, beatTimesS: [0.5], cutsOnBeat: 0.5, loudnessPerSecond: [-14], silences: [] }) };
+  const { dir, root } = setup();
+  const lib = new Library(root, new SidecarStore(root), new SqliteIndex(":memory:"), { probe: async () => ({}) }, fixedClock("2026-12-04T13:00:00Z"));
+  const refs = new References(lib, Taxonomy.load(path.join(root, "taxonomy.yaml")), fakeAnalyzer, new ManualDownloader(), audio, transcriber);
+  const v = path.join(dir, "es.mp4");
+  writeFileSync(v, "v");
+  const a = await refs.addFile(v, {});
+  assert.equal((a.data as any).audio.bpm, 128);
+  assert.equal((a.data as any).transcript.text, "hola amigos");
+  assert.deepEqual((a.data as any).transcript.words[1], { t: "amigos", s: 0.4, e: 0.9 });
+  const failing = new References(lib, Taxonomy.load(path.join(root, "taxonomy.yaml")), fakeAnalyzer, new ManualDownloader(), audio, { name: "x", transcribe: async () => { throw new Error("offline"); } });
+  writeFileSync(v, "v");
+  const b = await failing.addFile(v, {});
+  assert.match((b.data as any).warnings[0], /transcription failed: offline/);
+  assert.equal((b.data as any).transcript.text, "hola amigos", "an earlier transcript is kept");
+});
+
+test("ffmpeg audio analyzer reads a real file", { skip: !hasFfmpeg() }, async () => {
+  const { dir } = setup();
+  const f = path.join(dir, "tone.wav");
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=6", "-af", "volume=0.5", f]);
+  const r = await new FfmpegAudioAnalyzer().analyze(f, []);
+  assert.ok(r.loudnessPerSecond.length >= 5);
+  assert.ok(Array.isArray(r.silences));
+});
+
+test("song lyrics are dropped from transcripts, dialogue kept", () => {
+  const w = (text: string, i: number) => ({ text, startMs: i * 100, endMs: i * 100 + 90 });
+  const out = withoutLyrics(["Hello", " ♪ la", " la", " la ♪", " back", " ♪ again ♪", " end"].map(w));
+  assert.deepEqual(out.map((x) => x.text), ["Hello", " [♪ sung lyrics omitted]", " back", " [♪ sung lyrics omitted]", " end"]);
 });
