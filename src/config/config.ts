@@ -38,6 +38,10 @@ export interface Config {
   toolsDir: string;
   /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
   browserExecutable?: string;
+  /** Idea cards (stage 1 backlog), one markdown file each. */
+  ideasDir: string;
+  /** Game project folders agents may read git history from (read-only). Active folders first. */
+  gameDirs: { path: string; active: boolean }[];
 }
 
 // Defaults in code, overrides in studio.yaml, then studio.local.yaml (not in git).
@@ -84,6 +88,10 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     },
     toolsDir: rel(raw.toolsDir ?? ".tools"),
     browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,
+    ideasDir: rel(raw.ideasDir ?? "ideas"),
+    gameDirs: (raw.gameDirs ?? []).map((g: any) =>
+      typeof g === "string" ? { path: g, active: true } : { path: String(g.path), active: g.active !== false },
+    ),
   };
 }
 

@@ -7,6 +7,8 @@ import { SqliteIndex } from "../library/index-sqlite.js";
 import { Library } from "../library/library.js";
 import { FfmpegProber } from "../library/probe.js";
 import { SidecarStore } from "../library/sidecar.js";
+import { ProjectDocs } from "../docs/docs.js";
+import { Ideas } from "../ideas/ideas.js";
 import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
 import { RemotionRenderer } from "../render/remotion-renderer.js";
@@ -18,6 +20,9 @@ export interface Studio {
   library: Library;
   projects: Projects;
   production: Production;
+  ideas: Ideas;
+  docs: ProjectDocs;
+  clock: Clock;
   close(): void;
 }
 
@@ -47,5 +52,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const production = new Production(
     config.projectsDir, config.libraryDir, projects, library, prober, transcriber, renderer, config.ffmpeg,
   );
-  return { config, library, projects, production, close: () => index.close() };
+  const ideas = new Ideas(config.ideasDir, clock);
+  const docs = new ProjectDocs((id) => projects.folder(id), clock);
+  return { config, library, projects, production, ideas, docs, clock, close: () => index.close() };
 }
