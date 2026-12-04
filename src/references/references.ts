@@ -31,6 +31,8 @@ export interface AddFileOptions {
   /** Transcribe speech (default true when a transcriber is configured). */
   transcribe?: boolean;
   addedBy?: string;
+  /** What the downloader learned about the post (platform, uploader, caption, counts...). */
+  source?: Record<string, unknown>;
 }
 
 /**
@@ -60,7 +62,7 @@ export class References {
     const prev = await this.library.get(id);
     const { measured, stills } = await this.analyzer.analyze(file, this.stillsDir(id));
     const data = { ...(prev?.data ?? {}) } as Record<string, any>;
-    data.source = { ...(data.source ?? {}), ...(o.url ? { url: o.url } : {}) };
+    data.source = { ...(data.source ?? {}), ...(o.source ?? {}), ...(o.url ? { url: o.url } : {}) };
     data.inputs = "full-video";
     data.measured = measured;
     data.media = stills.map((f) => `${kindInfo("reference").folder}/${s}/${f}`);
@@ -101,10 +103,15 @@ export class References {
     return res.asset;
   }
 
-  /** Download with the configured downloader, then addFile with deleteSource. */
+  /** Download with the configured downloader, then addFile with deleteSource (the video never outlives its analysis). */
   async addUrl(url: string, tmpDir: string, o: Omit<AddFileOptions, "url" | "deleteSource"> = {}): Promise<Asset> {
-    const file = await this.downloader.download(url, tmpDir);
-    return this.addFile(file, { ...o, url, deleteSource: true });
+    const { file, info } = await this.downloader.download(url, tmpDir);
+    try {
+      return await this.addFile(file, { ...o, title: o.title ?? info?.title, url, source: info, deleteSource: true });
+    } catch (e) {
+      await fs.rm(file, { force: true });
+      throw e;
+    }
   }
 
   list(q: SearchQuery = {}): SearchHit[] {

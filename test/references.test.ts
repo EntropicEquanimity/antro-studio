@@ -236,3 +236,23 @@ test("song lyrics are dropped from transcripts, dialogue kept", () => {
   const out = withoutLyrics(["Hello", " ♪ la", " la", " la ♪", " back", " ♪ again ♪", " end"].map(w));
   assert.deepEqual(out.map((x) => x.text), ["Hello", " [♪ sung lyrics omitted]", " back", " [♪ sung lyrics omitted]", " end"]);
 });
+
+test("add from a link keeps the post's metadata and deletes the downloaded video", async () => {
+  const { dir, root } = setup();
+  const lib = new Library(root, new SidecarStore(root), new SqliteIndex(":memory:"), { probe: async () => ({}) }, fixedClock("2026-12-04T13:00:00Z"));
+  const file = path.join(dir, "instagram-DAbC123.mp4");
+  const downloader = {
+    name: "fake",
+    download: async () => {
+      writeFileSync(file, "v");
+      return { file, info: { platform: "instagram", id: "DAbC123", title: "Video by someone", channel: "someone", likeCount: 5 } };
+    },
+  };
+  const refs = new References(lib, Taxonomy.load(path.join(root, "taxonomy.yaml")), fakeAnalyzer, downloader);
+  const a = await refs.addUrl("https://www.instagram.com/reel/DAbC123/", dir);
+  assert.equal(a.id, "ref_instagram-dabc123");
+  assert.equal(a.title, "Video by someone");
+  assert.equal((a.data as any).source.channel, "someone");
+  assert.equal((a.data as any).source.url, "https://www.instagram.com/reel/DAbC123/");
+  assert.ok(!existsSync(file), "the video is deleted after analysis");
+});

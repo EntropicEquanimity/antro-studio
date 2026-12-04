@@ -1,7 +1,7 @@
 import "../src/cli/quiet.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -24,7 +24,7 @@ function setup(prober: Prober = fakeProber) {
 }
 
 function file(p: string, content: string) {
-  execFileSync("mkdir", ["-p", path.dirname(p)]);
+  mkdirSync(path.dirname(p), { recursive: true });
   writeFileSync(p, content);
 }
 
@@ -71,11 +71,12 @@ test("search filters by kind, tags, mood, text and licence, least used first", a
 });
 
 test("reindex rebuilds the index from sidecar files, including hand edits", async () => {
-  const { root, src, lib } = setup();
+  const { root, src, lib, index } = setup();
   file(path.join(src, "x.mp3"), "x");
   const [r] = (await lib.add([src])) as any[];
   const meta = path.join(root, "music", "x.mp3.meta.yaml");
   writeFileSync(meta, readFileSync(meta, "utf8").replace("tags: []", "tags:\n  - handmade"));
+  index.close(); // Windows cannot delete an open database file
   rmSync(path.join(root, ".index"), { recursive: true, force: true });
   const fresh = new Library(root, new SidecarStore(root), new SqliteIndex(path.join(root, ".index", "index.db")), fakeProber, fixedClock("2026-12-04T13:00:00Z"));
   assert.equal(await fresh.reindex(), 1);
