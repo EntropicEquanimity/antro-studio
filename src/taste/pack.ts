@@ -19,7 +19,7 @@ export interface PackReference {
 }
 
 export interface PackInput {
-  project: { id: string; title: string; brand: string; format: string };
+  project: { id: string; title: string; brand: string; format: string; language?: string };
   round: number;
   maxRounds: number;
   video: string;
@@ -125,7 +125,7 @@ function packMarkdown(i: PackInput, frames: Frame[], audio: AudioLevels): string
   const t = i.timeline;
   const L: string[] = [];
   L.push(`# Review pack: ${i.project.title}`, "");
-  L.push(`Project ${i.project.id}, brand ${i.project.brand}, ${i.project.format}. Review round ${i.round} of ${i.maxRounds}. Video ${(t.durationMs / 1000).toFixed(1)} s, ${t.width}x${t.height}.`, "");
+  L.push(`Project ${i.project.id}, brand ${i.project.brand}, ${i.project.format}, language ${i.project.language ?? "en"}. Review round ${i.round} of ${i.maxRounds}. Video ${(t.durationMs / 1000).toFixed(1)} s, ${t.width}x${t.height}.`, "");
   L.push("You are the judge. You did not make this video. Score it against the rubric using only what is in this pack: look at every frame (open the image files), the contact sheet and the waveform. Be specific and give times. Submit with the `review_submit` tool.", "");
 
   L.push("## Hard checks", "");

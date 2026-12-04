@@ -175,11 +175,12 @@ project
   .requiredOption("--title <title>")
   .requiredOption("--brand <brand>", "A, B, ...")
   .addOption(new Option("--format <format>").choices(["long", "short", "carousel"]).makeOptionMandatory())
+  .option("--language <code>", "en, es, zh (Traditional) or zh-Hans; default: the brand's")
   .option("--style <style>")
   .option("--parent <id>", "the long video a short is cut from")
   .action(async (o) => {
     const v = await withApi((api) =>
-      api.projectNew({ title: o.title, brand: o.brand, format: o.format as Format, style: o.style, parent: o.parent }),
+      api.projectNew({ title: o.title, brand: o.brand, format: o.format as Format, language: o.language, style: o.style, parent: o.parent }),
     );
     print(v, () => printView(v));
   });
@@ -335,11 +336,12 @@ idea
   .argument("<title>")
   .requiredOption("--brand <brand>")
   .addOption(new Option("--format <format>").choices(["long", "short", "carousel"]).default("short"))
+  .option("--language <code>", "en, es, zh (Traditional) or zh-Hans; default: the brand's")
   .option("--hook <text>", "a hook option; repeatable", (v: string, prev: string[] = []) => prev.concat(v))
   .option("--source <source>", 'e.g. "person", "git:MyGame"')
   .option("--notes <text>")
   .action(async (title: string, o) => {
-    const i = await withApi((api) => api.ideaAdd({ title, brand: o.brand, format: o.format, hooks: o.hook, source: o.source ?? (actor === "person" ? "person" : undefined), notes: o.notes }));
+    const i = await withApi((api) => api.ideaAdd({ title, brand: o.brand, format: o.format, language: o.language, hooks: o.hook, source: o.source ?? (actor === "person" ? "person" : undefined), notes: o.notes }));
     print(i, () => console.log(`added ${i.id}`));
   });
 
@@ -722,7 +724,7 @@ function printView(v: ProjectView): void {
 }
 
 function printProject(p: Project): void {
-  console.log(`${p.id}  "${p.title}"  brand ${p.brand}, ${p.format}${p.lockedBy ? ", taken over by you" : ""}`);
+  console.log(`${p.id}  "${p.title}"  brand ${p.brand}, ${p.format}, ${p.language ?? "en"}${p.lockedBy ? ", taken over by you" : ""}`);
   for (const st of p.stages) {
     const mark = { done: "✓", active: "▶", awaiting_person: "⏸", pending: "·", skipped: "–" }[st.status];
     const extra = st.status === "awaiting_person" ? "  waiting for you" : st.status === "skipped" ? "  skipped" : "";

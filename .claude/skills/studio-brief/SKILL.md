@@ -12,6 +12,7 @@ Read `idea.md` (`doc_read`) and any `notes` in `project_status`. Then write `bri
 
 - **Goal:** what the viewer should feel or do after watching (wishlist, follow, comment, understand X).
 - **Audience:** who this is for and what they already know.
+- **Language:** the project's language, and for Chinese, the script. Note anything that changes for that audience (references, humour, units).
 - **Format:** short (vertical, aim for 30–60 s) or long; target length in seconds.
 - **Style:** one name from `style_list` (devlog-punchy for Brand A shorts) and why.
 - **Hook direction:** which hook option from the idea, and the reason.

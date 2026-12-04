@@ -53,7 +53,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
     dir: config.toolsDir,
     version: config.whisper.version,
     model: config.whisper.model,
-    language: config.whisper.language,
+    multilingualModel: config.whisper.multilingualModel,
     ffmpeg: config.ffmpeg,
   });
   const renderer = new RemotionRenderer({
