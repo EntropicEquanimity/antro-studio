@@ -1,0 +1,136 @@
+id: ref_penguins-kinetic-dialogue-edit
+kind: reference
+file: references/penguins-kinetic-dialogue-edit
+title: Penguins kinetic dialogue edit (film clip with animated subtitles)
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:29.560Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - montage
+  topic:
+    - culture
+  hook.type:
+    - visual-shock
+  hook.channel:
+    - mixed
+  story.arc:
+    - montage
+  story.ending:
+    - title-card
+  series:
+    - standalone
+  visual.look:
+    - stylized-3d
+  visual.camera:
+    - punch-ins
+  visual.overlays:
+    - none
+  captions.style:
+    - kinetic-type
+  captions.font:
+    - bold-sans
+    - condensed-serif
+  pace:
+    - fast
+  tone:
+    - funny
+    - hype
+  fit:
+    - either
+  effort:
+    - high
+  style:
+    - sty_kinetic-dialogue-edit
+data:
+  platform: instagram
+  source_note: Downloaded by the person via SnapInsta; original link not given
+  inputs: full-video
+  analyzedBy: agent:claude
+  analyzedAt: 2026-12-04
+  measured:
+    durationS: 47.37
+    width: 1276
+    height: 718
+    aspect: 1.78:1
+    cutTimesS:
+      - 5.2
+      - 6.6
+      - 8.07
+      - 10.63
+      - 13.7
+      - 13.73
+      - 13.8
+      - 16.27
+      - 16.3
+      - 16.37
+      - 16.4
+      - 17.13
+      - 17.23
+      - 18.93
+      - 19.57
+      - 19.63
+      - 19.7
+      - 20.03
+      - 20.4
+      - 20.43
+      - 20.53
+      - 23.13
+      - 23.2
+      - 23.27
+      - 23.93
+      - 23.97
+      - 24
+      - 24.03
+      - 24.07
+      - 24.7
+      - 25.9
+      - 26.57
+      - 26.63
+      - 26.97
+      - 27.33
+      - 27.4
+      - 27.47
+      - 27.5
+      - 29
+      - 40.97
+      - 41
+      - 41.03
+      - 41.07
+    cuts: 43
+    avgShotS: 1.08
+    hasAudio: true
+    loudnessLufs: -14.1
+    lra: 3.3
+  style: sty_kinetic-dialogue-edit
+  hooks:
+    - hok_kinetic-dialogue-open
+  notes: "Fan edit of film footage (Madagascar penguins, 16:9) where every spoken line becomes animated type placed beside the speaker: words pop in one by one, mixing sizes and colours per word (white, orange, red, cyan, pink, green; 'MY GOODNESS', 'PULL UP', 'NOW YOU JUST WANNA KISS THE GROUND', 'KOWALSKI', 'FULL THROTTLE'), so the text acts out the delivery. About 1 cut per second, with whip pans and speed changes; ends on a big glossy 'PENGUINS' title over a fiery hangar shot. Loudness range 3.3 suggests dialogue over a music bed. I can't hear it; the person likes the audio, so their notes on it belong in the verdict."
+  person_said: Person likes the editing style, audio and subtitles.
+  deepDive:
+    recommended: false
+    status: analyzed
+    reason: Downloaded; cuts, loudness and stills measured, text read from subtitles. Audio not heard.
+  verdict:
+    rating: null
+    why: null
+    copy: null
+    avoid: null
+    confirmed: false
+  media:
+    - references/penguins-kinetic-dialogue-edit/contact-sheet.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-000.3s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-001.5s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-010.9s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-024.2s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-035.5s.jpg
+    - references/penguins-kinetic-dialogue-edit/frame-047.1s.jpg

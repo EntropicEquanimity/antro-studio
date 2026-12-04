@@ -1,0 +1,48 @@
+id: sty_kinetic-dialogue-edit
+kind: style
+file: styles/kinetic-dialogue-edit
+title: Kinetic dialogue edit
+tags: []
+mood: []
+description: Fast edit of character dialogue where each spoken line becomes animated type beside the speaker, words popping in with per-word size and colour changes that act out the delivery; ends on a big title card.
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:29.906Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  captions.style:
+    - kinetic-type
+  captions.font:
+    - bold-sans
+    - condensed-serif
+  pace:
+    - fast
+  tone:
+    - funny
+    - hype
+  story.ending:
+    - title-card
+data:
+  status: candidate
+  members:
+    - ref_penguins-kinetic-dialogue-edit
+  recipe:
+    - Open on a funny line with the first words already animating.
+    - Cut about once a second; type is placed in empty space next to the speaker, never over faces.
+    - Emphasis words get size and a colour of their own; names get their own colour.
+    - "End: glossy title card of the subject."
+  why_it_works: Text makes every line readable and punchy with sound off, and the type animation adds energy to plain dialogue.
+  brand_notes:
+    brand-a: "Great for trailers and character intros of our game: in-game dialogue or voice lines with kinetic type, ending on the game logo."
+    brand-b: Usable over interview or narration clips.
+  remotion_parts_needed:
+    - word-timed kinetic text with per-word style rules
+    - safe placement beside a subject (manual box per shot to start)
+    - glossy title card
+  licence_note: The reference uses film footage we cannot use; copy only the typography and editing technique with our own footage.
