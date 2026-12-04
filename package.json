@@ -26,6 +26,7 @@
     "@remotion/media": "^4.0.548",
     "@remotion/renderer": "^4.0.548",
     "commander": "^15.1.0",
+    "opencc-js": "^1.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.548",

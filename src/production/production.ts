@@ -91,7 +91,8 @@ export class Production {
   async transcribe(id: string): Promise<CaptionWord[]> {
     const { voice } = await this.rawMedia(id);
     if (!voice) throw new Error("no voice file; add one with `studio media add <id> <file> --role voice`");
-    const words = await this.transcriber.transcribe(voice);
+    const p = await this.projects.get(id);
+    const words = await this.transcriber.transcribe(voice, { language: p.language });
     await writeJson(path.join(this.dir(id), "transcript.json"), { transcriber: this.transcriber.name, source: path.basename(voice), words });
     return words;
   }
@@ -126,6 +127,7 @@ export class Production {
       music,
       sfx,
       title: o.title,
+      language: p.language,
     });
     await writeJson(path.join(this.dir(id), "timeline.json"), timeline);
     return timeline;

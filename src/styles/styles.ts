@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
+import { languageInfo, type Language } from "../i18n/language.js";
 import type { FormatName, RenderStyle } from "../timeline/types.js";
 
 /** A style file from library/styles/<name>.yaml (spec 4.2). */
@@ -63,7 +64,8 @@ export function loadFormat(libraryDir: string, name: FormatName): FormatProfile 
 }
 
 /** The subset of a style the composition needs, scaled to the output width. */
-export function renderStyle(style: Style, format: FormatProfile): RenderStyle {
+export function renderStyle(style: Style, format: FormatProfile, language?: Language): RenderStyle {
+  const lang = languageInfo(language);
   const k = format.width / 1080; // style sizes are written for a 1080 px wide frame
   return {
     name: style.name,
@@ -81,5 +83,7 @@ export function renderStyle(style: Style, format: FormatProfile): RenderStyle {
     musicVolume: style.music.volume,
     musicDuckVolume: style.music.duckVolume,
     titleSizePx: Math.round(style.title.sizePx * k),
+    language: lang.code,
+    ...(lang.fallbackFont ? { fontFallbacks: [lang.fallbackFont] } : {}),
   };
 }
