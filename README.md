@@ -6,5 +6,6 @@ The creative side of the Full Stack: library, projects, editing and rendering of
 - Setup and commands: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)
 - Agents (MCP server and skills): [docs/AGENTS.md](docs/AGENTS.md)
 - Taste (rubric, judge, A/B picks, lessons): [docs/TASTE.md](docs/TASTE.md)
+- Install and updates (studio home, signed releases, rollback): [docs/UPDATES.md](docs/UPDATES.md)
 
-Status: S0 (library, projects), S1 (first short end to end: transcribe, silence cuts, captions, music, SFX, render, hard checks), S2 (agents: idea backlog, stage documents, script checks, recording sheet, MCP server, stage skills, gates) and S3 (taste: rubric v1, review pack, judge agent, revise loop, A/B picks, agreement, lessons).
+Status: S0 (library, projects), S1 (first short end to end: transcribe, silence cuts, captions, music, SFX, render, hard checks), S2 (agents: idea backlog, stage documents, script checks, recording sheet, MCP server, stage skills, gates) S3 (taste: rubric v1, review pack, judge agent, revise loop, A/B picks, agreement, lessons), languages (English, Spanish, Chinese per project) and self-update from the shared antro-releases repo.

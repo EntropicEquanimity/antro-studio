@@ -140,6 +140,11 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     options: z.array(z.object({ label: z.string(), value: z.string() })).min(2).max(4),
   }, (a) => api.abCreate(a.id, a));
   tool("ab_list", "A/B choices of a project and the person's picks.", { id: projectId }, (a) => api.abList(a.id));
+  // ---------------------------------------------------------------- updates (read only for agents)
+  tool("update_status", "The studio's version, whether an update is ready for the person to install, and library or skill files with a newer shipped copy beside them to merge. Installing, rolling back and the update mode are the person's.", {}, async () => {
+    const { createUpdater } = await import("../update/index.js");
+    return createUpdater(studio.config).status();
+  });
   tool("taste_stats", "How often the judge agreed with the person, per brand; flag = review the rubric.", {}, () => api.tasteStats());
   tool("taste_signals", "Raw taste signals for a brand: the person's hand edits (before/after files), A/B picks, judge disagreements, and the current lessons.", { brand }, (a) => api.tasteSignals(a.brand));
   tool("lessons_write", "Replace the lessons file for a brand (library/lessons/<brand>.md): short, specific rules learned from the signals.", {
@@ -193,4 +198,8 @@ export async function serveStdio(studio: Studio): Promise<void> {
   console.debug = console.error;
   const server = createMcpServer(studio);
   await server.connect(new StdioServerTransport());
+  // The server can run for days inside Claude Code: keep checking every few hours.
+  const { checkInBackground } = await import("../update/index.js");
+  const tick = setInterval(() => checkInBackground(studio.config), 15 * 60_000);
+  tick.unref();
 }
