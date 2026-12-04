@@ -3,6 +3,7 @@ import path from "node:path";
 import type { BrandConfig, Format, StageDef } from "../config/config.js";
 import type { Clock } from "../util/clock.js";
 import { projectId } from "../util/ids.js";
+import type { Language } from "../i18n/language.js";
 
 export type StageStatus = "pending" | "active" | "awaiting_person" | "done" | "skipped";
 
@@ -28,6 +29,8 @@ export interface Project {
   title: string;
   brand: string;
   format: Format;
+  /** Spoken and written language; Chinese projects carry their script (zh-Hant or zh-Hans). */
+  language?: Language;
   style?: string;
   parent?: string;
   createdAt: string;
@@ -65,7 +68,7 @@ export class Projects {
     return path.join(this.dir, id);
   }
 
-  async create(input: { title: string; brand: string; format: Format; style?: string; parent?: string; actor: string }): Promise<Project> {
+  async create(input: { title: string; brand: string; format: Format; language?: Language; style?: string; parent?: string; actor: string }): Promise<Project> {
     if (!this.brands[input.brand]) {
       throw new ProjectError("unknown_brand", `unknown brand ${input.brand}; known: ${Object.keys(this.brands).join(", ")}`);
     }
@@ -81,6 +84,7 @@ export class Projects {
       title: input.title,
       brand: input.brand,
       format: input.format,
+      language: input.language ?? this.brands[input.brand].language ?? "en",
       ...(input.style ? { style: input.style } : {}),
       ...(input.parent ? { parent: input.parent } : {}),
       createdAt: now,

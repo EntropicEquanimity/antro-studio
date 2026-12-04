@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { languageInfo, type Language } from "../i18n/language.js";
 import type { CaptionWord } from "../timeline/types.js";
 
 const run = promisify(execFile);
@@ -9,17 +10,18 @@ const run = promisify(execFile);
 /** Turns speech into words with timings. Swappable (spec 8.2). */
 export interface Transcriber {
   readonly name: string;
-  transcribe(audioFile: string): Promise<CaptionWord[]>;
+  transcribe(audioFile: string, o?: { language?: Language }): Promise<CaptionWord[]>;
 }
 
 export interface WhisperCppOptions {
   /** Folder for the whisper.cpp install and models (git-ignored). */
   dir: string;
   version: string;
-  /** e.g. tiny.en, base.en, small.en, medium.en, large-v3-turbo */
+  /** English model, e.g. medium.en */
   model: string;
+  /** Model for every other language, e.g. large-v3-turbo */
+  multilingualModel: string;
   ffmpeg: string;
-  language?: string;
 }
 
 /**
@@ -32,12 +34,15 @@ export class WhisperCppTranscriber implements Transcriber {
 
   constructor(private readonly o: WhisperCppOptions) {}
 
-  async transcribe(audioFile: string): Promise<CaptionWord[]> {
+  async transcribe(audioFile: string, opts: { language?: Language } = {}): Promise<CaptionWord[]> {
+    const lang = languageInfo(opts.language);
+    const model = lang.code === "en" ? this.o.model : this.o.multilingualModel;
+    if (lang.code !== "en" && model.endsWith(".en")) throw new Error(`model ${model} is English-only; set whisper.multilingualModel`);
     const w = await import("@remotion/install-whisper-cpp");
     const whisperPath = path.join(this.o.dir, `whisper.cpp-${this.o.version}`);
     mkdirSync(this.o.dir, { recursive: true });
     await w.installWhisperCpp({ to: whisperPath, version: this.o.version, printOutput: false });
-    await w.downloadWhisperModel({ model: this.o.model as any, folder: whisperPath, printOutput: false });
+    await w.downloadWhisperModel({ model: model as any, folder: whisperPath, printOutput: false });
 
     // whisper.cpp wants 16 kHz mono WAV.
     const wav = `${audioFile}.16k.wav`;
@@ -48,25 +53,37 @@ export class WhisperCppTranscriber implements Transcriber {
       inputPath: wav,
       whisperPath,
       whisperCppVersion: this.o.version,
-      model: this.o.model as any,
+      model: model as any,
       tokenLevelTimestamps: true,
       splitOnWord: true,
-      language: (this.o.language ?? "en") as any,
+      language: lang.whisper as any,
     });
     const { captions } = w.toCaptions({ whisperCppOutput: out });
-    return normalizeWords(
-      captions.map((c) => ({ text: c.text, startMs: c.startMs, endMs: c.endMs, confidence: c.confidence })),
-    );
+    const words = captions.map((c) => ({ text: c.text, startMs: c.startMs, endMs: c.endMs, confidence: c.confidence }));
+    return toScript(normalizeWords(words, lang.code), lang.code);
   }
 }
 
-/** Drop empty tokens and whisper's bracketed noise markers; keep a leading space on every word. */
-export function normalizeWords(words: CaptionWord[]): CaptionWord[] {
+/** Whisper writes Chinese in either script (often Simplified); convert to the project's script. */
+export async function toScript(words: CaptionWord[], language: Language): Promise<CaptionWord[]> {
+  const cc = languageInfo(language).opencc;
+  if (!cc) return words;
+  const { Converter } = await import("opencc-js");
+  const convert = Converter(cc);
+  return words.map((w) => ({ ...w, text: convert(w.text) }));
+}
+
+/**
+ * Drop empty tokens and whisper's bracketed noise markers. Words carry a leading space
+ * (Remotion's caption convention), except in Chinese, which has no spaces between words.
+ */
+export function normalizeWords(words: CaptionWord[], language: Language = "en"): CaptionWord[] {
+  const cjk = languageInfo(language).cjk;
   return words
-    .filter((w) => w.text.trim() && !/^\s*[[(].*[\])]\s*$/.test(w.text))
+    .filter((w) => w.text.trim() && !/^\s*[[(（【].*[\])）】]\s*$/.test(w.text))
     .map((w, i) => ({
       ...w,
-      text: i === 0 ? w.text.trimStart() : w.text.startsWith(" ") ? w.text : ` ${w.text}`,
+      text: cjk ? w.text.trim() : i === 0 ? w.text.trimStart() : w.text.startsWith(" ") ? w.text : ` ${w.text}`,
       endMs: Math.max(w.endMs, w.startMs + 1),
     }));
 }
