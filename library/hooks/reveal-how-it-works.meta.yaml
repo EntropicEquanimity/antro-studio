@@ -1,0 +1,27 @@
+id: hok_reveal-how-it-works
+kind: hook
+file: hooks/reveal-how-it-works
+title: This is how it really works
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - curiosity-gap
+  hook.channel:
+  - mixed
+data:
+  pattern: This is how <thing you saw> actually works.
+  why: It promises insider knowledge about something familiar.
+  adapt_brand_a: This is how the grappling hook really works, over the debug view.
+  examples: []

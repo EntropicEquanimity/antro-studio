@@ -1,0 +1,28 @@
+id: hok_contrarian-did-y
+kind: hook
+file: hooks/contrarian-did-y
+title: Everyone does X, I did Y
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - bold-claim
+  - pattern-interrupt
+  hook.channel:
+  - spoken
+data:
+  pattern: Everyone does X. I did Y.
+  why: Going against the norm makes the viewer want to judge whether it worked.
+  adapt_brand_a: Everyone uses coyote time. I gave walls coyote time.
+  examples: []
