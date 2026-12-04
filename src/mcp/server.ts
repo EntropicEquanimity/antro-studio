@@ -140,6 +140,15 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     options: z.array(z.object({ label: z.string(), value: z.string() })).min(2).max(4),
   }, (a) => api.abCreate(a.id, a));
   tool("ab_list", "A/B choices of a project and the person's picks.", { id: projectId }, (a) => api.abList(a.id));
+  // ---------------------------------------------------------------- antro link (S4)
+  tool("antro_status", "Is antro reachable with the studio's token; which antro brand and accounts each studio brand hands off to.", {}, () => api.antroStatus());
+  tool("handoff", "Stage Handoff: create (or update) the project's draft in antro from package.md and the final render, one post per brand account that takes the format, and submit them. antro's release rules decide what happens next; nobody here can approve. dry_run=true shows what would be sent and the checks.", {
+    id: projectId, dry_run: z.boolean().optional(),
+  }, (a) => (a.dry_run ? api.handoffPlan(a.id) : api.handoff(a.id)));
+  tool("antro_sync", "Read back handed-off posts from antro: published (permalink), vetoed (the project goes back to Review with the person's note), the person's edits (saved into package.md), failed.", {
+    id: projectId.optional(),
+  }, (a) => api.antroSync(a.id));
+
   // ---------------------------------------------------------------- updates (read only for agents)
   tool("update_status", "The studio's version, whether an update is ready for the person to install, and library or skill files with a newer shipped copy beside them to merge. Installing, rolling back and the update mode are the person's.", {}, async () => {
     const { createUpdater } = await import("../update/index.js");
