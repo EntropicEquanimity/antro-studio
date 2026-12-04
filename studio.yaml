@@ -12,6 +12,8 @@ brands:
   A:                       # game dev progress and advertising
     gates: { script: pause, review: pause }
     language: en           # default for new projects: en, es, zh (Traditional), zh-Hans
+    # antro: Brand A       # antro brand to hand off to (name or id); default: the brand's name
+    # accounts: []         # only these antro accounts; default: all that take the format
   B:                       # interesting topics
     gates: { script: pause, review: pause }
     language: en
@@ -40,6 +42,11 @@ ideasDir: ideas            # idea backlog, one markdown card per idea (git-ignor
 gameDirs:                  # agents read git history here (read-only) for devlog ideas; active first
   - { path: "C:/GameDev", active: true }
   - { path: "D:/GameDev", active: false }
+
+antro:                     # the antro link (docs/ANTRO.md)
+  url: http://127.0.0.1:7373
+  aiMusicNote: "Music: AI-generated with Google Flow."   # added when a video uses a Flow track
+  syncMinutes: 30          # how often handed-off posts are read back from antro
 
 update:                    # self-update (docs/UPDATES.md); only for an installed studio, not a git clone
   repo: EntropicEquanimity/antro-releases   # public, shared by antro and its offshoots

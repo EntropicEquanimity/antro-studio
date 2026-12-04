@@ -47,6 +47,10 @@ program.hook("preAction", async (_root, cmd) => {
       if (note) console.error(note);
     }
     checkInBackground(config, u);
+    if (top !== "antro") {
+      const { syncInBackground } = await import("../antro/background.js");
+      syncInBackground(config);
+    }
   } catch {
     /* updates must never break a command */
   }
@@ -833,6 +837,85 @@ function YAMLish(o: unknown): string {
   return YAML.stringify(o, { lineWidth: 0 });
 }
 
+
+// ---------------------------------------------------------------- antro link (S4)
+function printPlan(plan: import("../antro/link.js").HandoffPlan): void {
+  console.log(`Hand off ${plan.project} to antro${plan.brand ? ` (brand ${plan.brand.name})` : ""}:`);
+  for (const a of plan.accounts) console.log(`  ${a.platform} @${a.account.handle}${a.title ? `  title: ${a.title}` : ""}\n    ${a.caption.replace(/\n/g, "\n    ")}`);
+  printChecks(plan.checks.map((c) => ({ ...c, severity: "block" })) as any);
+}
+
+program
+  .command("handoff <project>")
+  .description("stage Handoff: create the draft in antro and submit its posts (antro's release rules decide the rest)")
+  .option("--dry-run", "show what would be sent and the checks; send nothing")
+  .action(async (id: string, o: { dryRun?: boolean }) => {
+    await withApi(async (api) => {
+      if (o.dryRun) {
+        const plan = await api.handoffPlan(id);
+        print(plan, () => printPlan(plan));
+        return;
+      }
+      const r = await api.handoff(id);
+      print(r, () => {
+        console.log(`Handed off to antro (content ${r.contentId}):`);
+        for (const p of r.posts) {
+          const what = p.state === "awaiting_approval" ? "waiting for you to approve in antro" : p.state === "veto_window" ? `auto-approves at ${p.autoApproveAt} unless you veto` : p.state;
+          console.log(`  ${p.platform} @${p.handle}: ${what}${p.error ? ` (${p.error})` : ""}${p.problems?.length ? `\n    antro problems: ${p.problems.join("; ")}` : ""}`);
+        }
+      });
+    });
+  });
+
+const antroCmd = program.command("antro").description("the link to antro (publishing): status, sync, token");
+
+antroCmd
+  .command("status")
+  .description("is antro reachable, and which antro accounts each brand hands off to")
+  .action(async () => {
+    await withApi(async (api) => {
+      const st: any = await api.antroStatus();
+      print(st, () => {
+        if (!st.connected) return console.log(`antro at ${st.url}: not connected. ${st.error}`);
+        console.log(`antro ${st.version ?? ""} at ${st.url}: connected`);
+        for (const b of st.brands) {
+          console.log(`  ${b.studioBrand} -> ${b.antroBrand ?? "?"}${b.problem ? `  (${b.problem})` : ""}`);
+          for (const a of b.accounts) console.log(`      ${a}`);
+        }
+      });
+    });
+  });
+
+antroCmd
+  .command("sync [project]")
+  .description("read back handed-off posts: published, vetoed (back to Review), your edits, failed")
+  .option("--background", "quiet; used by the automatic sync")
+  .action(async (id: string | undefined, o: { background?: boolean }) => {
+    if (o.background) {
+      await withApi((api) => api.antroSync()).catch(() => undefined);
+      return;
+    }
+    await withApi(async (api) => {
+      const changes = await api.antroSync(id);
+      print(changes, () => {
+        if (!changes.length) return console.log("Nothing new from antro.");
+        for (const c of changes) console.log(`  ${c.project}  ${c.platform} @${c.handle}: ${c.from} -> ${c.to}${c.note ? `  (${c.note})` : ""}`);
+      });
+    });
+  });
+
+antroCmd
+  .command("token [token]")
+  .description("the agent token from antro's Agents page (the person only); --clear removes it")
+  .option("--clear", "remove the stored token")
+  .action(async (token: string | undefined, o: { clear?: boolean }) => {
+    if (actor !== "person") throw new Error("only the person can set the antro token");
+    const { writeAntroToken, antroTokenFile } = await import("../antro/token.js");
+    if (o.clear) writeAntroToken(undefined);
+    else if (token) writeAntroToken(token);
+    else throw new Error("give the token from antro's Agents page, or --clear");
+    print({ ok: true, file: antroTokenFile() }, () => console.log(o.clear ? "antro token removed." : `antro token saved in ${antroTokenFile()}. Check it with: studio antro status`));
+  });
 
 // ---------------------------------------------------------------- version and updates
 program

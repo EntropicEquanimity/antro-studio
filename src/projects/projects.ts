@@ -170,6 +170,15 @@ export class Projects {
     return p;
   }
 
+  /** Add an event (and optionally set fields like antroDraftId) without changing stages. */
+  async recordEvent(id: string, ev: Omit<ProjectEvent, "at">, patch: Partial<Pick<Project, "antroDraftId">> = {}): Promise<Project> {
+    const p = await this.get(id);
+    Object.assign(p, patch);
+    p.events.push({ at: this.clock.now().toISOString(), ...ev });
+    await this.save(p);
+    return p;
+  }
+
   /** Stop the current stage until the person acts (e.g. the judge ran out of revise rounds). */
   async requestPerson(id: string, actor: string, note?: string): Promise<Project> {
     const p = await this.get(id);

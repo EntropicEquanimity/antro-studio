@@ -9,6 +9,7 @@ export const DOCS = {
   research: "research.md",
   script: "script.md",
   recording: "recording.md",
+  package: "package.md",
 } as const;
 
 export type DocName = keyof typeof DOCS;
