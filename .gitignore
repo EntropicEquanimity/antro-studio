@@ -25,6 +25,8 @@ library/**/*.woff
 library/**/*.woff2
 library/**/*.lottie
 /.tools/
+/.cache/
+*cookies*.txt
 *.16k.wav
 /ideas/
 # release packaging output, and studio-home folders if a clone is used as a home
