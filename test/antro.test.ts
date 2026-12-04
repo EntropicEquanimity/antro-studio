@@ -178,12 +178,12 @@ test("HttpAntro: bearer token, antro's error shape, lists, and clear messages", 
   const calls: { url: string; init: any }[] = [];
   const fetcher = (async (url: string, init: any) => {
     calls.push({ url, init });
-    if (url.endsWith("/accounts")) return new Response(JSON.stringify({ accounts: [{ id: "a" }] }), { status: 200 });
+    if (url.endsWith("/accounts")) return new Response(JSON.stringify({ accounts: [{ ID: "a", BrandID: "b1", Platform: "x", Handle: "EntropyMakes", Status: "not_connected" }] }), { status: 200 });
     if (url.includes("/submit")) return new Response(JSON.stringify({ error: { code: "person_required", message: "agents can't do that" } }), { status: 403 });
     return new Response(JSON.stringify([{ id: "c1", source_ref: "studio:p1" }, { id: "c2", source_ref: "studio:p10" }]), { status: 200 });
   }) as typeof fetch;
   const a = new HttpAntro({ url: "http://127.0.0.1:7373/", token: "tok", fetch: fetcher });
-  assert.deepEqual(await a.accounts(), [{ id: "a" }]);
+  assert.deepEqual(await a.accounts(), [{ id: "a", brand_id: "b1", platform: "x", handle: "EntropyMakes", display_name: undefined, mode: "manual", status: "not_connected" }], "antro M2's Go-style keys");
   assert.equal(calls[0].url, "http://127.0.0.1:7373/api/v1/accounts");
   assert.equal(calls[0].init.headers.Authorization, "Bearer tok");
   assert.deepEqual((await a.findBySourceRef("studio:p1")).map((c) => c.id), ["c1"], "exact source_ref only");

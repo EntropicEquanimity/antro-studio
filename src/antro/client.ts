@@ -5,6 +5,8 @@ import { AntroError } from "./types.js";
  * antro's HTTP API on the same PC (antro §11). An agent token from antro's Agents page goes in
  * `Authorization: Bearer`; agent tokens can draft and submit but never confirm, approve or veto.
  */
+const pick = (o: any, ...keys: string[]) => keys.map((k) => o?.[k]).find((v) => v !== undefined);
+
 export class HttpAntro implements Antro {
   private readonly base: string;
   private readonly f: typeof fetch;
@@ -47,8 +49,21 @@ export class HttpAntro implements Antro {
   }
 
   health() { return this.call<{ version?: string }>("GET", "/health"); }
-  async brands() { return this.list<AntroBrand>(await this.call("GET", "/brands"), "brands"); }
-  async accounts() { return this.list<AntroAccount>(await this.call("GET", "/accounts"), "accounts"); }
+  async brands() {
+    return this.list<any>(await this.call("GET", "/brands"), "brands").map((b): AntroBrand => ({ id: String(pick(b, "id", "ID")), name: String(pick(b, "name", "Name") ?? "") }));
+  }
+  async accounts() {
+    // antro M2 sends accounts with Go-style keys (ID, BrandID, ...); accept both spellings.
+    return this.list<any>(await this.call("GET", "/accounts"), "accounts").map((a): AntroAccount => ({
+      id: String(pick(a, "id", "ID")),
+      brand_id: String(pick(a, "brand_id", "BrandID") ?? ""),
+      platform: String(pick(a, "platform", "Platform") ?? ""),
+      handle: String(pick(a, "handle", "Handle") ?? ""),
+      display_name: pick(a, "display_name", "DisplayName"),
+      mode: (pick(a, "mode", "Mode") ?? (["x", "tiktok"].includes(String(pick(a, "platform", "Platform"))) ? "manual" : "auto")) as AntroAccount["mode"],
+      status: String(pick(a, "status", "Status") ?? ""),
+    }));
+  }
   createContent(c: ContentInput) { return this.call<AntroContent>("POST", "/content", c); }
   getContent(id: string) { return this.call<AntroContent>("GET", `/content/${encodeURIComponent(id)}`); }
   async findBySourceRef(ref: string) {
@@ -58,7 +73,12 @@ export class HttpAntro implements Antro {
   updateContent(id: string, patch: Partial<Pick<ContentInput, "title" | "description" | "tags">>) {
     return this.call<AntroContent>("PATCH", `/content/${encodeURIComponent(id)}`, patch);
   }
-  addMedia(id: string, media: MediaRef[]) { return this.call<AntroContent>("POST", `/content/${encodeURIComponent(id)}/media`, { media }); }
+  async addMedia(id: string, media: MediaRef[]) {
+    // antro M2 takes one {path, role} per call.
+    let item: AntroContent | undefined;
+    for (const m of media) item = await this.call<AntroContent>("POST", `/content/${encodeURIComponent(id)}/media`, m);
+    return item ?? this.getContent(id);
+  }
   addPosts(id: string, posts: PostInput[]) { return this.call<AntroContent>("POST", `/content/${encodeURIComponent(id)}/posts`, { posts }); }
   updatePost(id: string, patch: Partial<Omit<PostInput, "account_id">>) { return this.call<AntroPost>("PATCH", `/posts/${encodeURIComponent(id)}`, patch); }
   async validatePost(id: string) {
