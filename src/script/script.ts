@@ -1,6 +1,7 @@
 import type { CheckResult } from "../checks/checks.js";
 import type { FormatProfile } from "../styles/styles.js";
 import { parseFrontMatter } from "../util/frontmatter.js";
+import { countUnits, languageInfo, type Language } from "../i18n/language.js";
 
 /**
  * script.md (stage 4). Front matter holds the decisions, the body holds beats:
@@ -33,8 +34,6 @@ export interface Script {
   beats: Beat[];
 }
 
-/** Speaking rate used to estimate length; a punchy devlog voiceover runs about 2.7 words a second. */
-export const WORDS_PER_SECOND = 2.7;
 
 export function parseScript(md: string): Script {
   const { data, body } = parseFrontMatter<Record<string, any>>(md);
@@ -67,31 +66,35 @@ export function parseScript(md: string): Script {
   };
 }
 
-export function voWords(s: Script): number {
-  return s.beats.flatMap((b) => b.vo).join(" ").split(/\s+/).filter(Boolean).length;
+/** Spoken units of the voiceover: words, or characters for Chinese. */
+export function voWords(s: Script, language?: Language): number {
+  return countUnits(s.beats.flatMap((b) => b.vo).join(" "), language);
 }
 
-export function estimateMs(s: Script): number {
-  return Math.round((voWords(s) / WORDS_PER_SECOND) * 1000);
+/** Estimated spoken length, from the language's speaking rate (2.7 words/s in English, 4.5 characters/s in Chinese). */
+export function estimateMs(s: Script, language?: Language): number {
+  return Math.round((voWords(s, language) / languageInfo(language).unitsPerSecond) * 1000);
 }
 
 /** Hard checks on a script before it goes to the person and the recording stage. */
-export function checkScript(s: Script, f: FormatProfile): CheckResult[] {
+export function checkScript(s: Script, f: FormatProfile, language?: Language): CheckResult[] {
+  const lang = languageInfo(language);
+  const unit = lang.cjk ? "characters" : "words";
   const out: CheckResult[] = [];
   const add = (id: string, pass: boolean, severity: CheckResult["severity"], message: string) => out.push({ id, pass, severity, message });
 
   add("hook", !!s.hook, "block", s.hook ? `hook: "${s.hook}"` : "no hook in the front matter");
   if (s.hook) {
-    const n = s.hook.split(/\s+/).length;
-    add("hook-length", n <= 12, "warn", `hook is ${n} words (aim for 12 or fewer)`);
+    const n = countUnits(s.hook, lang.code);
+    add("hook-length", n <= lang.hookMaxUnits, "warn", `hook is ${n} ${unit} (aim for ${lang.hookMaxUnits} or fewer)`);
   }
   add("hook-variants", s.hooks.length >= 3, "warn", `${s.hooks.length} hook variants considered (aim for 3)`);
-  add("beats", s.beats.length > 0 && voWords(s) > 0, "block",
-    s.beats.length ? `${s.beats.length} beats, ${voWords(s)} voiceover words` : "no beats with VO: lines");
+  add("beats", s.beats.length > 0 && voWords(s, lang.code) > 0, "block",
+    s.beats.length ? `${s.beats.length} beats, ${voWords(s, lang.code)} voiceover ${unit}` : "no beats with VO: lines");
   const silent = s.beats.filter((b) => !b.vo.length && !b.shots.length).map((b) => b.title);
   if (silent.length) add("empty-beats", false, "warn", `beats with no VO or SHOT: ${silent.join(", ")}`);
 
-  const est = estimateMs(s);
+  const est = estimateMs(s, lang.code);
   add("length", est <= f.maxMs, "block", `about ${(est / 1000).toFixed(0)} s spoken (limit ${f.maxMs / 1000} s)`);
   if (est > f.targetMs) add("length-target", false, "warn", `longer than the ${f.targetMs / 1000} s target for ${f.name}`);
   if (s.targetSeconds) {
@@ -102,9 +105,9 @@ export function checkScript(s: Script, f: FormatProfile): CheckResult[] {
 }
 
 /** Stage 5 handout: what to say (teleprompter) and what to capture (shot list). */
-export function recordingSheet(title: string, s: Script): { markdown: string; html: string } {
+export function recordingSheet(title: string, s: Script, language?: Language): { markdown: string; html: string } {
   const lines: string[] = [`# Recording: ${title}`, ""];
-  lines.push(`About ${Math.round(estimateMs(s) / 1000)} s of voiceover. Record it all into one voice file. Leave a short breath between lines: silences are cut automatically. Fluffed lines are not removed yet, so if you stumble, record that part again.`, "");
+  lines.push(`About ${Math.round(estimateMs(s, language) / 1000)} s of voiceover. Record it all into one voice file. Leave a short breath between lines: silences are cut automatically. Fluffed lines are not removed yet, so if you stumble, record that part again.`, "");
   lines.push("## Voiceover", "");
   for (const b of s.beats) {
     if (!b.vo.length) continue;
@@ -124,11 +127,11 @@ export function recordingSheet(title: string, s: Script): { markdown: string; ht
     .map((b) => `<section><h2>${esc(b.title)}</h2>${b.vo.map((v) => `<p>${esc(v)}</p>`).join("")}</section>`)
     .join("\n");
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${language ?? "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Teleprompter: ${esc(title)}</title>
 <style>
   :root { color-scheme: dark; }
-  body { margin: 0; background: #0b0b10; color: #f4f4f6; font: 600 clamp(28px, 4.2vw, 56px)/1.45 system-ui, sans-serif; }
+  body { margin: 0; background: #0b0b10; color: #f4f4f6; font: 600 clamp(28px, 4.2vw, 56px)/1.45 system-ui, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
   main { max-width: 22em; margin: 0 auto; padding: 40vh 24px 60vh; }
   h2 { font-size: .45em; color: #ffd23f; text-transform: uppercase; letter-spacing: .08em; margin: 2.2em 0 .4em; }
   p { margin: 0 0 .7em; }

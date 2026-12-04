@@ -22,6 +22,7 @@ Pick topics with a clear surprise or tension that fits one question. Note two or
 
 - `title`: what the video is about, in plain words.
 - `brand`, `format`: `short` unless the story needs more than 60 s.
+- `language`: leave it out to use the brand's default. Set `zh` (Traditional), `zh-Hans` or `es` when the idea is for that audience. The person speaks Chinese fluently and Spanish passably, so keep Spanish ideas simple to say.
 - `hooks`: **three** options, each from a different hook asset in the library (`lib_search` with `kind: hook`, then `lib_show` for its pattern). Each is 12 words or fewer and makes sense without the video.
 - `source`: `git:<repo>` (put the commit hashes in the notes), `research`, or `person`.
 - `notes`: why now, what the viewer sees, and what footage exists or needs capturing.

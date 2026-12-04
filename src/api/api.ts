@@ -11,6 +11,7 @@ import type { AssembleOptions, MediaRole } from "../production/production.js";
 import { isPerson, ProjectError, type Project, type StageState } from "../projects/projects.js";
 import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/script.js";
 import { gameActivity } from "../sources/gamedev.js";
+import { parseLanguage } from "../i18n/language.js";
 import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
@@ -46,9 +47,10 @@ export class StudioApi {
 
   // ------------------------------------------------------------ ideas (stage 1)
 
-  async ideaAdd(i: { title: string; brand: string; format: Format; hooks?: string[]; source?: string; notes?: string }): Promise<Idea> {
-    if (!this.s.config.brands[i.brand]) throw new ProjectError("unknown_brand", `unknown brand ${i.brand}`);
-    return this.s.ideas.add({ ...i, actor: this.actor });
+  async ideaAdd(i: { title: string; brand: string; format: Format; language?: string; hooks?: string[]; source?: string; notes?: string }): Promise<Idea> {
+    const brand = this.s.config.brands[i.brand];
+    if (!brand) throw new ProjectError("unknown_brand", `unknown brand ${i.brand}`);
+    return this.s.ideas.add({ ...i, language: parseLanguage(i.language, brand.language), actor: this.actor });
   }
 
   ideaList(status?: IdeaStatus): Promise<Idea[]> {
@@ -70,7 +72,7 @@ export class StudioApi {
     const idea = await this.s.ideas.get(id);
     if (idea.status === "promoted") throw new ProjectError("promoted", `idea ${id} is already project ${idea.project}`);
     const p = await this.s.projects.create({
-      title: o.title ?? idea.title, brand: idea.brand, format: idea.format, style: o.style, actor: this.actor,
+      title: o.title ?? idea.title, brand: idea.brand, format: idea.format, language: idea.language, style: o.style, actor: this.actor,
     });
     const card = [`# ${idea.title}`, "", `Brand ${idea.brand}, ${idea.format}. Source: ${idea.source ?? "unknown"}.`, "",
       "## Hooks", "", ...(idea.hooks.length ? idea.hooks.map((h) => `- ${h}`) : ["(none yet)"]), "", "## Notes", "", idea.notes || "(none)", ""];
@@ -82,8 +84,10 @@ export class StudioApi {
 
   // ------------------------------------------------------------ projects
 
-  async projectNew(i: { title: string; brand: string; format: Format; style?: string; parent?: string }): Promise<ProjectView> {
-    const p = await this.s.projects.create({ ...i, actor: this.actor });
+  async projectNew(i: { title: string; brand: string; format: Format; language?: string; style?: string; parent?: string }): Promise<ProjectView> {
+    const brand = this.s.config.brands[i.brand];
+    const language = i.language ? parseLanguage(i.language) : brand?.language;
+    const p = await this.s.projects.create({ ...i, language, actor: this.actor });
     return this.projectStatus(p.id);
   }
 
@@ -141,8 +145,8 @@ export class StudioApi {
     const text = await this.s.docs.read(id, "script");
     if (!text) throw new ProjectError("no_script", "no script.md yet");
     const script = parseScript(text);
-    const results = checkScript(script, loadFormat(this.s.config.libraryDir, p.format === "carousel" ? "short" : p.format));
-    return { results, pass: !results.some((r) => !r.pass && r.severity === "block"), estimatedSeconds: Math.round(estimateMs(script) / 1000) };
+    const results = checkScript(script, loadFormat(this.s.config.libraryDir, p.format === "carousel" ? "short" : p.format), p.language);
+    return { results, pass: !results.some((r) => !r.pass && r.severity === "block"), estimatedSeconds: Math.round(estimateMs(script, p.language) / 1000) };
   }
 
   /** Writes recording.md (voiceover and shot list) and recording.html (a teleprompter). */
@@ -150,7 +154,7 @@ export class StudioApi {
     const p = await this.guard(id);
     const text = await this.s.docs.read(id, "script");
     if (!text) throw new ProjectError("no_script", "no script.md yet");
-    const sheet = recordingSheet(p.title, parseScript(text));
+    const sheet = recordingSheet(p.title, parseScript(text), p.language);
     await this.s.docs.write(id, "recording", sheet.markdown, this.actor);
     const html = path.join(this.s.projects.folder(id), "recording.html");
     await fs.writeFile(html, sheet.html, "utf8");
@@ -261,7 +265,7 @@ export class StudioApi {
     const previous = await this.reviewsThisCycle(p);
     const checks = await readJson<{ pass: boolean; results: any[] }>(path.join(folder, "checks.json"));
     return buildReviewPack({
-      project: { id, title: p.title, brand: p.brand, format: p.format },
+      project: { id, title: p.title, brand: p.brand, format: p.format, language: p.language },
       round: previous.length + 1,
       maxRounds: this.s.config.maxReviseRounds,
       video,
