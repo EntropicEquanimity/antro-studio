@@ -1,0 +1,37 @@
+{
+  "name": "antro-studio",
+  "version": "0.0.1",
+  "description": "Creative studio for antro: ideation, editing, taste judgement and asset library",
+  "scripts": {
+    "build": "tsc -p .",
+    "studio": "tsx src/cli/main.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/entropicequanimity/antro-studio.git"
+  },
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/entropicequanimity/antro-studio/issues"
+  },
+  "homepage": "https://github.com/entropicequanimity/antro-studio#readme",
+  "dependencies": {
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "studio": "dist/cli/main.js"
+  }
+}

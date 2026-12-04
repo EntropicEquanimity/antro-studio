@@ -1,0 +1,26 @@
+node_modules/
+/dist/
+/projects/
+studio.local.yaml
+# Library: metadata and code are versioned, media files are not.
+library/.index/
+library/**/*.mp3
+library/**/*.wav
+library/**/*.flac
+library/**/*.ogg
+library/**/*.m4a
+library/**/*.aac
+library/**/*.mp4
+library/**/*.mov
+library/**/*.mkv
+library/**/*.webm
+library/**/*.png
+library/**/*.jpg
+library/**/*.jpeg
+library/**/*.webp
+library/**/*.gif
+library/**/*.ttf
+library/**/*.otf
+library/**/*.woff
+library/**/*.woff2
+library/**/*.lottie
