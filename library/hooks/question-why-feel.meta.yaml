@@ -1,0 +1,27 @@
+id: hok_question-why-feel
+kind: hook
+file: hooks/question-why-feel
+title: Why does it feel that way?
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - question
+  hook.channel:
+  - spoken
+data:
+  pattern: Why does <common thing> feel <way>?
+  why: It names a feeling players already have and promises the reason.
+  adapt_brand_a: Why do some jumps feel floaty?
+  examples: []

@@ -1,0 +1,27 @@
+id: hok_mistake-warning
+kind: hook
+file: hooks/mistake-warning
+title: Don't make my mistake
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - bold-claim
+  hook.channel:
+  - spoken
+data:
+  pattern: Don't <common mistake> (I did).
+  why: A warning plus a confession is both useful and relatable.
+  adapt_brand_a: Don't build your own engine (I did).
+  examples: []

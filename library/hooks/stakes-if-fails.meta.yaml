@@ -1,0 +1,27 @@
+id: hok_stakes-if-fails
+kind: hook
+file: hooks/stakes-if-fails
+title: If this fails...
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - curiosity-gap
+  hook.channel:
+  - spoken
+data:
+  pattern: If this fails, <consequence>.
+  why: Stakes make the viewer stay to see the outcome.
+  adapt_brand_a: If this boss fails, the demo is dead.
+  examples: []

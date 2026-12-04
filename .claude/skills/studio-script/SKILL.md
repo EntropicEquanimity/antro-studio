@@ -5,7 +5,7 @@ description: Write script.md for an antro-studio project (stage 4), check it, an
 
 # Script (stage 4)
 
-Read `brief.md`, `research.md`, the `notes` in `project_status`, and `library/hooks/patterns.md`.
+Read `brief.md`, `research.md` and the `notes` in `project_status`. Look up hook patterns with `lib_search` (`kind: hook`). Use `lib_show` to see a hook's pattern, why it works, the Brand A adaptation and the example references.
 
 ## Format (the studio parses it)
 
