@@ -16,6 +16,7 @@ import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
 import { Taxonomy } from "../library/taxonomy.js";
 import { FfmpegAnalyzer } from "../references/analyzer.js";
 import { ManualDownloader } from "../references/downloader.js";
+import { FfmpegAudioAnalyzer } from "../references/audio.js";
 import { References } from "../references/references.js";
 import { systemClock, type Clock } from "../util/clock.js";
 
@@ -40,13 +41,6 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const prober = new FfmpegProber(config.ffprobe, config.ffmpeg);
   const library = new Library(config.libraryDir, new SidecarStore(config.libraryDir), index, prober, clock);
   const projects = new Projects(config.projectsDir, config.stages, config.brands, clock);
-  const taxonomy = Taxonomy.load(path.join(config.libraryDir, "taxonomy.yaml"));
-  const references = new References(
-    library,
-    taxonomy,
-    new FfmpegAnalyzer(config.ffmpeg, config.ffprobe),
-    new ManualDownloader(), // until the downloader decision is made (yt-dlp wrapper or our own)
-  );
   const transcriber = new WhisperCppTranscriber({
     dir: config.toolsDir,
     version: config.whisper.version,
@@ -54,6 +48,22 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
     language: config.whisper.language,
     ffmpeg: config.ffmpeg,
   });
+  const taxonomy = Taxonomy.load(path.join(config.libraryDir, "taxonomy.yaml"));
+  const references = new References(
+    library,
+    taxonomy,
+    new FfmpegAnalyzer(config.ffmpeg, config.ffprobe),
+    new ManualDownloader(), // until the downloader decision is made (yt-dlp wrapper or our own)
+    new FfmpegAudioAnalyzer(config.ffmpeg),
+    // References come in any language (English, Chinese, Spanish...), so a multilingual model with auto-detect.
+    new WhisperCppTranscriber({
+      dir: config.toolsDir,
+      version: config.whisper.version,
+      model: config.whisper.referenceModel,
+      language: config.whisper.referenceLanguage,
+      ffmpeg: config.ffmpeg,
+    }),
+  );
   const renderer = new RemotionRenderer({
     mounts: { library: config.libraryDir, projects: config.projectsDir },
     entryPoint: path.join(repoRoot, "remotion", "index.ts"),

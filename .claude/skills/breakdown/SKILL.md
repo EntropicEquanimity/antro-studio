@@ -20,8 +20,13 @@ library, so other agents can sort and filter it (`studio ref list --where ... --
 - **The verdict is the person's.** Leave `verdict` empty. Only confirmed references
   (rating + why, `studio ref verdict`) count for the judge.
 - **Say what you could see.** Set `inputs` to `frames-only`, `caption-only` or `full-video`. You
-  cannot hear audio: leave music and voice facets out rather than guessing, unless a caption,
-  subtitle or audio title states it.
+  cannot hear audio. For a downloaded video, `ref add` turns it into text: `data.transcript`
+  (any language, auto-detected), `data.audio` (BPM and beat confidence, beat times, share of cuts on
+  a beat, loudness per second, silences). Base music, voice and pacing facets on those; trust the
+  BPM only when `beatConfidence` is 0.3 or more. Without a download, leave audio facets out unless a
+  caption, subtitle or audio title states it.
+- **Languages.** References may be in English, Chinese, Spanish or anything else. Keep quotes in
+  the original language and add an English gloss in `notes`.
 - **Brand fit is a hint**, never a restriction.
 
 ## Getting the material
@@ -35,8 +40,8 @@ library, so other agents can sort and filter it (`studio ref list --where ... --
    references where audio, exact cut timing or a transcript would teach something new. The person
    downloads those.
 3. **Downloaded file:** `studio ref add <file> --url <link> --slug <name>` measures duration,
-   aspect, cuts, average shot length and loudness, keeps a contact sheet and key stills, and
-   deletes the video (pass `--keep-source` only if the person asks). Then look at the stills in
+   aspect, cuts, average shot length and loudness, transcribes speech, measures beats, keeps a
+   contact sheet and key stills, and deletes the video (pass `--keep-source` only if the person asks). Then look at the stills in
    `library/references/<slug>/` and fill the facets.
 
 ## Writing the breakdown
