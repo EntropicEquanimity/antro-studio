@@ -27,4 +27,4 @@ vocabulary in `taxonomy.yaml`.
     npm run studio -- ref verdict ref_ps2-interview-skit --rating 5 --why "tight joke structure"
     npm run studio -- ref check                                   # facets outside the vocabulary
 
-Agents follow `skills/breakdown/SKILL.md`.
+Agents follow `.claude/skills/breakdown/SKILL.md`.
