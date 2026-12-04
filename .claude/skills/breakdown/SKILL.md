@@ -44,8 +44,9 @@ library, so other agents can sort and filter it (`studio ref list --where ... --
    beats, keeps a contact sheet and key stills, and deletes the video. Only flagged standouts:
    there is a daily cap (`downloader.dailyCap`), and you never download in bulk. Then look at the
    stills in `library/references/<slug>/` and fill the facets.
-   - If it fails with `rate-limited`, stop downloading for the day. With `login-required`, the post
-     needs a signed-in account; tell the person. With `changed`, Instagram changed something: run
+   - If it fails with `rate-limited`, stop downloading for the day. With `login-required` (or a
+     redirect to /accounts/login), the spare account's cookies have expired or are missing; tell the
+     person to re-export them (docs/DOWNLOADER.md). With `changed`, Instagram changed something: run
      `studio fetch --smoke` and tell the person the extractor needs a fix. In all three cases the
      person can still download the file by hand and run step 4.
    - Other platforms (TikTok, X, Facebook, YouTube) are not supported yet: the person downloads those.

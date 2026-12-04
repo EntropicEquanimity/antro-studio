@@ -24,11 +24,35 @@ known public post to `downloader.smokeUrls`.
 - `kind`: `builtin`, or `manual` to turn it off. With `manual`, the person downloads files and
   runs `studio ref add <file>`.
 - `dailyCap` (20) and `delayMs` (3000): polite limits. Only flagged standouts get downloaded.
-- `cookiesFile`: a throwaway account's cookies, used only if signed-out access is blocked.
+- `cookiesFile`: a spare account's cookies (see the setup steps below). Instagram blocks signed-out downloads, so this is needed for Instagram.
   **Never a brand account**, since automated access can get an account banned.
 - `instagram.docId` and `instagram.appId`: the values Instagram changes most. Override them
   here to fix the extractor without a code change.
 - `smokeUrls`: known public posts for the weekly check.
+
+## Setting up the Instagram account (each person, once)
+
+Instagram blocks signed-out downloads. The downloader signs in with cookies from a spare
+account, never a brand account. Automated access can get an account limited or banned,
+so keep it separate.
+
+1. **Create a spare account.** Use an email that isn't tied to any brand account, and don't link it to a brand account or a Facebook page. A plain name is fine.
+2. **Sign in with a separate Chrome profile** (Chrome menu > Profiles > Add), so this account never mixes with your real ones. Open a few reels and follow a couple of accounts, so it looks like a normal new user.
+3. **Export the cookies.** In that profile, install the open-source **Get cookies.txt LOCALLY** extension (the one yt-dlp recommends; avoid look-alikes). Open instagram.com while signed in, click the extension, and export as `instagram-cookies.txt` (Netscape format). Check that the file has a `sessionid` line.
+4. **Store the file outside any repository, readable only by you.** On Windows, move it to `%APPDATA%\antro-studio\secrets\instagram-cookies.txt`, then lock the folder down:
+   `icacls "%APPDATA%\antro-studio\secrets" /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F"`
+   Treat it like a password: anyone with the file is signed in as that account. Don't paste it into chats or commit it. Git ignores `*cookies*.txt` as a safety net.
+5. **Point the studio at it** in `studio.local.yaml`, which is git-ignored and per machine:
+   ```yaml
+   downloader:
+     cookiesFile: C:/Users/<you>/AppData/Roaming/antro-studio/secrets/instagram-cookies.txt
+   ```
+6. **Check it works:** `studio fetch --info --debug <reel link>` should list formats.
+
+**When it stops working:** if `--debug` shows a redirect to `/accounts/login`, the session has
+expired or been signed out. Sign in again in that Chrome profile and re-export the file. If
+Instagram asks the spare account to verify itself, do that in the browser. If it gets
+banned, make a new one. Your brand accounts are unaffected either way.
 
 ## When it breaks
 
