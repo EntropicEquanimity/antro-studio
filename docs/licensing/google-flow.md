@@ -16,7 +16,7 @@ Every Flow track's sidecar gets:
 
 ```yaml
 license:
-  status: <the person's decision, see below>
+  status: ok
   type: generated-by-owner
   source: google-flow
   url: https://www.flowmusic.app/pricing
@@ -24,6 +24,6 @@ license:
   notes: Google claims no ownership; no explicit commercial grant found (checked 2026-12-04).
 ```
 
-`status: ok` lets agents use the track in published, monetized content; `restricted` keeps it out of published content until the terms are clearer. The person decides which (see the S0 pull request).
+**Decided 2026-12-04:** the person chose `status: ok`, so agents may use Flow tracks in published, monetized content. If Google later publishes restrictive terms, switch existing tracks to `restricted` with `studio lib tag <id> --license restricted`.
 
 When a video uses Flow music, the package stage adds an AI-music note to the description so nothing implies a human composer.
