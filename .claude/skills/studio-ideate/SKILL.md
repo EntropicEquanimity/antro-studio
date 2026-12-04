@@ -1,0 +1,29 @@
+---
+name: studio-ideate
+description: Find and write video ideas for antro-studio (stage 1), from the person's game dev git history for Brand A or from topics for Brand B. Use when asked for ideas or to fill the idea backlog.
+---
+
+# Ideate (stage 1)
+
+Goal: a few strong idea cards, not many weak ones. Each card is one video someone would stop scrolling for.
+
+## Brand A: game dev
+
+1. `game_activity` (default: the last 14 days). Active projects (C:\GameDev, including the Entro engine) come first, then the less active ones (D:\GameDev). Only read their history; never change anything in those folders.
+2. Look for moments that show **visible change** a player would care about: a mechanic that now feels good, a bug with a funny or dramatic failure, a before/after, a system finally working, a number that moved a lot, a hard problem solved. Skip refactors and chores unless there is a story in them.
+3. Group related commits into one idea. One short is one moment.
+4. Run `idea_list` first so you don't repeat an idea that already exists, was promoted, or was dropped.
+
+## Brand B: interesting topics
+
+Pick topics with a clear surprise or tension that fits one question. Note two or three sources to check in research.
+
+## Each card (`idea_add`)
+
+- `title`: what the video is about, in plain words.
+- `brand`, `format`: `short` unless the story needs more than 60 s.
+- `hooks`: **three** options, each using a different pattern from `library/hooks/patterns.md`. Each is 12 words or fewer and makes sense without the video.
+- `source`: `git:<repo>` (put the commit hashes in the notes), `research`, or `person`.
+- `notes`: why now, what the viewer sees, and what footage exists or needs capturing.
+
+Then tell the person which ideas you added, one line each. Don't promote ideas yourself unless asked. The person picks (`studio idea promote <id>`, or "make idea X").

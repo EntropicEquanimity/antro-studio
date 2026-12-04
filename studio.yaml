@@ -20,3 +20,8 @@ whisper:                   # speech to text (whisper.cpp; installs itself into .
   language: en
 toolsDir: .tools
 # browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own
+
+ideasDir: ideas            # idea backlog, one markdown card per idea (git-ignored)
+gameDirs:                  # agents read git history here (read-only) for devlog ideas; active first
+  - { path: "C:/GameDev", active: true }
+  - { path: "D:/GameDev", active: false }
