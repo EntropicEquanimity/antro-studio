@@ -36,6 +36,7 @@ The rules live in one place (`src/api/api.ts`), so the CLI and MCP behave the sa
 - Pass a gate or finish the record stage: while a project waits for you, agents can't change it at all.
 - Touch a project you took over (`studio project take-over <id>`) until you hand it back.
 - Take over, hand back, or change a licence. There is no delete.
+- Install or roll back an update, or change the update mode. Agents can read `update_status`, and should tell you when an update is ready or shipped files are waiting to merge.
 
 Who is acting:
 

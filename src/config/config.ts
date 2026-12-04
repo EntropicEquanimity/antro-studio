@@ -54,6 +54,18 @@ export interface Config {
   ideasDir: string;
   /** Game project folders agents may read git history from (read-only). Active folders first. */
   gameDirs: { path: string; active: boolean }[];
+  /** Self-update from the shared public releases repo (docs/UPDATES.md). */
+  update: {
+    repo: string;
+    /** This app's tags in the shared repo: studio-v0.2.0. */
+    tagPrefix: string;
+    asset: string;
+    /** tell (show "Update ready"), auto (install when idle) or off. `studio update mode` overrides it. */
+    mode: "tell" | "auto" | "off";
+    checkHours: number;
+    prerelease: boolean;
+    apiBase: string;
+  };
 }
 
 // Defaults in code, overrides in studio.yaml, then studio.local.yaml (not in git).
@@ -107,6 +119,15 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     gameDirs: (raw.gameDirs ?? []).map((g: any) =>
       typeof g === "string" ? { path: g, active: true } : { path: String(g.path), active: g.active !== false },
     ),
+    update: {
+      repo: String(raw.update?.repo ?? "EntropicEquanimity/antro-releases"),
+      tagPrefix: String(raw.update?.tagPrefix ?? "studio-"),
+      asset: String(raw.update?.asset ?? "antro-studio.tar.gz"),
+      mode: (["tell", "auto", "off"].includes(raw.update?.mode) ? raw.update.mode : "tell") as "tell" | "auto" | "off",
+      checkHours: Number(raw.update?.checkHours ?? 6),
+      prerelease: Boolean(raw.update?.prerelease ?? false),
+      apiBase: String(raw.update?.apiBase ?? "https://api.github.com"),
+    },
   };
 }
 
