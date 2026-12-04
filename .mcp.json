@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "studio": {
+      "command": "node",
+      "args": ["--import", "tsx", "src/cli/main.ts", "mcp"],
+      "env": { "STUDIO_ACTOR": "agent:claude" }
+    }
+  }
+}

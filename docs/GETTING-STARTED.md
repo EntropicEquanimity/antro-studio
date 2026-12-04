@@ -33,6 +33,20 @@ Files are copied into `library/<kind>/` (use `--move` to move them). Adding the 
 
 Agents set `STUDIO_ACTOR=agent:<name>` and add `--json` for machine-readable output. Gates in `studio.yaml` pause agents after Script and Review; recording always waits for the person.
 
+## Ideas and stage documents (S2)
+
+    studio idea add "Wall jumps finally feel good" --brand A --hook "I broke wall jumps for 3 days" --hook "Wall jumps: before vs after"
+    studio idea list
+    studio idea promote <idea id>
+    studio games --since "14 days ago"
+    studio doc show <id> script
+    studio doc write <id> script my-script.md
+    studio script check <id>
+    studio record-sheet <id>
+    studio project list --waiting
+
+Agents do most of this through MCP; see [AGENTS.md](AGENTS.md). Idea cards live in `ideas/`. `gameDirs` in `studio.yaml` lists the game folders agents may read git history from (read-only).
+
 ## Making a short (S1)
 
     studio media add <id> D:\Captures\walljump.mp4 D:\Captures\walljump2.mp4 --role capture
