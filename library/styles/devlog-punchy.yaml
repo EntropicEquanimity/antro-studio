@@ -1,0 +1,33 @@
+# Style: a fast, bold look for game dev shorts. Copy this file to make a new style.
+name: devlog-punchy
+feel: energetic, clear, game-forward
+captions:
+  fontFamily: Montserrat     # Google font, loaded at render time
+  fontWeight: 800
+  sizePx: 88                 # at 1080 px wide
+  color: "#FFFFFF"
+  highlight: "#FFD23F"       # the word being spoken
+  stroke: "#000000"
+  y: 0.72                    # caption centre, fraction of frame height (below a 16:9 capture, inside the safe zone)
+  pageMs: 1100               # how many words show at once
+  uppercase: true
+video:
+  fit: blur-fill             # game capture is 16:9; keep the whole frame on a blurred fill
+  background: "#0B0B10"
+  maxClipMs: 3500            # cut to a new capture moment at least this often
+music:
+  moods: [driving, upbeat, energetic]
+  volume: 0.35
+  duckVolume: 0.12           # while the voice speaks
+  fadeInMs: 300
+  fadeOutMs: 1200
+sfx:
+  onCut: whoosh              # tag searched in the library for cut accents
+  volume: 0.5
+  maxPerVideo: 6
+title:
+  sizePx: 96
+  durationMs: 1600           # hook text on screen at the start
+pacing:
+  silencePadMs: 120          # keep this much room around speech when cutting silences
+  minSilenceMs: 350          # pauses longer than this are cut

@@ -1,29 +1,51 @@
 // Composition root: the one place that picks concrete implementations.
-// Swap the renderer, index, prober or metadata format here without touching services.
+// Swap the renderer, transcriber, index, prober or metadata format here without touching services.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadConfig, type Config } from "../config/config.js";
 import { SqliteIndex } from "../library/index-sqlite.js";
 import { Library } from "../library/library.js";
 import { FfmpegProber } from "../library/probe.js";
 import { SidecarStore } from "../library/sidecar.js";
+import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
+import { RemotionRenderer } from "../render/remotion-renderer.js";
+import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
 import { systemClock, type Clock } from "../util/clock.js";
 
 export interface Studio {
   config: Config;
   library: Library;
   projects: Projects;
+  production: Production;
   close(): void;
 }
 
+/** remotion/index.ts in the repo (works from src/ under tsx and from dist/ after a build). */
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
 export function compose(config: Config = loadConfig(), clock: Clock = systemClock): Studio {
   const index = new SqliteIndex(config.indexFile);
-  const library = new Library(
-    config.libraryDir,
-    new SidecarStore(config.libraryDir),
-    index,
-    new FfmpegProber(config.ffprobe, config.ffmpeg),
-    clock,
-  );
+  const prober = new FfmpegProber(config.ffprobe, config.ffmpeg);
+  const library = new Library(config.libraryDir, new SidecarStore(config.libraryDir), index, prober, clock);
   const projects = new Projects(config.projectsDir, config.stages, config.brands, clock);
-  return { config, library, projects, close: () => index.close() };
+  const transcriber = new WhisperCppTranscriber({
+    dir: config.toolsDir,
+    version: config.whisper.version,
+    model: config.whisper.model,
+    language: config.whisper.language,
+    ffmpeg: config.ffmpeg,
+  });
+  const renderer = new RemotionRenderer({
+    mounts: { library: config.libraryDir, projects: config.projectsDir },
+    entryPoint: path.join(repoRoot, "remotion", "index.ts"),
+    ffmpeg: config.ffmpeg,
+    browserExecutable: config.browserExecutable,
+    loudnessLufs: -14,
+    truePeakDb: -1.5,
+  });
+  const production = new Production(
+    config.projectsDir, config.libraryDir, projects, library, prober, transcriber, renderer, config.ffmpeg,
+  );
+  return { config, library, projects, production, close: () => index.close() };
 }
