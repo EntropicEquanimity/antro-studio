@@ -1,0 +1,26 @@
+# Fixed vocabulary for facets on references, hooks and styles (v1, 2026-12-04).
+# Agents may PROPOSE new values; they are added here only when the person accepts them.
+# Values are lower-case kebab-case. `studio ref check` lists anything outside this file.
+format: [talking-head, gameplay, screen-recording, voiceover-broll, skit, slideshow, tutorial, before-after, list, devlog, ad, day-in-life-vlog, montage]
+topic: [game-dev, indie-game-ad, travel, lifestyle, food, science, history, tech, culture, geopolitics, content-creation, workplace-comedy]
+hook.type: [bold-claim, question, curiosity-gap, result-first, visual-shock, pattern-interrupt, pov, how-i, challenge, countdown, cold-open-deadpan, title-burst, intro-transition, irreverent-greeting, anticipation, big-word-title, in-medias-res]
+hook.channel: [on-screen-text, spoken, visual-only, mixed]
+story.arc: [problem-solution, transformation, list, reveal, journey, comparison, loop, chronological-day, montage]
+story.ending: [payoff, cliffhanger, loop-to-start, cta, series-sign-off, punchline, twist]
+series: [standalone, numbered-series]
+visual.look: [live-action-phone, live-action-cinematic, pixel-art, low-poly-3d, stylized-3d, flat-vector-illustration, 2d-hand-drawn, ui-screen, mixed-media, retro-3d-ps2]
+visual.camera: [static, handheld, selfie, game-camera, punch-ins, pov]
+visual.overlays: [meme-inserts, stickers, fire-burst-fx, light-leaks, masked-reveal, letterbox, timestamp-labels, none]
+captions.style: [word-pop, karaoke, plain-lowercase, subtitle-italic, title-card-only, kinetic-type, subtitle-yellow, none]
+captions.font: [bold-sans, rounded, serif-script, pixel, handwritten, system-ui, condensed-serif]
+pace: [slow, medium, fast, frantic]
+music.source: [original-audio, trending-sound, licensed-track, remix]
+music.energy: [1, 2, 3, 4, 5]
+voice: [none, own-voice, ai-voice, meme-voice-clips]
+sfx.density: [none, light, heavy]
+tone: [funny, hype, chill, earnest, educational, mysterious, wholesome, edgy, chaotic, aspirational, ironic]
+fit: [brand-a, brand-b, either]
+effort: [low, medium, high]
+inputs: [full-video, frames-only, caption-only]
+# Facets whose values are library ids rather than fixed words.
+style: "@style"            # the style group a reference belongs to (a sty_ id without the prefix check)

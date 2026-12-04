@@ -1,0 +1,51 @@
+id: sty_retro-3d-ai-skit
+kind: style
+file: styles/retro-3d-ai-skit
+title: Retro 3D skit
+tags: []
+mood: []
+description: Dialogue comedy skit rendered in a PS2-era 3D look (smooth low-detail characters, glossy office), shot/reverse-shot, every line subtitled in yellow, ending on a twist.
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.997Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - skit
+  story.arc:
+    - reveal
+  story.ending:
+    - twist
+  visual.look:
+    - retro-3d-ps2
+  captions.style:
+    - subtitle-yellow
+  pace:
+    - medium
+  tone:
+    - funny
+    - ironic
+data:
+  status: candidate
+  members:
+    - ref_ps2-interview-skit
+  recipe:
+    - Open mid-conversation on the most absurd line.
+    - Escalate with three beats of the same joke, each answered by a deadpan catchphrase.
+    - Twist that reframes the deadpan character.
+    - Tag line after the twist for a second laugh.
+  why_it_works: Nostalgic game look plus a tight joke structure; subtitles carry it with sound off; the twist rewards watching to the end and rewatching.
+  brand_notes:
+    brand-a: "Strongest Brand A match of all references: we can stage skits with our own Unity characters and scenes instead of AI renders, which also advertises the game."
+    brand-b: Works for workplace or topic comedy.
+  remotion_parts_needed:
+    - yellow subtitle track with word timing
+    - shot/reverse-shot cut list from a script
+    - end tag card
+  licence_note: Made with AI video tools per its tags; our version would use our own game renders.

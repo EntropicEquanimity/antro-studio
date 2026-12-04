@@ -75,7 +75,16 @@ export interface Asset {
   probe: Probe;
   license: License;
   uses: AssetUse[];
+  /**
+   * Sortable dimensions with values from the fixed vocabulary (library/taxonomy.yaml),
+   * e.g. { "hook.type": ["cold-open-deadpan"], tone: ["funny", "chaotic"] }.
+   */
+  facets?: Facets;
+  /** Kind-specific content, e.g. a reference's breakdown or a style's recipe. Free form. */
+  data?: Record<string, unknown>;
 }
+
+export type Facets = Record<string, string[]>;
 
 export interface StoredAsset {
   asset: Asset;
@@ -110,6 +119,11 @@ export interface SearchQuery {
   publishable?: boolean;
   /** Prefer assets not used recently on this account. */
   account?: string;
+  /**
+   * Facet filters. Different facets must all match; several values for one facet
+   * match any of them. { tone: ["funny"], fit: ["brand-a", "either"] }
+   */
+  facets?: Facets;
   limit?: number;
 }
 
@@ -124,6 +138,13 @@ export interface SearchHit {
   licenseStatus: LicenseStatus;
   lastUsedAt?: string;
   useCount: number;
+  facets: Facets;
+}
+
+export interface FacetGroup {
+  value: string;
+  count: number;
+  ids: string[];
 }
 
 /** Fast search over the library. Always rebuildable from the MetadataStore. */
@@ -131,6 +152,8 @@ export interface LibraryIndex {
   rebuild(assets: Asset[]): void;
   upsert(asset: Asset): void;
   search(q: SearchQuery): SearchHit[];
+  /** Assets matching the query, grouped by the values of one facet (most common first). */
+  groupBy(facet: string, q: SearchQuery): FacetGroup[];
   count(): number;
   close(): void;
 }

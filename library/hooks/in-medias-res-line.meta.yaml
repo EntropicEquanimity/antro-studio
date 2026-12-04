@@ -1,0 +1,27 @@
+id: hok_in-medias-res-line
+kind: hook
+file: hooks/in-medias-res-line
+title: Start mid-conversation on the absurd line
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:43.129Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - in-medias-res
+  hook.channel:
+    - mixed
+data:
+  pattern: "No setup: the first subtitle is an incredulous line ('You speak SEVEN languages?!') answered by a joke within 2 s."
+  why: Drops the viewer into conflict and a laugh before they can scroll.
+  adapt_brand_a: "Two game NPCs: 'You patched the jump AGAIN?!' / 'Third time's the bug.'"
+  examples:
+    - ref_ps2-interview-skit
