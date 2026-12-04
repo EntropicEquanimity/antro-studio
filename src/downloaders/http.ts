@@ -17,6 +17,8 @@ export interface HttpOptions {
   userAgent?: string;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** Debug lines (studio fetch --debug): each request's status, redirects, size and cookie names. */
+  trace?: (line: string) => void;
 }
 
 export interface HttpResponse {
@@ -41,6 +43,7 @@ const DEFAULT_UA =
 /** Shared by every extractor: cookies, one request at a time with a gap, retries, file downloads. */
 export class Http {
   readonly cookies: CookieJar;
+  trace?: (line: string) => void;
   private readonly fetchFn: FetchFn;
   private readonly delayMs: number;
   private readonly retries: number;
@@ -58,11 +61,19 @@ export class Http {
     this.userAgent = o.userAgent ?? DEFAULT_UA;
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.now = o.now ?? Date.now;
+    this.trace = o.trace;
   }
 
   async request(url: string, o: RequestOptions = {}): Promise<HttpResponse> {
     const res = await this.send(url, o);
-    return { status: res.status, url: res.url || url, headers: res.headers, text: await res.text() };
+    const out = { status: res.status, url: res.url || url, headers: res.headers, text: await res.text() };
+    if (this.trace) {
+      const u = new URL(url);
+      const final = out.url !== url && !out.url.startsWith(url) ? ` -> ${new URL(out.url).pathname}` : "";
+      const cookies = (res.headers.getSetCookie?.() ?? []).map((c) => c.split("=")[0]).join(",");
+      this.trace(`${o.method ?? (o.form ? "POST" : "GET")} ${u.host}${u.pathname} ${out.status}${final} ${out.text.length}B ${res.headers.get("content-type") ?? ""}${cookies ? ` set:${cookies}` : ""}`);
+    }
+    return out;
   }
 
   async json(url: string, o: RequestOptions = {}): Promise<{ res: HttpResponse; data: any }> {

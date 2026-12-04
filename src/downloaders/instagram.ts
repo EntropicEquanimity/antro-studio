@@ -83,8 +83,9 @@ export class InstagramExtractor implements Extractor {
       query: { content_type: "MEDIA", target_id: pk },
     })).data ?? {};
     const csrf = ruling.status === "ok" ? http.cookies.get("www.instagram.com", "csrftoken") : undefined;
+    http.trace?.(`instagram: lsd ${lsd ? "found" : "MISSING"}, ruling ${JSON.stringify(ruling).slice(0, 200)}, csrf ${csrf ? "set" : "none"}`);
 
-    const { data } = await http.json(`${BASE}/api/graphql`, {
+    const { res: gqlRes, data } = await http.json(`${BASE}/api/graphql`, {
       headers: {
         ...this.apiHeaders(),
         "X-FB-Friendly-Name": "PolarisLoggedOutDesktopWWWPostRootContentQuery",
@@ -103,6 +104,7 @@ export class InstagramExtractor implements Extractor {
       },
     });
     let product = data?.data?.xig_polaris_media?.if_not_gated_logged_out;
+    if (!product) http.trace?.(`instagram: graphql gave no post: ${gqlRes.text.slice(0, 400).replace(/\s+/g, " ")}`);
 
     if (!product) {
       const reason = [ruling.title, ruling.description].filter(Boolean).join(": ");
@@ -113,7 +115,9 @@ export class InstagramExtractor implements Extractor {
       if (isLoginRedirect(page.url)) {
         throw new DownloadError("rate-limited", "Instagram redirected to the login page: too many signed-out requests. Wait a few hours or add a throwaway account's cookies.");
       }
-      product = findKey(embeddedJson(page.text), "xig_polaris_media")?.if_not_gated_logged_out;
+      const blobs = embeddedJson(page.text);
+      product = findKey(blobs, "xig_polaris_media")?.if_not_gated_logged_out;
+      if (!product) http.trace?.(`instagram: post page had ${blobs.length} data-sjs blobs, <title>${page.text.match(/<title>([^<]*)/)?.[1] ?? "?"}</title>, video_versions ${page.text.includes("video_versions") ? "present" : "absent"}`);
     }
     if (!product) {
       throw new DownloadError("changed", "Instagram sent no post data. If the post opens in a signed-out browser, the extractor needs a fix (check downloader.instagram.docId first).");

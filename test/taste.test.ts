@@ -12,6 +12,15 @@ import { loadRubric, settleReview, type JudgeInput } from "../src/taste/rubric.j
 import type { Timeline } from "../src/timeline/types.js";
 import { fixedClock } from "../src/util/clock.js";
 
+function hasFfmpeg(): boolean {
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const repo = path.resolve(import.meta.dirname, "..");
 const lib = path.join(repo, "library");
 
@@ -151,7 +160,7 @@ test("A/B picks: person only, logged, and a picked hook becomes the title defaul
   s.close();
 });
 
-test("review pack: frames at cuts, timed lines, audio levels, rubric", async () => {
+test("review pack: frames at cuts, timed lines, audio levels, rubric", { skip: !hasFfmpeg() && "ffmpeg not installed" }, async () => {
   assert.deepEqual(frameTimes(TL), [0.2, 1.5, 2.3, 3]);
   const s = studio();
   const agent = new StudioApi(s, "agent:editor");
