@@ -35,6 +35,11 @@ export class BuiltinDownloader implements Downloader {
     this.now = o.now ?? Date.now;
   }
 
+  /** The shared HTTP client (set http.trace to debug a platform). */
+  get http(): Http {
+    return this.o.http;
+  }
+
   extractorFor(url: string): Extractor {
     const x = this.o.extractors.find((e) => e.match(url));
     if (!x) {

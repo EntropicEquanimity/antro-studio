@@ -1,7 +1,7 @@
 import "../src/cli/quiet.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -24,7 +24,7 @@ function setup(prober: Prober = fakeProber) {
 }
 
 function file(p: string, content: string) {
-  execFileSync("mkdir", ["-p", path.dirname(p)]);
+  mkdirSync(path.dirname(p), { recursive: true });
   writeFileSync(p, content);
 }
 

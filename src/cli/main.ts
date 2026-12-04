@@ -551,10 +551,16 @@ program
   .argument("[url]")
   .option("--info", "only show the metadata and formats; download nothing")
   .option("--dir <dir>", "where to save (default: downloader.dir in studio.yaml)")
+  .option("--debug", "print each request (status, redirects, size) to stderr, to see where a platform changed")
   .option("--smoke", "the weekly check: extract the known posts in downloader.smokeUrls and report which platforms broke")
   .action(async (url: string | undefined, o) => {
+    const withDl = <T>(fn: (s: Studio) => Promise<T>) =>
+      withStudio((s) => {
+        if (o.debug) s.downloader.http.trace = (l) => console.error(`  [debug] ${l}`);
+        return fn(s);
+      });
     if (o.smoke) {
-      const r = await withStudio((s) => smokeTest(s.downloader, s.config.downloader.smokeUrls));
+      const r = await withDl((s) => smokeTest(s.downloader, s.config.downloader.smokeUrls));
       print(r, () => {
         if (!r.length) console.log("no downloader.smokeUrls in studio.yaml");
         for (const x of r) console.log(`${x.ok ? "ok    " : "BROKEN"} ${x.platform ?? "?"}  ${x.url}${x.ok ? `  (${x.formats} formats)` : `  ${x.error?.code}: ${x.error?.message}`}`);
@@ -564,7 +570,7 @@ program
     }
     if (!url) throw new Error("give a link, or --smoke");
     if (o.info) {
-      const info = await withStudio((s) => s.downloader.info(url));
+      const info = await withDl((s) => s.downloader.info(url));
       print(info, () => {
         console.log(`${info.platform} ${info.id}  ${info.title ?? ""}`);
         if (info.channel) console.log(`  @${info.channel}${info.uploader ? ` (${info.uploader})` : ""}`);
@@ -576,7 +582,7 @@ program
       });
       return;
     }
-    const d = await withStudio((s) => s.downloader.download(url, o.dir ?? s.config.downloader.dir));
+    const d = await withDl((s) => s.downloader.download(url, o.dir ?? s.config.downloader.dir));
     print(d, () => console.log(`saved ${d.file}\nnext: studio ref add ${d.file} --url ${url}   (or just: studio ref add ${url})`));
   });
 
