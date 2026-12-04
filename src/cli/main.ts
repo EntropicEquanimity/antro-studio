@@ -63,6 +63,7 @@ const where = (v: string, prev: Record<string, string[]> = {}) => {
 async function withStudio<T>(fn: (s: Studio) => Promise<T>): Promise<T> {
   const s = compose();
   try {
+    await s.ready();
     return await fn(s);
   } finally {
     s.close();
@@ -563,7 +564,9 @@ program
   .description("serve the studio's operations to agents over MCP (stdio); always acts as an agent")
   .action(async () => {
     const { serveStdio } = await import("../mcp/server.js");
-    await serveStdio(compose());
+    const s = compose();
+    await s.ready();
+    await serveStdio(s);
   });
 
 

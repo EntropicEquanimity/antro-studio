@@ -227,11 +227,14 @@ data:
   style: sty_meme-cut-vlog
   hooks:
     - hok_cold-open-title-burst
-  notes: "Highest-performing of the seven. Deadpan in bathrobe, mouth-open shock, then fire burst 'china day 2'. Meme insert example: 'no mirror no problem' with a cartoon elephant. Desert and car-window landscape shots. Ends 'DAY 2 end' with butterfly stickers. Top comment jokes the CapCut subscription expires tomorrow."
+  notes: |-
+    Highest-performing of the seven. Deadpan in bathrobe, mouth-open shock, then fire burst 'china day 2'. Meme insert example: 'no mirror no problem' with a cartoon elephant. Desert and car-window landscape shots. Ends 'DAY 2 end' with butterfly stickers. Top comment jokes the CapCut subscription expires tomorrow.
+
+    Downloaded and measured 2026-12-05: 50.3 s, 21 cuts (avg shot 2.3 s), music throughout at -14 LUFS with a loudness jump around 15-17 s (the beat drop, about -10 LUFS). There is no steady beat to cut on (confidence 0.12, 29% of cuts near a beat), so the cuts follow the jokes, not the music. There is no spoken voiceover: the only words whisper caught are sung or shouted lines from the track and two *BOOM* sound effects, which confirms the comedy is carried by meme SFX and on-screen text. Caption: "china vlog day 2". 3.5M views, 442K likes.
   deepDive:
     recommended: true
     reason: Best example of the meme-cut template (442K likes). Need the audio to learn how meme SFX, the beat drop and the fire-burst title are timed.
-    status: measured
+    status: analyzed
   media:
     - references/dc3fznjyodr/contact-sheet.jpg
     - references/dc3fznjyodr/frame-000.3s.jpg
@@ -253,7 +256,6 @@ data:
     commentCount: 1281
     id: Dc3fZNJyODR
     durationS: 50.16600036621094
-    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.82787-15/794192576_18614859823006617_3811986322181962602_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ig_cache_key=Mzk3ODc4Njg2NzM1NjY4ODU5MzE4NjE0ODU5ODE3MDA2NjE3.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjcyMC5zZHIudmlkZW9fdXNlcl9zZWxlY3RlZF90aHVtYm5haWwuQzMuSyJ9&_nc_ohc=ubumifptzOcQ7kNvwFzi7Q9&_nc_oc=AdoMaJwCHE4XbhcHgVlszB4SsWtIUcMWJNpK2d6YEMU2cRRHpxYs6PMCjZtCex7kZCY&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=66P6299LX1-X6kv9brEr-Q&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVDiUEAAAA&oh=00_AQVpl4x-VFVztsPurmb-WHtMUE1k-W4okg5PbLauDBCtTQ&oe=6B18B904
   measured:
     durationS: 50.27
     width: 720

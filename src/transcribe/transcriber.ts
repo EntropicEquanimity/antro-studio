@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { languageInfo, type Language } from "../i18n/language.js";
@@ -46,6 +46,7 @@ export class WhisperCppTranscriber implements Transcriber {
     const whisperPath = path.join(this.o.dir, `whisper.cpp-${this.o.version}`);
     mkdirSync(this.o.dir, { recursive: true });
     await w.installWhisperCpp({ to: whisperPath, version: this.o.version, printOutput: false });
+    windowsLayoutFix(whisperPath);
     await w.downloadWhisperModel({ model: model as any, folder: whisperPath, printOutput: false });
 
     // whisper.cpp wants 16 kHz mono WAV.
@@ -59,7 +60,8 @@ export class WhisperCppTranscriber implements Transcriber {
       whisperCppVersion: this.o.version,
       model: model as any,
       tokenLevelTimestamps: true,
-      splitOnWord: true,
+      // Remotion passes "--split-on-word true", and whisper.cpp reads "true" as an input file; pass the bare flag.
+      additionalArgs: ["--split-on-word"],
       language: (fixed ?? lang.whisper) as any,
     });
     const { captions } = w.toCaptions({ whisperCppOutput: out });
@@ -67,6 +69,20 @@ export class WhisperCppTranscriber implements Transcriber {
     if (fixed) return normalizeWords(words, "en");
     return toScript(normalizeWords(words, lang.code), lang.code);
   }
+}
+
+/**
+ * The Windows zip of whisper.cpp 1.7.x unpacks into Release/, but Remotion runs
+ * build/bin/whisper-cli.exe. Copy Release/ there once so transcription works on a fresh install.
+ */
+export function windowsLayoutFix(whisperPath: string, platform = process.platform): boolean {
+  if (platform !== "win32") return false;
+  const want = path.join(whisperPath, "build", "bin", "whisper-cli.exe");
+  const release = path.join(whisperPath, "Release");
+  if (existsSync(want) || !existsSync(path.join(release, "whisper-cli.exe"))) return false;
+  mkdirSync(path.dirname(want), { recursive: true });
+  cpSync(release, path.dirname(want), { recursive: true });
+  return true;
 }
 
 /** Whisper writes Chinese in either script (often Simplified); convert to the project's script. */

@@ -119,11 +119,14 @@ data:
   style: sty_ai-illustrated-montage
   hooks:
     - hok_irreverent-greeting
-  notes: "AI flat-vector images: leader portrait, J-20 style jets, autumn Beijing skyline, humanoid robots doing kung fu, EVs racing, drone-show fireworks spelling 福到了. Highest shares of the set (106K). Comments split between 'propaganda' and 'please don't be AI'. Political subject is a risk; the art style and pacing are the reusable part."
+  notes: |-
+    AI flat-vector images: leader portrait, J-20 style jets, autumn Beijing skyline, humanoid robots doing kung fu, EVs racing, drone-show fireworks spelling 福到了. Highest shares of the set (106K). Comments split between 'propaganda' and 'please don't be AI'. Political subject is a risk; the art style and pacing are the reusable part.
+
+    Downloaded and measured 2026-12-05: 14.9 s in 4:3 (960x720, not vertical), 12 cuts (avg shot 1.1 s), loudness very flat (LRA 0.6), so the music is compressed and always on. Beat around 96 BPM (confidence 0.37), with a third of cuts on it. The only voice line is Chinese: "我在北京" ("I am in Beijing"), the irreverent greeting hook. The caption says some scenes were made with Higgsfield AI. 3.2M views, 323K likes.
   deepDive:
     recommended: true
     reason: Only 15 s and the most shared (106K). Need exact cut rhythm, image motion and the voice line to rebuild it in Remotion for Brand B.
-    status: measured
+    status: analyzed
   media:
     - references/deh4iz9ulsr/contact-sheet.jpg
     - references/deh4iz9ulsr/frame-000.3s.jpg
@@ -150,7 +153,6 @@ data:
     commentCount: 1948
     id: Deh4IZ9uLsR
     durationS: 14.743000030517578
-    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.71878-15/849332113_1101034416233500_8384952120209918467_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ig_cache_key=NDAwODczMjAxMTU3NTk1MDA5Nw%3D%3D.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjY0MC5zZHIudmlkZW9fZmlyc3RfZnJhbWVfdGh1bWJuYWlsLkMzLl9iIn0%3D&_nc_ohc=FzhKqqw0AkIQ7kNvwFHnV-_&_nc_oc=AdpVZG_vep_msbQ4O_608Dtbtt5tfuQ-3PXSfmcQJRH9TwqFn3PjGKl2r6FlKHLGGf4&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=3grc9ppTBLLxniyHFLd-Zw&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVCiUEAAAA&oh=00_AQXuD5vGNkZGviVvSHeMLG-3egdDkcB9zAIJT_hMpkzuIQ&oe=6B18B861
   measured:
     durationS: 14.86
     width: 960

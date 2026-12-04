@@ -141,11 +141,14 @@ data:
   style: sty_cinematic-aesthetic-vlog
   hooks:
     - hok_intro-transition-reveal
-  notes: Letterbox strip opens to full frame, giant 'vlog' over motion blur, matcha pour with '10:15 AM / Matcha' labels, serif 'Good Night' end. Viewers rewatch for the transitions and ask for tutorials.
+  notes: |-
+    Letterbox strip opens to full frame, giant 'vlog' over motion blur, matcha pour with '10:15 AM / Matcha' labels, serif 'Good Night' end. Viewers rewatch for the transitions and ask for tutorials.
+
+    Downloaded and measured 2026-12-05: 18.5 s, 21 cuts with an average shot of 0.84 s (the fastest in the set), loudness flat at -14 LUFS (LRA 2). There is a usable beat around 112 BPM (confidence 0.37) and 38% of cuts land on it, so the transitions are partly beat-synced, not all. There is no speech, just the remix. The caption credits the intro edit to another creator and offers a tutorial. 1.3M views.
   deepDive:
     recommended: true
     reason: The transitions are the whole appeal; need frame-accurate cuts and the song to see how reveals sync to the beat.
-    status: measured
+    status: analyzed
   media:
     - references/ddiv27ggvzy/contact-sheet.jpg
     - references/ddiv27ggvzy/frame-000.3s.jpg
@@ -174,7 +177,6 @@ data:
     commentCount: 586
     id: DdiV27ggvzy
     durationS: 18.38800048828125
-    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.82787-15/817519316_18312851059303640_3080416530065053155_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ig_cache_key=Mzk5MDg0ODM1MzUyODM4MDY1ODE4MzEyODUxMDUzMzAzNjQw.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjcyMC5zZHIudmlkZW9fdXNlcl9zZWxlY3RlZF90aHVtYm5haWwuQzMuSyJ9&_nc_ohc=jiz9TbTAd_UQ7kNvwE1nCRi&_nc_oc=Adq2Nmt1sYjKENUdoINgRnOs2bPoPwrqUSHCBzfZfZB09dVnKt0TBMFHsKlYD7PPE8c&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=VPpVI4WvJ3ysXFaa_coJvA&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVDiUEAAAA&oh=00_AQWlMVSocQfVSlDuXrZOi1s4cqaRxhalz4Ee5Qgo3pNbZA&oe=6B18D57B
   measured:
     durationS: 18.5
     width: 720
