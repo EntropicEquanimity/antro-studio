@@ -1,0 +1,27 @@
+id: hok_broken-funny
+kind: hook
+file: hooks/broken-funny
+title: It was broken in a funny way
+tags:
+- devlog
+mood: []
+brands: []
+sha256: ''
+bytes: 0
+addedAt: '2026-12-04T15:45:00.000Z'
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+  - visual-shock
+  hook.channel:
+  - mixed
+data:
+  pattern: Open on the funniest failure, then say what was supposed to happen.
+  why: A surprising failure is a pattern interrupt, and bugs make people laugh and comment.
+  adapt_brand_a: My enemies kept walking into lava, over the clip of them doing it.
+  examples: []
