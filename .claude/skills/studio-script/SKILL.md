@@ -35,6 +35,10 @@ SHOT: ...
 - `SHOT:` lines become the shot list the person captures in Unity. Make them concrete: what is on screen, what moves, from which angle.
 - `TEXT:` lines are ideas for on-screen text. For now only the hook is shown as text; captions come from the voice.
 
+## Language
+
+Write in the project's language (`project_status` → `project.language`): `en`, `es`, `zh-Hant` (Traditional Chinese) or `zh-Hans` (Simplified). Use that script throughout for Chinese. Write natural spoken language, not a translation of an English draft. `script_check` counts characters for Chinese (about 4.5 a second, hooks up to 20) and words otherwise.
+
 ## Craft for shorts
 
 - Promise the payoff in the first 2 seconds and deliver it by the end. No "hey guys", no intro.

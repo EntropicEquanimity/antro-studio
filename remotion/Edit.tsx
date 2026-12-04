@@ -2,25 +2,33 @@ import React, { useMemo, useState } from "react";
 import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame, useDelayRender, useVideoConfig } from "remotion";
 import { Audio, Video } from "@remotion/media";
 import { getAvailableFonts } from "@remotion/google-fonts";
-import type { EditProps, MusicClip, Timeline, TitleOverlay, VideoClip } from "../src/timeline/types";
+import { fontStack, type EditProps, type MusicClip, type Timeline, type TitleOverlay, type VideoClip } from "../src/timeline/types";
 import { Captions } from "./Captions";
 
 const url = (base: string, src: string) => `${base}/${src.split("/").map(encodeURIComponent).join("/")}`;
 
-/** Loads the style's Google font before the first frame renders. */
-const useStyleFont = (family: string, weight: number) => {
+/**
+ * Loads the style's Google fonts before the first frame renders: the main font (latin) and any
+ * language fallbacks (all subsets; for Chinese the browser fetches only the slices it uses).
+ */
+const useStyleFonts = (families: string[], weight: number) => {
   const { delayRender, continueRender } = useDelayRender();
-  useState(() => {
+  useState(() => families.map((family, k) => loadOne(family, weight, k === 0 ? ["latin"] : undefined, delayRender, continueRender)));
+};
+
+const loadOne = (family: string, weight: number, subsets: string[] | undefined, delayRender: (l: string) => number, continueRender: (h: number) => void) => {
+  {
     const font = getAvailableFonts().find((f) => f.fontFamily === family);
     if (!font) return null; // not a Google font: assume it is installed locally
     const handle = delayRender(`font ${family}`);
     font
       .load()
       .then(async (m) => {
-        // loadFont waits forever if the font host is unreachable, so probe the file first.
-        const fileUrl = m.getInfo().fonts?.normal?.[String(weight)]?.latin;
+        // loadFont waits forever if the font host is unreachable, so probe one file first.
+        const files = m.getInfo().fonts?.normal?.[String(weight)] ?? {};
+        const fileUrl = subsets ? files[subsets[0]] : Object.values(files)[0];
         if (fileUrl) await fetch(fileUrl, { method: "HEAD" });
-        await m.loadFont("normal", { weights: [String(weight)] as never[], subsets: ["latin"] as never[] }).waitUntilDone();
+        await m.loadFont("normal", { weights: [String(weight)] as never[], ...(subsets ? { subsets: subsets as never[] } : {}) }).waitUntilDone();
       })
       .then(() => continueRender(handle))
       .catch((e) => {
@@ -29,13 +37,13 @@ const useStyleFont = (family: string, weight: number) => {
         continueRender(handle);
       });
     return handle;
-  });
+  }
 };
 
 export const Edit: React.FC<EditProps> = ({ timeline, mediaBase, scale }) => {
   const { fps } = useVideoConfig();
   const t = timeline;
-  useStyleFont(t.style.fontFamily, t.style.fontWeight);
+  useStyleFonts([t.style.fontFamily, ...(t.style.fontFallbacks ?? [])], t.style.fontWeight);
   const fr = (ms: number) => Math.round((ms / 1000) * fps);
 
   return (
@@ -128,7 +136,7 @@ const Title: React.FC<{ overlay: TitleOverlay; timeline: Timeline }> = ({ overla
           top: "20%",
           width: "84%",
           textAlign: "center",
-          fontFamily: `${s.fontFamily}, Arial Black, Impact, sans-serif`,
+          fontFamily: fontStack(s),
           fontWeight: 900,
           fontSize: s.titleSizePx,
           lineHeight: 1.05,

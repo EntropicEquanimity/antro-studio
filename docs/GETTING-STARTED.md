@@ -47,6 +47,14 @@ Agents set `STUDIO_ACTOR=agent:<name>` and add `--json` for machine-readable out
 
 Agents do most of this through MCP; see [AGENTS.md](AGENTS.md). Idea cards live in `ideas/`. `gameDirs` in `studio.yaml` lists the game folders agents may read git history from (read-only).
 
+## Languages
+
+Projects are in English (`en`), Spanish (`es`) or Chinese, with the script chosen per project: `zh` or `zh-Hant` for Traditional (the default), `zh-Hans` for Simplified. Each brand has a default `language` in `studio.yaml`; `--language` on `idea add` and `project new` overrides it.
+
+- Transcription uses `whisper.model` (default `medium.en`) for English and `whisper.multilingualModel` (default `large-v3-turbo`, about 1.6 GB, downloaded on first use) for the rest. Chinese transcripts are converted to the project's script, with Taiwan phrasing for Traditional.
+- Chinese captions add Noto Sans TC or SC behind the style's font, and fall back to Microsoft JhengHei or PingFang when offline. Pages split by time, since Chinese has no spaces.
+- Script checks count characters for Chinese (about 4.5 a second, hooks up to 20) and words otherwise.
+
 ## Taste (S3)
 
     studio review pack <id>

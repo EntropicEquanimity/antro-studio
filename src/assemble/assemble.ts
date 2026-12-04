@@ -1,6 +1,7 @@
 import { keepRanges, mapThroughCuts, totalKept, type Range } from "../media/silence.js";
 import type { FormatProfile, Style } from "../styles/styles.js";
 import { renderStyle } from "../styles/styles.js";
+import type { Language } from "../i18n/language.js";
 import type { AudioClip, CaptionWord, MusicClip, SfxCue, Timeline, VideoClip } from "../timeline/types.js";
 
 export interface SourceMedia {
@@ -28,6 +29,8 @@ export interface AssembleInput {
   music?: PickedAsset;
   sfx: PickedAsset[];
   title?: string;
+  /** Project language: picks caption fallback fonts. */
+  language?: Language;
 }
 
 /**
@@ -93,7 +96,7 @@ export function assemble(i: AssembleInput): Timeline {
     height: i.format.height,
     fps: i.format.fps,
     durationMs,
-    style: renderStyle(i.style, i.format),
+    style: renderStyle(i.style, i.format, i.language),
     video,
     voice,
     music,

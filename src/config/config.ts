@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
+import { parseLanguage, type Language } from "../i18n/language.js";
 
 export type Gate = "pause" | "continue";
 export type Format = "long" | "short" | "carousel";
@@ -17,6 +18,8 @@ export interface StageDef {
 export interface BrandConfig {
   /** Gate after each stage. Stages not listed continue. */
   gates: Record<string, Gate>;
+  /** Default language of the brand's projects; each project can override it. */
+  language: Language;
 }
 
 export interface Config {
@@ -36,6 +39,8 @@ export interface Config {
   whisper: {
     version: string;
     model: string;
+    /** Model for Chinese and Spanish projects. */
+    multilingualModel: string;
     language: string;
     /** For reference videos in any language: a multilingual model and auto-detected language. */
     referenceModel: string;
@@ -75,7 +80,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
   const brands: Record<string, BrandConfig> = {};
   const rawBrands = raw.brands ?? { A: {}, B: {} };
   for (const [name, b] of Object.entries<any>(rawBrands)) {
-    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) } };
+    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) }, language: parseLanguage(b?.language) };
   }
   return {
     home,
@@ -91,6 +96,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     whisper: {
       version: String(raw.whisper?.version ?? "1.7.6"),
       model: String(raw.whisper?.model ?? "medium.en"),
+      multilingualModel: String(raw.whisper?.multilingualModel ?? "large-v3-turbo"),
       language: String(raw.whisper?.language ?? "en"),
       referenceModel: String(raw.whisper?.referenceModel ?? "small"),
       referenceLanguage: String(raw.whisper?.referenceLanguage ?? "auto"),

@@ -5,6 +5,7 @@ import type { Format } from "../config/config.js";
 import type { Clock } from "../util/clock.js";
 import { parseFrontMatter, withFrontMatter } from "../util/frontmatter.js";
 import { slug } from "../util/ids.js";
+import type { Language } from "../i18n/language.js";
 
 export type IdeaStatus = "new" | "promoted" | "dropped";
 
@@ -14,6 +15,7 @@ export interface Idea {
   title: string;
   brand: string;
   format: Format;
+  language?: Language;
   /** Hook options; the brief or script picks one. */
   hooks: string[];
   /** Where it came from: "person", "git:<repo>", "research", "antro-stats", ... */
@@ -29,6 +31,7 @@ export interface NewIdea {
   title: string;
   brand: string;
   format: Format;
+  language?: Language;
   hooks?: string[];
   source?: string;
   notes?: string;
@@ -46,6 +49,7 @@ export class Ideas {
       title: i.title,
       brand: i.brand,
       format: i.format,
+      language: i.language,
       hooks: i.hooks ?? [],
       source: i.source,
       status: "new",
