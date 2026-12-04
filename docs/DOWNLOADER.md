@@ -41,13 +41,16 @@ so keep it separate.
 3. **Export the cookies.** In that profile, install the open-source **Get cookies.txt LOCALLY** extension (the one yt-dlp recommends; avoid look-alikes). Open instagram.com while signed in, click the extension, and export as `instagram-cookies.txt` (Netscape format). Check that the file has a `sessionid` line.
 4. **Store the file outside any repository, readable only by you.** On Windows, move it to `%APPDATA%\antro-studio\secrets\instagram-cookies.txt`, then lock the folder down:
    `icacls "%APPDATA%\antro-studio\secrets" /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F"`
+   A moved file keeps its old permissions, so reset it to inherit the folder's:
+   `icacls "%APPDATA%\antro-studio\secrets\instagram-cookies.txt" /reset`
    Treat it like a password: anyone with the file is signed in as that account. Don't paste it into chats or commit it. Git ignores `*cookies*.txt` as a safety net.
 5. **Point the studio at it** in `studio.local.yaml`, which is git-ignored and per machine:
    ```yaml
    downloader:
      cookiesFile: C:/Users/<you>/AppData/Roaming/antro-studio/secrets/instagram-cookies.txt
    ```
-6. **Check it works:** `studio fetch --info --debug <reel link>` should list formats.
+6. **Install a full ffmpeg** (`winget install Gyan.FFmpeg`). Without it you only get the 720p single file, because 1080p comes as separate video and audio streams that ffmpeg joins. The breakdown needs ffmpeg anyway.
+7. **Check it works:** `studio fetch --info --debug <reel link>` should list formats.
 
 **When it stops working:** if `--debug` shows a redirect to `/accounts/login`, the session has
 expired or been signed out. Sign in again in that Chrome profile and re-export the file. If
