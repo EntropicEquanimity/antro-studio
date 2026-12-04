@@ -25,5 +25,7 @@ library/**/*.woff
 library/**/*.woff2
 library/**/*.lottie
 /.tools/
+/.cache/
+*cookies*.txt
 *.16k.wav
 /ideas/

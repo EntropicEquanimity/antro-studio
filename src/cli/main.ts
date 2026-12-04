@@ -2,6 +2,7 @@
 import "./quiet.js";
 import { Command, Option } from "commander";
 import YAML from "yaml";
+import { smokeTest } from "../downloaders/downloader.js";
 import { StudioApi, type ProjectView } from "../api/api.js";
 import { compose, type Studio } from "../app/compose.js";
 import type { Format } from "../config/config.js";
@@ -543,26 +544,67 @@ program
 
 
 // ---------------------------------------------------------------- references
+// ---------------------------------------------------------------- downloader
+program
+  .command("fetch")
+  .description("our own downloader: download a post's video (Instagram for now), or show what it finds with --info")
+  .argument("[url]")
+  .option("--info", "only show the metadata and formats; download nothing")
+  .option("--dir <dir>", "where to save (default: downloader.dir in studio.yaml)")
+  .option("--smoke", "the weekly check: extract the known posts in downloader.smokeUrls and report which platforms broke")
+  .action(async (url: string | undefined, o) => {
+    if (o.smoke) {
+      const r = await withStudio((s) => smokeTest(s.downloader, s.config.downloader.smokeUrls));
+      print(r, () => {
+        if (!r.length) console.log("no downloader.smokeUrls in studio.yaml");
+        for (const x of r) console.log(`${x.ok ? "ok    " : "BROKEN"} ${x.platform ?? "?"}  ${x.url}${x.ok ? `  (${x.formats} formats)` : `  ${x.error?.code}: ${x.error?.message}`}`);
+      });
+      if (r.some((x) => !x.ok)) process.exitCode = 1;
+      return;
+    }
+    if (!url) throw new Error("give a link, or --smoke");
+    if (o.info) {
+      const info = await withStudio((s) => s.downloader.info(url));
+      print(info, () => {
+        console.log(`${info.platform} ${info.id}  ${info.title ?? ""}`);
+        if (info.channel) console.log(`  @${info.channel}${info.uploader ? ` (${info.uploader})` : ""}`);
+        if (info.description) console.log(`  ${info.description.slice(0, 200).replace(/\n/g, " ")}`);
+        const counts = [info.viewCount != null && `${info.viewCount} views`, info.likeCount != null && `${info.likeCount} likes`, info.commentCount != null && `${info.commentCount} comments`].filter(Boolean);
+        if (counts.length) console.log(`  ${counts.join(", ")}`);
+        const all = info.formats.length ? info.formats : (info.entries ?? []).flatMap((e) => e.formats);
+        for (const f of all) console.log(`  ${f.kind.padEnd(11)} ${f.width ?? "?"}x${f.height ?? "?"}${f.bitrate ? ` ${Math.round(f.bitrate / 1000)} kbps` : ""}`);
+      });
+      return;
+    }
+    const d = await withStudio((s) => s.downloader.download(url, o.dir ?? s.config.downloader.dir));
+    print(d, () => console.log(`saved ${d.file}\nnext: studio ref add ${d.file} --url ${url}   (or just: studio ref add ${url})`));
+  });
+
 const ref = program
   .command("ref")
   .description("reference videos broken down into sortable facets, grouped into styles, with reusable hooks");
 
 ref
   .command("add")
-  .description("measure a downloaded video (cuts, loudness), keep stills, and create its reference entry")
-  .argument("<file>")
-  .option("--url <url>", "where the video was found")
+  .description("measure a video (cuts, loudness, beats, transcript), keep stills, and create its reference entry; give a file, or a link to download it with our own downloader")
+  .argument("<file-or-url>")
+  .option("--url <url>", "where the video was found (for a file)")
   .option("--title <title>")
-  .option("--slug <slug>", "name for the id (default: from the file name)")
+  .option("--slug <slug>", "name for the id (default: from the file name, or <platform>-<post id>)")
   .option("--keep-source", "keep the video file (default: delete it once measured; only stills are kept)")
   .option("--no-transcribe", "skip speech-to-text (beats and loudness are still measured)")
-  .action(async (file: string, o) => {
+  .action(async (input: string, o) => {
+    const isUrl = /^https?:\/\//i.test(input);
     const a = await withStudio((s) =>
-      s.references.addFile(file, { url: o.url, title: o.title, slug: o.slug, deleteSource: !o.keepSource, transcribe: o.transcribe, addedBy: actor }),
+      isUrl
+        ? s.references.addUrl(input, s.config.downloader.dir, { title: o.title, slug: o.slug, transcribe: o.transcribe, addedBy: actor })
+        : s.references.addFile(input, { url: o.url, title: o.title, slug: o.slug, deleteSource: !o.keepSource, transcribe: o.transcribe, addedBy: actor }),
     );
     const m = (a.data as any).measured;
     print(a, () => {
       console.log(`${a.id}  ${a.title}`);
+      const src = (a.data as any).source;
+      if (src?.platform) console.log(`  from ${src.platform}${src.channel ? ` @${src.channel}` : ""}${src.viewCount != null ? `, ${src.viewCount} views` : ""}${src.likeCount != null ? `, ${src.likeCount} likes` : ""}`);
       console.log(`  ${m.durationS}s ${m.aspect ?? ""}, ${m.cuts} cuts${m.avgShotS ? ` (avg shot ${m.avgShotS}s)` : ""}${m.loudnessLufs != null ? `, ${m.loudnessLufs} LUFS, LRA ${m.lra}` : ""}`);
       const au = (a.data as any).audio;
       if (au) console.log(`  audio: ${au.bpm ? `~${au.bpm} BPM (beat confidence ${au.beatConfidence})` : "no steady beat"}${au.cutsOnBeat != null ? `, ${Math.round(au.cutsOnBeat * 100)}% of cuts on a beat` : ""}, ${au.silences.length} silences`);

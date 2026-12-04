@@ -1,5 +1,6 @@
 // Composition root: the one place that picks concrete implementations.
 // Swap the renderer, transcriber, index, prober or metadata format here without touching services.
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig, type Config } from "../config/config.js";
@@ -16,7 +17,11 @@ import { RemotionRenderer } from "../render/remotion-renderer.js";
 import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
 import { Taxonomy } from "../library/taxonomy.js";
 import { FfmpegAnalyzer } from "../references/analyzer.js";
-import { ManualDownloader } from "../references/downloader.js";
+import { ManualDownloader, type Downloader } from "../references/downloader.js";
+import { BuiltinDownloader } from "../downloaders/downloader.js";
+import { CookieJar } from "../downloaders/cookies.js";
+import { Http } from "../downloaders/http.js";
+import { InstagramExtractor } from "../downloaders/instagram.js";
 import { FfmpegAudioAnalyzer } from "../references/audio.js";
 import { References } from "../references/references.js";
 import { systemClock, type Clock } from "../util/clock.js";
@@ -31,6 +36,8 @@ export interface Studio {
   ideas: Ideas;
   docs: ProjectDocs;
   taste: TasteSignals;
+  /** Our own downloader, also used by `studio fetch` and its smoke test. */
+  downloader: BuiltinDownloader;
   clock: Clock;
   close(): void;
 }
@@ -50,12 +57,24 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
     language: config.whisper.language,
     ffmpeg: config.ffmpeg,
   });
+  const builtin = new BuiltinDownloader({
+    // One extractor per platform; YouTube stays manual for now (decided 2026-12-05).
+    extractors: [new InstagramExtractor(config.downloader.instagram)],
+    http: new Http({
+      delayMs: config.downloader.delayMs,
+      cookies: config.downloader.cookiesFile && existsSync(config.downloader.cookiesFile) ? CookieJar.fromNetscapeFile(config.downloader.cookiesFile) : undefined,
+    }),
+    ffmpeg: config.ffmpeg,
+    dailyCap: config.downloader.dailyCap,
+    stateFile: config.downloader.stateFile,
+  });
+  const downloader: Downloader = config.downloader.kind === "manual" ? new ManualDownloader() : builtin;
   const taxonomy = Taxonomy.load(path.join(config.libraryDir, "taxonomy.yaml"));
   const references = new References(
     library,
     taxonomy,
     new FfmpegAnalyzer(config.ffmpeg, config.ffprobe),
-    new ManualDownloader(), // until the downloader decision is made (yt-dlp wrapper or our own)
+    downloader,
     new FfmpegAudioAnalyzer(config.ffmpeg),
     // References come in any language (English, Chinese, Spanish...), so a multilingual model with auto-detect.
     new WhisperCppTranscriber({
@@ -80,5 +99,5 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const ideas = new Ideas(config.ideasDir, clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
-  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, clock, close: () => index.close() };
+  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, clock, close: () => index.close() };
 }

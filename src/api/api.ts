@@ -425,6 +425,11 @@ export class StudioApi {
     return this.s.references.setVerdict(id, v);
   }
 
+  /** Download a post with our own downloader and break it down; the video is deleted after analysis. */
+  refAddUrl(url: string, o: { title?: string; slug?: string; transcribe?: boolean } = {}) {
+    return this.s.references.addUrl(url, this.s.config.downloader.dir, { ...o, addedBy: this.actor });
+  }
+
   refVocab() {
     return Object.fromEntries([...this.s.taxonomy.facets].map(([k, v]) => [k, [...v]]));
   }
