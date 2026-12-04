@@ -1,0 +1,84 @@
+# Rubric v1: Brand B (interesting topics) shorts. Spec 5.1 layer 2.
+# Agents may not edit this file; they propose changes (`studio rubric propose`) and the person decides.
+# Scores are 1-5. A criterion with `minScore` must reach it or the video cannot pass.
+name: B-short
+brand: B
+format: short
+version: 1
+passScore: 3.6          # weighted average needed to pass (out of 5)
+criteria:
+  - id: hook
+    title: Hook in the first 2 seconds
+    weight: 3
+    minScore: 3
+    question: Do the first 2 seconds (frame plus text plus first words) give a curious viewer a reason to keep watching?
+    anchors:
+      1: Starts with a greeting, logo, black or a slow wide shot; nothing promised.
+      3: A clear topic in the first 2 s, but the image and the words don't add up to a reason to stay.
+      5: A surprising image and a short line that opens a question the video answers.
+  - id: promise
+    title: Clarity of the promise
+    weight: 2
+    question: After 3 seconds, could a viewer say in one sentence what they will get?
+    anchors:
+      1: Unclear what the video is about until halfway.
+      3: The topic is clear, the payoff isn't.
+      5: Topic and payoff are obvious, and the rest of the video keeps that promise.
+  - id: pacing
+    title: Pacing
+    weight: 2
+    question: Does something change on screen every 2-4 seconds, with no dead air or repeated shots?
+    anchors:
+      1: Long static stretches, pauses, or the same clip looping.
+      3: Mostly moving, with one or two slow or repeated patches.
+      5: Every beat has a fresh shot; cuts land on the words; never rushed.
+  - id: payoff
+    title: Payoff
+    weight: 2.5
+    minScore: 3
+    question: Does the video show (not tell) what the hook promised, before it ends?
+    anchors:
+      1: The payoff is never shown, or only described.
+      3: Shown, but briefly, late or hard to read.
+      5: The answer or surprise is clearly shown, sourced and given time to land.
+  - id: visual
+    title: Visual polish
+    weight: 1.5
+    question: Are the captions readable, footage sharp and framed, and nothing covered by platform buttons?
+    anchors:
+      1: Captions unreadable or covering the action; blurry or badly cropped footage.
+      3: Clean but plain; small framing or contrast issues.
+      5: Sharp, well framed, captions crisp and placed so the action stays visible.
+  - id: audio
+    title: Audio mix
+    weight: 1.5
+    question: Is the voice always clear over the music, with SFX that support rather than distract?
+    anchors:
+      1: Voice buried, clipping, or music fights it.
+      3: Voice clear; music or SFX a bit loud, flat or random.
+      5: Voice always on top; music sets the energy; SFX hit the cuts.
+  - id: brand
+    title: Accuracy and trust
+    weight: 1.5
+    minScore: 3
+    question: Is every claim accurate and traceable to research.md, with nothing overstated?
+    anchors:
+      1: A claim is wrong, unsourced or misleading.
+      3: Accurate, but one claim is stated more strongly than the source supports.
+      5: Accurate, fair and specific; the viewer could check any claim.
+  - id: cta
+    title: Call to action
+    weight: 0.5
+    question: If there is a call to action, is it one short ask at the end that fits the goal in the brief?
+    anchors:
+      1: Several asks, or one that interrupts the payoff.
+      3: A generic ask ("like and subscribe").
+      5: One specific ask that follows from the video (follow for part 2, comment an answer).
+  - id: originality
+    title: Originality
+    weight: 1
+    question: Would this stand out among other shorts on this topic in the feed?
+    anchors:
+      1: Looks and sounds like every other video on the topic.
+      3: A familiar format with one fresh element.
+      5: A distinct angle, moment or treatment viewers would remember.

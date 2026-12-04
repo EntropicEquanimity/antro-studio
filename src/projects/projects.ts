@@ -166,6 +166,18 @@ export class Projects {
     return p;
   }
 
+  /** Stop the current stage until the person acts (e.g. the judge ran out of revise rounds). */
+  async requestPerson(id: string, actor: string, note?: string): Promise<Project> {
+    const p = await this.get(id);
+    this.guardLock(p, actor);
+    const cur = this.current(p);
+    if (!cur) throw new ProjectError("finished", "project has no active stage");
+    cur.status = "awaiting_person";
+    p.events.push({ at: this.clock.now().toISOString(), actor, verb: "needs_person", stage: cur.name, note });
+    await this.save(p);
+    return p;
+  }
+
   /** Send the project back to an earlier stage with notes (person or the judge). */
   async sendBack(id: string, stage: string, actor: string, note: string): Promise<Project> {
     const p = await this.get(id);

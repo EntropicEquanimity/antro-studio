@@ -47,4 +47,5 @@ SHOT: ...
 1. `doc_write` the script.
 2. `script_check`. Fix every FAIL. Fix the warnings too, unless you have a reason; give it in the advance note.
 3. `recording_sheet`. This makes `recording.md` and the teleprompter `recording.html` for the person.
-4. `project_advance`. By default the Script gate pauses here for the person. Tell them the script and recording sheet are ready.
+4. `ab_create` with topic `hook`: your two strongest hooks as options A and B (value = the hook text). The person picks at the gate, and the picked hook becomes the title text when the video is assembled.
+5. `project_advance`. By default the Script gate pauses here for the person. Tell them the script, the recording sheet and the hook A/B are ready (`studio ab pick <id> 1 A --reason "..."`).
