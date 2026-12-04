@@ -78,11 +78,13 @@ export class InstagramExtractor implements Extractor {
     }
 
     const lsd = await this.lsdToken(http);
+    const homeCsrf = http.cookies.get("www.instagram.com", "csrftoken");
     const ruling = (await http.json(`${API}/web/get_ruling_for_content/`, {
-      headers: this.apiHeaders(),
+      headers: { ...this.apiHeaders(), ...(homeCsrf ? { "X-CSRFToken": homeCsrf } : {}), Referer: postUrl },
       query: { content_type: "MEDIA", target_id: pk },
     })).data ?? {};
-    const csrf = ruling.status === "ok" ? http.cookies.get("www.instagram.com", "csrftoken") : undefined;
+    // The home page sets csrftoken; the web app always echoes it in X-CSRFToken.
+    const csrf = http.cookies.get("www.instagram.com", "csrftoken");
     http.trace?.(`instagram: lsd ${lsd ? "found" : "MISSING"}, ruling ${JSON.stringify(ruling).slice(0, 200)}, csrf ${csrf ? "set" : "none"}`);
 
     const { res: gqlRes, data } = await http.json(`${BASE}/api/graphql`, {
