@@ -78,6 +78,17 @@ export interface RenderStyle {
   musicVolume: number;
   musicDuckVolume: number;
   titleSizePx: number;
+  /** Fonts behind fontFamily for glyphs it lacks (e.g. Noto Sans TC for Chinese). */
+  fontFallbacks?: string[];
+  /** Project language (en, es, zh-Hant, zh-Hans). */
+  language?: string;
+}
+
+/** CSS font-family for captions and titles: the style's font, the language fallbacks, then system fonts. */
+export function fontStack(s: RenderStyle): string {
+  const q = (f: string) => (/\s/.test(f) ? `"${f}"` : f);
+  const cjk = s.language?.startsWith("zh") ? ['"Microsoft JhengHei"', '"PingFang TC"', '"Noto Sans CJK TC"', '"WenQuanYi Zen Hei"'] : [];
+  return [s.fontFamily, ...(s.fontFallbacks ?? []), "Arial Black", "Impact"].map(q).concat(cjk, ["sans-serif"]).join(", ");
 }
 
 export interface Timeline {

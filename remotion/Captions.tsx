@@ -1,19 +1,24 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import { createTikTokStyleCaptions, type TikTokPage } from "@remotion/captions";
-import type { Timeline } from "../src/timeline/types";
+import { fontStack, type Timeline } from "../src/timeline/types";
+
+const isCjk = (t: Timeline) => !!t.style.language?.startsWith("zh");
 
 /** Word-by-word captions in pages, the spoken word highlighted (style "word-pop"). */
 export const Captions: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
   const { fps } = useVideoConfig();
   const pageMs = timeline.style.captionPageMs;
+  const cjk = isCjk(timeline);
   const { pages } = useMemo(
     () =>
       createTikTokStyleCaptions({
-        captions: timeline.captions.map((w) => ({ ...w, timestampMs: null })),
+        // Pages break only before a token that starts with a space. Chinese has no spaces, so give
+        // every token one for paging; Page strips it again when drawing.
+        captions: timeline.captions.map((w) => ({ ...w, text: cjk ? ` ${w.text.trim()}` : w.text, timestampMs: null })),
         combineTokensWithinMilliseconds: pageMs,
       }),
-    [timeline.captions, pageMs],
+    [timeline.captions, pageMs, cjk],
   );
 
   return (
@@ -49,7 +54,7 @@ const Page: React.FC<{ page: TikTokPage; timeline: Timeline }> = ({ page, timeli
         top: `${s.captionY * 100}%`,
         translate: "0 -50%",
         textAlign: "center",
-        fontFamily: `${s.fontFamily}, Arial Black, Impact, sans-serif`,
+        fontFamily: fontStack(s),
         fontWeight: s.fontWeight,
         fontSize: s.captionSizePx,
         lineHeight: 1.1,
@@ -66,7 +71,7 @@ const Page: React.FC<{ page: TikTokPage; timeline: Timeline }> = ({ page, timeli
         const active = tok.fromMs <= now && tok.toMs > now;
         return (
           <span key={`${tok.fromMs}-${i}`} style={{ color: active ? s.captionHighlight : s.captionColor }}>
-            {tok.text}
+            {isCjk(timeline) ? tok.text.trim() : tok.text}
           </span>
         );
       })}

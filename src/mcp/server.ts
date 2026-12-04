@@ -37,7 +37,7 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
 
   // ---------------------------------------------------------------- ideas
   tool("idea_add", "Add an idea card to the backlog (stage 1). Give 3 hook options when you can.", {
-    title: z.string(), brand, format, hooks: z.array(z.string()).optional(),
+    title: z.string(), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),
     source: z.string().optional().describe('where it came from: "git:<repo>", "person", "research", ...'),
     notes: z.string().optional().describe("why it is worth making, key facts, links"),
   }, (a) => api.ideaAdd(a));
@@ -50,11 +50,11 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
 
   // ---------------------------------------------------------------- projects
   tool("project_new", "Start a project directly (usually promote an idea instead).", {
-    title: z.string(), brand, format, style: z.string().optional(), parent: z.string().optional(),
+    title: z.string(), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), style: z.string().optional(), parent: z.string().optional(),
   }, (a) => api.projectNew(a));
   tool("project_list", "All projects with their current stage. waiting=true lists only those waiting for the person.", {
     waiting: z.boolean().optional(),
-  }, async (a) => (await api.projectList(a)).map((v) => ({ id: v.project.id, title: v.project.title, brand: v.project.brand, format: v.project.format, stage: v.stage?.name ?? "finished", waitingForPerson: v.waitingForPerson, lockedByPerson: !!v.project.lockedBy })));
+  }, async (a) => (await api.projectList(a)).map((v) => ({ id: v.project.id, title: v.project.title, brand: v.project.brand, format: v.project.format, language: v.project.language ?? "en", stage: v.stage?.name ?? "finished", waitingForPerson: v.waitingForPerson, lockedByPerson: !!v.project.lockedBy })));
   tool("project_status", "One project: stages, files present, and notes sent back to the current stage (read them before redoing it).", {
     id: projectId,
   }, (a) => api.projectStatus(a.id));

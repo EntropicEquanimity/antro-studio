@@ -11,12 +11,15 @@ maxReviseRounds: 3         # judge revise rounds before asking the person
 brands:
   A:                       # game dev progress and advertising
     gates: { script: pause, review: pause }
+    language: en           # default for new projects: en, es, zh (Traditional), zh-Hans
   B:                       # interesting topics
     gates: { script: pause, review: pause }
+    language: en
 
 whisper:                   # speech to text (whisper.cpp; installs itself into .tools on first use)
   version: 1.7.6
-  model: medium.en         # tiny.en / base.en / small.en / medium.en / large-v3-turbo
+  model: medium.en         # English projects: tiny.en / base.en / small.en / medium.en
+  multilingualModel: large-v3-turbo   # Chinese and Spanish projects: small / medium / large-v3-turbo
   language: en
 toolsDir: .tools
 # browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own

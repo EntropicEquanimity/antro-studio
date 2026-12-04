@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
+import { parseLanguage, type Language } from "../i18n/language.js";
 
 export type Gate = "pause" | "continue";
 export type Format = "long" | "short" | "carousel";
@@ -17,6 +18,8 @@ export interface StageDef {
 export interface BrandConfig {
   /** Gate after each stage. Stages not listed continue. */
   gates: Record<string, Gate>;
+  /** Default language of the brand's projects; each project can override it. */
+  language: Language;
 }
 
 export interface Config {
@@ -33,7 +36,7 @@ export interface Config {
   /** Upper limit of judge revise rounds before asking the person (spec Q8). */
   maxReviseRounds: number;
   /** whisper.cpp install and model (installed on first use into toolsDir). */
-  whisper: { version: string; model: string; language: string };
+  whisper: { version: string; model: string; multilingualModel: string; language: string };
   /** Downloaded tools (whisper.cpp, models). Git-ignored. */
   toolsDir: string;
   /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
@@ -68,7 +71,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
   const brands: Record<string, BrandConfig> = {};
   const rawBrands = raw.brands ?? { A: {}, B: {} };
   for (const [name, b] of Object.entries<any>(rawBrands)) {
-    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) } };
+    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) }, language: parseLanguage(b?.language) };
   }
   return {
     home,
@@ -84,6 +87,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     whisper: {
       version: String(raw.whisper?.version ?? "1.7.6"),
       model: String(raw.whisper?.model ?? "medium.en"),
+      multilingualModel: String(raw.whisper?.multilingualModel ?? "large-v3-turbo"),
       language: String(raw.whisper?.language ?? "en"),
     },
     toolsDir: rel(raw.toolsDir ?? ".tools"),
