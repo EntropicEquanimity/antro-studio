@@ -6,7 +6,7 @@ Claude Code agents run the pipeline through the studio's MCP server and the stag
 
 1. Open Claude Code in `D:\antro-studio`.
 2. The first time, Claude Code asks whether to use the `studio` MCP server from `.mcp.json`. Say yes. It starts with `node --import tsx src/cli/main.ts mcp`.
-3. The skills in `.claude/skills/` load on their own: `studio` (overview and rules), `studio-ideate`, `studio-brief`, `studio-research`, `studio-script` and `studio-assemble`.
+3. The skills in `.claude/skills/` load on their own: `studio` (overview and rules), `studio-ideate`, `studio-brief`, `studio-research`, `studio-script`, `studio-assemble`, `studio-review` and `studio-lessons`. The judge is a subagent in `.claude/agents/studio-judge.md`.
 4. Optional: so you aren't asked about every studio tool call, allow them in your own `.claude/settings.local.json`:
 
    ```json
@@ -24,8 +24,8 @@ Claude Code agents run the pipeline through the studio's MCP server and the stag
 | "Continue" | Brief, research and script get written, the script is checked, and `recording.md` plus a teleprompter `recording.html` are made. It stops at the **Script gate**. |
 | Read the script, then `studio project advance <id>` (or `studio project send-back <id> script --note "..."`) | Approve it, or send it back with notes the agent reads. |
 | Record with `recording.html`, then `studio media add <id> <voice> --role voice`, `studio media add <id> <clips...> --role capture`, `studio project advance <id>` | Your part is done. |
-| "Continue" | Transcribe, assemble, preview render and hard checks. It stops at the **Review gate** with `renders/preview.mp4`. |
-| Watch it, then `studio render <id> --final` | Final render. Packaging and the antro handoff arrive in S3–S4. |
+| "Continue" | Transcribe, assemble, preview render and hard checks. Then a fresh **judge** agent scores the preview against the rubric. A revise sends it back for fixes (up to 3 rounds). A pass stops at the **Review gate** with `renders/preview.mp4` and `review.json`. See [TASTE.md](TASTE.md). |
+| Watch it, then `studio render <id> --final` | Final render. Packaging and the antro handoff arrive in S4. |
 
 `studio project list --waiting` shows everything waiting for you.
 

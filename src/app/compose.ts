@@ -9,6 +9,7 @@ import { FfmpegProber } from "../library/probe.js";
 import { SidecarStore } from "../library/sidecar.js";
 import { ProjectDocs } from "../docs/docs.js";
 import { Ideas } from "../ideas/ideas.js";
+import { TasteSignals } from "../taste/signals.js";
 import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
 import { RemotionRenderer } from "../render/remotion-renderer.js";
@@ -29,6 +30,7 @@ export interface Studio {
   production: Production;
   ideas: Ideas;
   docs: ProjectDocs;
+  taste: TasteSignals;
   clock: Clock;
   close(): void;
 }
@@ -77,5 +79,6 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   );
   const ideas = new Ideas(config.ideasDir, clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
-  return { config, library, projects, references, taxonomy, production, ideas, docs, clock, close: () => index.close() };
+  const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
+  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, clock, close: () => index.close() };
 }
