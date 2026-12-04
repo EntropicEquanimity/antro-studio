@@ -31,7 +31,10 @@ Use the `studio` MCP tools (`mcp__studio__*`) for everything. They apply the rul
 | script | `studio-script` (it also makes the recording sheet) |
 | record | none: the person records. Point them to `recording.md` and `recording.html` |
 | assemble, preview | `studio-assemble` |
-| review, package, handoff | not automated yet (S3 and S4). Advance review so it waits for the person |
+| review | `studio-review` (a fresh `studio-judge` subagent scores it; up to 3 revise rounds) |
+| package, handoff | not automated yet (S4). After the person approves the review, they render the final |
+
+Every few projects, or when asked, run `studio-lessons` so the judge learns from the person's edits and picks.
 
 ## "Continue" or "what's ready?"
 

@@ -108,6 +108,47 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   });
   tool("check", "Re-run the hard checks on the timeline and the latest render.", { id: projectId }, (a) => api.check(a.id));
 
+  // ---------------------------------------------------------------- taste (stage 8)
+  tool("rubric_get", "The rubric for a brand and format: criteria, weights, must-pass minimums, anchors for 1, 3 and 5.", {
+    brand, format,
+  }, async (a) => api.rubricGet(a.brand, a.format));
+  tool("review_pack", "Build the review pack for the judge from the latest render: frames, contact sheet, waveform, timed transcript, audio levels, rubric, references, picks, lessons. Returns pack.md and the frame files.", {
+    id: projectId,
+  }, (a) => api.reviewPack(a.id));
+  tool("review_submit", "The judge's review. Only a judge agent with fresh context that did not make the edit should call this. Pass finishes Review; revise sends the project back with the fixes; after the last round it goes to the person.", {
+    id: projectId,
+    judge: z.string().optional().describe("judge name, default judge"),
+    scores: z.array(z.object({
+      criterion: z.string(), score: z.number().int().min(1).max(5),
+      evidence: z.array(z.object({ atS: z.number().optional(), note: z.string() })).min(1),
+    })),
+    references: z.array(z.object({ id: z.string(), comparison: z.string() })).optional(),
+    fixes: z.array(z.object({
+      priority: z.union([z.literal(1), z.literal(2), z.literal(3)]), stage: z.enum(["script", "record", "assemble"]),
+      atS: z.number().optional(), fix: z.string(),
+    })),
+    verdict: z.enum(["pass", "revise", "ask_person"]),
+    summary: z.string(),
+  }, async (a) => {
+    const { id, judge, ...input } = a;
+    const res = await api.reviewSubmit(id, input as any, `agent:${judge ?? "judge"}`);
+    return { review: { round: res.review.round, verdict: res.review.verdict, judgeVerdict: res.review.judgeVerdict, weighted: res.review.weighted, mustPassFailed: res.review.mustPassFailed }, stage: res.project.stage?.name, waitingForPerson: res.project.waitingForPerson };
+  });
+  tool("review_get", "All judge reviews of a project, oldest first (the latest is review.json).", { id: projectId }, (a) => api.reviews(a.id));
+  tool("ab_create", "Offer the person an A/B choice (2-4 options) on what matters most: hook, music, thumbnail, title. A picked hook becomes the title text when assembling.", {
+    id: projectId, topic: z.string().describe("hook | music | thumbnail | title | ..."), question: z.string(),
+    options: z.array(z.object({ label: z.string(), value: z.string() })).min(2).max(4),
+  }, (a) => api.abCreate(a.id, a));
+  tool("ab_list", "A/B choices of a project and the person's picks.", { id: projectId }, (a) => api.abList(a.id));
+  tool("taste_stats", "How often the judge agreed with the person, per brand; flag = review the rubric.", {}, () => api.tasteStats());
+  tool("taste_signals", "Raw taste signals for a brand: the person's hand edits (before/after files), A/B picks, judge disagreements, and the current lessons.", { brand }, (a) => api.tasteSignals(a.brand));
+  tool("lessons_write", "Replace the lessons file for a brand (library/lessons/<brand>.md): short, specific rules learned from the signals.", {
+    brand, text: z.string(),
+  }, (a) => api.lessonsWrite(a.brand, a.text));
+  tool("rubric_propose", "Propose a rubric change for the person to accept or reject. Agents never edit rubrics.", {
+    rubric: z.string().describe("e.g. A-short"), title: z.string(), body: z.string().describe("what to change, and the evidence from lessons, picks or disagreements"),
+  }, (a) => api.rubricPropose(a.rubric, a.title, a.body));
+
   // ---------------------------------------------------------------- library
   tool("lib_search", "Search the shared library; least recently used first. publishable=true for anything that will be published.", {
     kind: z.enum(KINDS.map((k) => k.kind) as [string, ...string[]]).optional(), text: z.string().optional(),

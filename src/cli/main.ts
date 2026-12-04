@@ -446,6 +446,93 @@ program
     print(r, () => console.log(`${r.markdown}\n${r.html}`));
   });
 
+// ---------------------------------------------------------------- taste (stage 8)
+const review = program.command("review").description("the judge's reviews (stage 8)");
+
+review
+  .command("pack")
+  .description("build the review pack (frames, contact sheet, transcript, audio levels, rubric, references)")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.reviewPack(id));
+    print(r, () => console.log(`${r.index}\n${r.frames.length} frames, ${r.audio.quiet.length} quiet stretches`));
+  });
+
+review
+  .command("show")
+  .description("the judge's latest review")
+  .argument("<project>")
+  .option("--all", "every round")
+  .action(async (id: string, o) => {
+    const rs = await withApi((api) => api.reviews(id));
+    print(o.all ? rs : rs.at(-1) ?? null, () => {
+      if (!rs.length) return console.log("no reviews yet");
+      for (const r of o.all ? rs : rs.slice(-1)) {
+        console.log(`round ${r.round}: ${r.verdict}${r.judgeVerdict ? ` (judge said ${r.judgeVerdict})` : ""}, ${r.weighted}/5 on ${r.rubric.name} v${r.rubric.version}${r.mustPassFailed.length ? `, must-pass failed: ${r.mustPassFailed.join(", ")}` : ""}`);
+        for (const sc of r.scores) console.log(`  ${String(sc.score)}  ${sc.criterion.padEnd(12)} ${sc.evidence.map((e) => `${e.atS != null ? `@${e.atS}s ` : ""}${e.note}`).join(" / ")}`);
+        for (const f of r.fixes) console.log(`  fix P${f.priority} [${f.stage}]${f.atS != null ? ` @${f.atS}s` : ""} ${f.fix}`);
+        console.log(`  ${r.summary}`);
+      }
+    });
+  });
+
+const ab = program.command("ab").description("A/B choices for the person (hook, music, thumbnail)");
+
+ab
+  .command("list")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const cs = await withApi((api) => api.abList(id));
+    print(cs, () => {
+      if (!cs.length) return console.log("no A/B choices");
+      for (const c of cs) {
+        console.log(`${c.n}. ${c.topic}: ${c.question}${c.pick ? `  (picked ${c.pick.key})` : ""}`);
+        for (const op of c.options) console.log(`   ${op.key}  ${op.label}${op.label !== op.value ? `  [${op.value}]` : ""}`);
+      }
+    });
+  });
+
+ab
+  .command("pick")
+  .description("pick an option (person only); logged for the judge and the lessons")
+  .argument("<project>")
+  .argument("<n>", "choice number", Number)
+  .argument("<option>", "A, B, C or D")
+  .option("--reason <text>", "why, in a few words (helps the judge learn)")
+  .action(async (id: string, n: number, key: string, o) => {
+    const c = await withApi((api) => api.abPick(id, n, key, o.reason));
+    print(c, () => console.log(`picked ${c.pick!.key} for ${c.topic}`));
+  });
+
+const taste = program.command("taste").description("rubrics, judge agreement and lessons");
+
+taste
+  .command("stats")
+  .description("how often the judge agreed with you, per brand")
+  .action(async () => {
+    const st = await withApi((api) => api.tasteStats());
+    print(st, () => {
+      if (!st.length) return console.log("no judged projects reviewed by you yet");
+      for (const x of st) {
+        const pct = (r: number | null) => (r == null ? "-" : `${Math.round(r * 100)}%`);
+        console.log(`brand ${x.brand}: agreed ${x.agreed}/${x.total} (${pct(x.rate)}), last 10 ${pct(x.last10Rate)}${x.flag ? "  <- review the rubric" : ""}`);
+      }
+    });
+  });
+
+taste
+  .command("rubric")
+  .description("show a rubric")
+  .argument("<brand>")
+  .argument("[format]", "", "short")
+  .action(async (brand: string, format: string) => {
+    const r = await withApi(async (api) => api.rubricGet(brand, format));
+    print(r, () => {
+      console.log(`${r.name} v${r.version}, pass at ${r.passScore}`);
+      for (const c of r.criteria) console.log(`  ${c.id.padEnd(12)} weight ${String(c.weight).padEnd(4)}${c.minScore ? ` must reach ${c.minScore}` : ""}  ${c.title}`);
+    });
+  });
+
 program
   .command("mcp")
   .description("serve the studio's operations to agents over MCP (stdio); always acts as an agent")
