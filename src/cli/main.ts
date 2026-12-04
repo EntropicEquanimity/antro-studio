@@ -11,7 +11,9 @@ import type { AssetKind, LicenseStatus, SearchHit } from "../library/types.js";
 import type { Violation } from "../library/taxonomy.js";
 import type { Project } from "../projects/projects.js";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Idea } from "../ideas/ideas.js";
+import { loadConfig } from "../config/config.js";
 
 // Who is acting. Agents set STUDIO_ACTOR=agent:<name>; the person leaves it unset.
 // The rules for agents live in StudioApi. The MCP server always acts as an agent.
@@ -28,6 +30,26 @@ const program = new Command()
   .option("--json", "print machine-readable JSON (for agents)");
 
 const json = () => Boolean(program.opts().json);
+
+// Updates: before each command, show "Update ready" (the CLI's top bar) and start a background
+// check when one is due. Never for the update commands themselves or the MCP server's stdout.
+program.hook("preAction", async (_root, cmd) => {
+  const top = cmd.parent === program ? cmd.name() : cmd.parent?.name();
+  if (top === "update" || top === "version" || top === "release-key") return;
+  try {
+    const { createUpdater, checkInBackground } = await import("../update/index.js");
+    const config = loadConfig();
+    const u = createUpdater(config);
+    u.confirm();
+    if (top !== "mcp") {
+      const note = u.notice();
+      if (note) console.error(note);
+    }
+    checkInBackground(config, u);
+  } catch {
+    /* updates must never break a command */
+  }
+});
 const list = (v: string, prev: string[] = []) => prev.concat(v.split(",").map((s) => s.trim()).filter(Boolean));
 /** --where tone=funny --where fit=brand-a,either  ->  { tone: ["funny"], fit: ["brand-a", "either"] } */
 const where = (v: string, prev: Record<string, string[]> = {}) => {
@@ -763,6 +785,144 @@ function YAMLish(o: unknown): string {
   return YAML.stringify(o, { lineWidth: 0 });
 }
 
+
+// ---------------------------------------------------------------- version and updates
+program
+  .command("version")
+  .description("the running version, and where the studio home is")
+  .action(async () => {
+    const { buildInfo, StudioHome } = await import("../update/index.js");
+    const b = buildInfo();
+    const config = loadConfig();
+    const home = new StudioHome(config.home);
+    const out = { app: b.app, version: b.version, commit: b.commit, home: config.home, installed: home.installed(), current: home.current()?.version };
+    print(out, () => console.log(`antro-studio ${b.version}${b.version === "dev" ? " (git clone)" : ""}\nhome: ${config.home}${out.installed ? "" : " (not an installed studio home)"}`));
+  });
+
+const personOnly = (what: string) => {
+  if (actor !== "person") throw new Error(`only the person can ${what}; agents can read update status`);
+};
+
+async function updater() {
+  const { createUpdater } = await import("../update/index.js");
+  return createUpdater(loadConfig());
+}
+
+function printUpdateStatus(st: import("../update/updater.js").UpdateStatus): void {
+  print(st, () => {
+    console.log(`antro-studio ${st.version}${st.running !== st.version ? ` (this process: ${st.running})` : ""}  ·  updates: ${st.mode}${st.prerelease ? " (with pre-releases)" : ""}`);
+    if (st.note) console.log(st.note);
+    if (st.ready) console.log(`Update ready: ${st.ready.version}  ·  install: studio update install${st.ready.url ? `\n  notes: ${st.ready.url}` : ""}`);
+    else if (st.latest) console.log(`Up to date (newest release: ${st.latest.version})`);
+    if (st.lastCheck) console.log(`last check: ${st.lastCheck}${st.lastError ? `  ·  error: ${st.lastError}` : ""}`);
+    if (st.rollback) console.log(`roll back to ${st.rollback.to}: studio update rollback`);
+    if (st.busy.length) console.log(`busy: ${st.busy.join(", ")} (an install waits for these)`);
+    if (st.pending.length) {
+      console.log(`\n${st.pending.length} file(s) you changed have a newer shipped version to merge (then delete the copy):`);
+      for (const p of st.pending) console.log(`  ${p.path}  <-  ${p.copy}`);
+    }
+  });
+}
+
+const update = program.command("update").description("self-update from GitHub releases (docs/UPDATES.md)");
+
+update
+  .command("status")
+  .description("version, mode, whether an update is ready, files waiting to be merged")
+  .action(async () => printUpdateStatus((await updater()).status()));
+
+update
+  .command("check")
+  .description("look for a newer release now; download, verify and prepare it")
+  .option("--force", "also offer a version that was rolled back")
+  .option("--background", "quiet; used by the automatic checks")
+  .action(async (o: { force?: boolean; background?: boolean }) => {
+    const u = await updater();
+    if (o.background) {
+      await u.check({ background: true }).catch(() => undefined);
+      return;
+    }
+    printUpdateStatus(await u.check({ force: o.force }));
+  });
+
+update
+  .command("install")
+  .description("install the ready update (the person only); running work finishes on the old version")
+  .action(async () => {
+    personOnly("install updates");
+    const u = await updater();
+    const st = await u.install();
+    if (!json()) console.log(`Installed antro-studio ${u.currentVersion()}. New commands use it now; restart Claude Code to restart the studio's MCP server.`);
+    printUpdateStatus(st);
+  });
+
+update
+  .command("rollback")
+  .description("go back to the version before the last update (the person only)")
+  .action(async () => {
+    personOnly("roll back updates");
+    printUpdateStatus(await (await updater()).rollback());
+  });
+
+update
+  .command("mode <mode>")
+  .description("tell (show Update ready), auto (install when idle) or off (the person only)")
+  .option("--prerelease", "include pre-releases")
+  .option("--no-prerelease", "stable releases only")
+  .action(async (mode: string, o: { prerelease?: boolean }) => {
+    personOnly("change the update mode");
+    const u = await updater();
+    u.setMode(mode as any, o.prerelease);
+    printUpdateStatus(u.status());
+  });
+
+update
+  .command("token [token]")
+  .description("optional GitHub token (fine-grained, Contents: read-only) for a private releases repo (the person only)")
+  .option("--clear", "remove the stored token")
+  .action(async (token: string | undefined, o: { clear?: boolean }) => {
+    personOnly("set the update token");
+    const { writeToken, tokenFile } = await import("../update/index.js");
+    if (o.clear) writeToken(undefined);
+    else if (token) writeToken(token);
+    else throw new Error("give a token, or --clear");
+    print({ ok: true, file: tokenFile() }, () => console.log(o.clear ? "Token removed." : `Token saved in ${tokenFile()} (readable only by your Windows user).`));
+  });
+
+update
+  .command("migrate")
+  .description("run data migrations for this version (the updater runs this during install)")
+  .action(async () => {
+    const { migrate } = await import("../update/migrations.js");
+    const r = await migrate(loadConfig().home);
+    print(r, () => console.log(r.ran.length ? `Migrated data ${r.from} -> ${r.to}: ${r.ran.join("; ")}` : "Data is up to date."));
+  });
+
+update
+  .command("setup")
+  .description("first install into a studio home (run by install.ps1)")
+  .requiredOption("--home <dir>", "the studio home, e.g. D:\\antro-studio")
+  .option("--adopt <clone>", "copy projects, ideas, library, .tools and studio.local.yaml from an existing git clone")
+  .action(async (o: { home: string; adopt?: string }) => {
+    personOnly("set up the studio");
+    const { buildInfo, StudioHome } = await import("../update/index.js");
+    const { setupHome } = await import("../update/updater.js");
+    const { appRoot } = await import("../update/build.js");
+    const { systemClock } = await import("../util/clock.js");
+    const b = buildInfo();
+    const cfgAsset = loadConfig(o.home).update.asset;
+    const r = setupHome({ home: new StudioHome(o.home), version: b.version, publicKey: b.publicKey, appRoot, asset: cfgAsset, adopt: o.adopt, clock: systemClock });
+    print(r, () => console.log(`antro-studio ${r.version} is set up in ${o.home}.${r.adopted.length ? ` Copied ${r.adopted.join(", ")} from ${o.adopt}.` : ""}${r.pending ? ` ${r.pending} library file(s) differ from the shipped ones; see studio update status.` : ""}\nRun it with ${path.join(o.home, "studio.cmd")}, and open Claude Code in ${o.home} for the agents.`));
+  });
+
+program
+  .command("release-key")
+  .description("make a release signing key pair: SIGNING_KEY (secret) and RELEASE_PUBKEY (variable) for GitHub Actions")
+  .action(async () => {
+    const { generateKey } = await import("../update/sign.js");
+    const k = generateKey();
+    print(k, () => console.log(`Add these in the studio repo: Settings -> Secrets and variables -> Actions.\n\nSecret   SIGNING_KEY     ${k.seed}\nVariable RELEASE_PUBKEY  ${k.publicKey}\n\nKeep SIGNING_KEY private. It is not stored anywhere else.`));
+  });
 
 program.parseAsync().catch((e: Error & { code?: string; report?: { results: any[] } }) => {
   if (e.report && !json()) printChecks(e.report.results);

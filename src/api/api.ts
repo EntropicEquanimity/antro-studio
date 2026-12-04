@@ -1,3 +1,4 @@
+import { withBusy } from "../update/busy.js";
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import type { Studio } from "../app/compose.js";
@@ -40,6 +41,11 @@ export interface ProjectView {
  */
 export class StudioApi {
   constructor(private readonly s: Studio, readonly actor: string) {}
+
+  /** Long jobs leave a busy marker so an update waits for them (src/update/busy.ts). */
+  private busy<T>(label: string, fn: () => Promise<T>): Promise<T> {
+    return withBusy(path.join(this.s.config.home, ".studio", "busy"), label, fn);
+  }
 
   get person(): boolean {
     return isPerson(this.actor);
@@ -170,7 +176,7 @@ export class StudioApi {
 
   async transcribe(id: string): Promise<{ words: number; file: string }> {
     await this.guard(id);
-    const words = await this.s.production.transcribe(id);
+    const words = await this.busy(`transcribe ${id}`, () => this.s.production.transcribe(id));
     return { words: words.length, file: path.join(this.s.projects.folder(id), "transcript.json") };
   }
 
@@ -202,7 +208,7 @@ export class StudioApi {
   /** A passing preview render while the project is at Preview finishes that stage. */
   async render(id: string, quality: "preview" | "final", onProgress?: (f: number) => void) {
     await this.guard(id);
-    const res = await this.s.production.render(id, quality, onProgress);
+    const res = await this.busy(`render ${id}`, () => this.s.production.render(id, quality, onProgress));
     const p = await this.s.projects.get(id);
     const cur = this.s.projects.current(p);
     if (quality === "preview" && res.report.pass && cur?.name === "preview" && cur.status === "active") {
@@ -256,7 +262,11 @@ export class StudioApi {
    * Build the review pack for the judge from the latest render (spec 5.2). The project should be
    * at Review with a passing preview; the pack lands in review/pack/.
    */
-  async reviewPack(id: string) {
+  reviewPack(id: string) {
+    return this.busy(`review pack ${id}`, () => this.reviewPackNow(id));
+  }
+
+  private async reviewPackNow(id: string) {
     const p = await this.s.projects.get(id);
     const folder = this.s.projects.folder(id);
     const video = ["renders/preview.mp4", "renders/final.mp4"].map((f) => path.join(folder, f)).find((f) => existsSync(f));
