@@ -1,0 +1,76 @@
+id: sty_meme-cut-vlog
+kind: style
+file: styles/meme-cut-vlog
+title: Meme-cut vlog
+tags: []
+mood: []
+description: |
+  Phone footage of an ordinary day, cut fast and undercut with meme inserts, stickers and fire-burst title cards. The joke is the edit itself. Runs as a numbered series ("day N").
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.965Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  story.arc:
+    - chronological-day
+  story.ending:
+    - series-sign-off
+  series:
+    - numbered-series
+  visual.look:
+    - live-action-phone
+  visual.camera:
+    - selfie
+    - handheld
+  visual.overlays:
+    - meme-inserts
+    - stickers
+    - fire-burst-fx
+    - timestamp-labels
+  captions.style:
+    - plain-lowercase
+  pace:
+    - frantic
+  music.source:
+    - original-audio
+  voice:
+    - meme-voice-clips
+  sfx.density:
+    - heavy
+  tone:
+    - funny
+    - chaotic
+data:
+  status: candidate
+  members:
+    - ref_dc3fznjyodr
+    - ref_dc6hvpqsu9z
+    - ref_dc-pazbs2ez
+    - ref_deebialssng
+    - ref_dguxytvuftq
+  recipe:
+    - "0-2 s: deadpan cold open, creator standing still in a hotel room or bedroom, looking at camera."
+    - "~2-4 s: beat drop into a fire/explosion burst with the title '<place> day N' in small bold text."
+    - "Body: chronological clips of the day, each with a small timestamp/caption label; every few seconds a meme clip or sticker (stock meme video, reaction animal, cartoon) is cut in as the punchline to what just happened."
+    - "End: selfie wave with 'Day N end' plus sparkle/butterfly stickers; same ending every episode."
+  why_it_works: |
+    Comments are almost all about the editing ("how do I edit like this", "capcut premium"), so the edit is the product. Numbered episodes create return viewers ("finally an update"). Meme inserts make mundane footage (bus rides, hotel rooms) watchable.
+  brand_notes:
+    brand-a: |
+      Strong fit for a devlog series: "Devlog day N" with deadpan cold open, title burst, Unity captures as the day's clips, and meme inserts as punchlines to bugs and wins.
+    brand-b: Usable for lighter topics; less fit for explainers.
+  remotion_parts_needed:
+    - fire-burst title card
+    - sticker overlay layer
+    - meme-insert clip slot
+    - timestamp label
+    - end card
+  licence_note: Meme inserts are third-party clips; agents need a licensed or self-made meme/reaction library to copy this safely.

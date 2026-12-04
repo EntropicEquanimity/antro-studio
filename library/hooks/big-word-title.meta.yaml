@@ -1,0 +1,28 @@
+id: hok_big-word-title
+kind: hook
+file: hooks/big-word-title
+title: Giant pop-culture phrase as the title
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:43.064Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - big-word-title
+    - intro-transition
+  hook.channel:
+    - on-screen-text
+data:
+  pattern: "First frame: a full-width word or phrase people recognise (anime move, meme line) with a matching gesture, then cut into the topic title."
+  why: Instant recognition and a little humour before anything happens.
+  adapt_brand_a: "'LEVEL UP' or 'PATCH NOTES' slammed over the opening Unity shot."
+  examples:
+    - ref_tokyo-aesthetic-vlog

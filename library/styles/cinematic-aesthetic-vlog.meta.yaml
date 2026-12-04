@@ -1,0 +1,74 @@
+id: sty_cinematic-aesthetic-vlog
+kind: style
+file: styles/cinematic-aesthetic-vlog
+title: Cinematic aesthetic vlog
+tags: []
+mood: []
+description: |
+  Polished, cozy day-in-life vlog built around one remixed song, with designed intro transitions (masked/letterboxed reveals, giant title text over motion blur) and clean labels.
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:20:42.905Z
+addedBy: agent:claude
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  format:
+    - day-in-life-vlog
+  story.arc:
+    - chronological-day
+  story.ending:
+    - punchline
+  series:
+    - standalone
+  visual.look:
+    - live-action-cinematic
+  visual.camera:
+    - static
+    - handheld
+  visual.overlays:
+    - masked-reveal
+    - letterbox
+    - timestamp-labels
+  captions.style:
+    - title-card-only
+  captions.font:
+    - bold-sans
+    - serif-script
+  pace:
+    - fast
+  music.source:
+    - remix
+  voice:
+    - none
+  sfx.density:
+    - light
+  tone:
+    - aspirational
+    - chill
+data:
+  status: candidate
+  members:
+    - ref_ddiv27ggvzy
+    - ref_tokyo-aesthetic-vlog
+  recipe:
+    - "0-3 s: creator framed in a letterbox strip that opens to full frame, cut on the beat."
+    - "~3 s: huge 'vlog' word over a motion-blurred frame of the creator."
+    - "Body: tidy beauty shots (pouring matcha) with small '10:15 AM  Matcha' labels left and right."
+    - "End: serif script 'Good Night' title over the last scene."
+    - "Variant (Tokyo vlog): open on a giant pop-culture phrase as the title, keep a small 'vlog' logo and time label on every shot."
+  why_it_works: |
+    Viewers praise the transitions as "cinema"; the song choice sets the personality ("perfect combo of my two personalities"). Many ask for tutorials, so it reads as craft.
+  brand_notes:
+    brand-a: Intro transitions and time labels could frame a calm "a day building my game" episode.
+    brand-b: Good for aesthetic, slower topics.
+  remotion_parts_needed:
+    - letterbox reveal transition
+    - big-word title over blur
+    - time label
+    - script end title
+  licence_note: Uses a commercial K-pop track (TWICE); we would substitute a Flow track with the same energy.

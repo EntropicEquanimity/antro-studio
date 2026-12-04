@@ -5,8 +5,26 @@ import type { Clock } from "../util/clock.js";
 import { guessKind, kindInfo, MEDIA_EXTENSIONS } from "./kinds.js";
 import { META_SUFFIX } from "./sidecar.js";
 import type {
-  Asset, AssetKind, LibraryIndex, License, MetadataStore, Prober, SearchHit, SearchQuery,
+  Asset, AssetKind, FacetGroup, Facets, LibraryIndex, License, MetadataStore, Prober, SearchHit, SearchQuery,
 } from "./types.js";
+
+/** Kinds that are written knowledge rather than media: the sidecar is the whole asset. */
+export const DOCUMENT_KINDS: readonly AssetKind[] = ["hook", "style", "reference", "rubric"];
+
+export interface DocumentInput {
+  kind: AssetKind;
+  /** Readable, stable name; the id becomes <prefix>_<slug>. */
+  slug: string;
+  title: string;
+  description?: string;
+  tags?: string[];
+  mood?: string[];
+  brands?: string[];
+  facets?: Facets;
+  data?: Record<string, unknown>;
+  license?: Partial<License>;
+  addedBy?: string;
+}
 
 export interface AddOptions {
   kind?: AssetKind;
@@ -102,8 +120,50 @@ export class Library {
     return { status: "added", asset };
   }
 
+  /**
+   * Create or replace a document asset (hook, style, reference, rubric). These have no media
+   * file: `file` is a logical path and the sidecar library/<folder>/<slug>.meta.yaml holds it all.
+   * Re-adding the same slug keeps addedAt and the use history.
+   */
+  async putDocument(input: DocumentInput): Promise<{ status: "added" | "updated"; asset: Asset }> {
+    if (!DOCUMENT_KINDS.includes(input.kind)) throw new Error(`${input.kind} is a media kind; use add`);
+    const info = kindInfo(input.kind);
+    const s = slug(input.slug);
+    if (!s) throw new Error("document needs a slug");
+    const id = `${info.prefix}_${s}`;
+    const prev = await this.get(id);
+    const asset: Asset = {
+      id,
+      kind: input.kind,
+      file: `${info.folder}/${s}`,
+      title: input.title,
+      tags: input.tags ?? prev?.tags ?? [],
+      mood: input.mood ?? prev?.mood ?? [],
+      description: input.description ?? prev?.description,
+      brands: input.brands ?? prev?.brands ?? [],
+      sha256: "",
+      bytes: 0,
+      addedAt: prev?.addedAt ?? this.clock.now().toISOString(),
+      addedBy: prev?.addedBy ?? input.addedBy ?? "person",
+      probe: {},
+      // Written knowledge we made ourselves: nothing to license unless the caller says otherwise.
+      license: { status: "ok", type: "own-notes", ...stripUndefined(input.license ?? {}) },
+      uses: prev?.uses ?? [],
+      facets: input.facets ?? prev?.facets ?? {},
+      data: input.data ?? prev?.data ?? {},
+    };
+    if (asset.description === undefined) delete asset.description;
+    await this.meta.write(asset);
+    this.index.upsert(asset);
+    return { status: prev ? "updated" : "added", asset };
+  }
+
   search(q: SearchQuery): SearchHit[] {
     return this.index.search(q);
+  }
+
+  groupBy(facet: string, q: SearchQuery = {}): FacetGroup[] {
+    return this.index.groupBy(facet, q);
   }
 
   async get(id: string): Promise<Asset | undefined> {

@@ -80,7 +80,19 @@ function normalize(raw: any): Asset {
     probe: raw.probe ?? {},
     license: { status: "unknown", ...(raw.license ?? {}) },
     uses: Array.isArray(raw.uses) ? raw.uses : [],
+    ...(raw.facets && typeof raw.facets === "object" ? { facets: normalizeFacets(raw.facets) } : {}),
+    ...(raw.data && typeof raw.data === "object" ? { data: raw.data } : {}),
   };
+}
+
+/** Facet values are always string lists, whatever was hand-written: "funny" -> ["funny"], 3 -> ["3"]. */
+export function normalizeFacets(raw: Record<string, unknown>): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const vals = (Array.isArray(v) ? v : v == null ? [] : [v]).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+    if (vals.length) out[k] = [...new Set(vals)];
+  }
+  return out;
 }
 
 function arr(v: unknown): string[] {
