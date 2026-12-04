@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { StudioApi } from "../src/api/api.js";
+import { compose } from "../src/app/compose.js";
+import { loadConfig } from "../src/config/config.js";
+import { createMcpServer, mcpActor } from "../src/mcp/server.js";
+import { checkScript, estimateMs, parseScript, recordingSheet } from "../src/script/script.js";
+import { loadFormat } from "../src/styles/styles.js";
+import { fixedClock } from "../src/util/clock.js";
+
+const repo = path.resolve(import.meta.dirname, "..");
+
+function studio() {
+  const home = mkdtempSync(path.join(tmpdir(), "studio-s2-"));
+  cpSync(path.join(repo, "studio.yaml"), path.join(home, "studio.yaml"));
+  cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
+  cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
+  return compose(loadConfig(home), fixedClock("2026-12-04T13:00:00Z"));
+}
+
+const SCRIPT = `---
+hook: I broke wall jumps for three days
+hooks: [I broke wall jumps for three days, This one bug ate my week, "Wall jumps: before vs after"]
+targetSeconds: 10
+style: devlog-punchy
+---
+
+## Hook
+VO: I broke wall jumps for three days.
+TEXT: 3 DAYS. ONE BUG.
+SHOT: player slides off the wall, slowed down
+
+## Fix
+- VO: The wall check ran before the jump buffer.
+VO: Swapping two lines fixed it.
+SHOT: side by side, before and after
+`;
+
+test("script: parse, estimate, check and recording sheet", () => {
+  const s = parseScript(SCRIPT);
+  assert.equal(s.hook, "I broke wall jumps for three days");
+  assert.equal(s.hooks.length, 3);
+  assert.deepEqual(s.beats.map((b) => b.title), ["Hook", "Fix"]);
+  assert.equal(s.beats[1].vo.length, 2);
+  assert.equal(s.beats[0].shots[0], "player slides off the wall, slowed down");
+  assert.ok(Math.abs(estimateMs(s) - (20 / 2.7) * 1000) < 2);
+
+  const short = loadFormat(path.join(repo, "library"), "short");
+  assert.ok(checkScript(s, short).every((r) => r.pass || r.severity === "warn"));
+  const noHook = checkScript(parseScript("## A\nVO: hi"), short);
+  assert.equal(noHook.find((r) => r.id === "hook")!.pass, false);
+  const long = parseScript(`---\nhook: x\n---\n## A\nVO: ${"word ".repeat(600)}`);
+  assert.equal(checkScript(long, short).find((r) => r.id === "length")!.pass, false);
+
+  const sheet = recordingSheet("Wall jump", s);
+  assert.match(sheet.markdown, /> I broke wall jumps for three days\./);
+  assert.match(sheet.markdown, /1\. \[ \] player slides off the wall/);
+  assert.match(sheet.html, /<p>Swapping two lines fixed it\.<\/p>/);
+});
+
+test("ideas: add, promote into a project at Brief, no double promote", async () => {
+  const s = studio();
+  const agent = new StudioApi(s, "agent:test");
+  const idea = await agent.ideaAdd({ title: "Wall jump fixed", brand: "A", format: "short", hooks: ["a", "b", "c"], source: "git:Game" });
+  assert.equal((await agent.ideaList("new")).length, 1);
+  const v = await agent.ideaPromote(idea.id);
+  assert.equal(v.stage?.name, "brief");
+  assert.deepEqual(v.files, ["idea.md"]);
+  assert.equal((await agent.ideaGet(idea.id)).project, v.project.id);
+  await assert.rejects(agent.ideaPromote(idea.id), /already project/);
+  await assert.rejects(agent.ideaAdd({ title: "x", brand: "Z", format: "short" }), /unknown brand/);
+  s.close();
+});
+
+test("docs: history keeps versions and records the person's hand edits", async () => {
+  const s = studio();
+  const agent = new StudioApi(s, "agent:writer");
+  const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
+  await agent.docWrite(project.id, "script", "v1");
+  const file = path.join(s.projects.folder(project.id), "script.md");
+  writeFileSync(file, "v1 edited by hand");
+  await agent.docWrite(project.id, "script", "v2");
+  const h = await s.docs.history(project.id, "script");
+  assert.deepEqual(h.map((x) => x.actor), ["agent:writer", "person", "agent:writer"]);
+  assert.equal(readFileSync(h[1].file, "utf8"), "v1 edited by hand");
+  await assert.rejects(agent.docWrite(project.id, "nope", "x"), /unknown document/);
+  s.close();
+});
+
+test("agents: gates, take over, licences and the person's powers", async () => {
+  const s = studio();
+  const agent = new StudioApi(s, "agent:a");
+  const person = new StudioApi(s, "person");
+  const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
+  const id = project.id;
+  for (let i = 0; i < 3; i++) await agent.advance(id); // ideate, brief, research
+  await agent.docWrite(id, "script", SCRIPT);
+  assert.equal((await agent.scriptCheck(id)).pass, true);
+  await agent.recordSheet(id);
+  assert.ok(existsSync(path.join(s.projects.folder(id), "recording.html")));
+
+  const paused = await agent.advance(id);
+  assert.equal(paused.waitingForPerson, true);
+  assert.equal(paused.stage?.name, "script");
+  await assert.rejects(agent.advance(id), /waiting for the person/);
+  await assert.rejects(agent.docWrite(id, "script", "sneaky"), /waiting for the person/);
+  await assert.rejects(agent.sendBack(id, "brief", "redo"), /waiting for the person/);
+
+  await person.sendBack(id, "script", "hook is too slow");
+  const back = await agent.projectStatus(id);
+  assert.equal(back.stage?.name, "script");
+  assert.deepEqual(back.notes, ["person: hook is too slow"]);
+
+  await assert.rejects(agent.takeOver(id), /only the person/);
+  await person.takeOver(id);
+  await assert.rejects(agent.docWrite(id, "script", "x"), /taken over/);
+  await assert.rejects(agent.handBack(id), /only the person/);
+  await person.handBack(id);
+  await agent.docWrite(id, "script", SCRIPT);
+
+  await agent.advance(id); // pauses at the gate again
+  const rec = await person.advance(id, "looks good");
+  assert.equal(rec.stage?.name, "record");
+  const waiting = await agent.advance(id);
+  assert.equal(waiting.waitingForPerson, true);
+  assert.equal((await person.projectList({ waiting: true })).length, 1);
+  s.close();
+});
+
+test("mcp: the server lists the tools and acts as an agent", async () => {
+  assert.equal(mcpActor(undefined), "agent:claude");
+  assert.equal(mcpActor("person"), "agent:claude");
+  assert.equal(mcpActor("writer"), "agent:writer");
+
+  const s = studio();
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createMcpServer(s, "agent:mcp").connect(a);
+  const client = new Client({ name: "test", version: "1" });
+  await client.connect(b);
+  const names = (await client.listTools()).tools.map((t) => t.name);
+  for (const n of ["idea_add", "idea_promote", "project_advance", "doc_write", "script_check", "recording_sheet", "assemble", "render", "lib_search", "game_activity"]) {
+    assert.ok(names.includes(n), `missing ${n}`);
+  }
+  assert.ok(!names.some((n) => /take_over|hand_back|delete/.test(n)), "person-only tools must not be exposed");
+
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const r: any = await client.callTool({ name, arguments: args });
+    return { error: !!r.isError, data: JSON.parse(r.content[0].text) };
+  };
+  const idea = await call("idea_add", { title: "Grapple", brand: "A", format: "short", hooks: ["x", "y", "z"] });
+  assert.equal(idea.data.createdBy, "agent:mcp");
+  const p = await call("idea_promote", { id: idea.data.id });
+  const id = p.data.project.id;
+  await call("project_advance", { id });
+  await call("project_advance", { id });
+  await call("doc_write", { id, doc: "script", text: SCRIPT });
+  assert.equal((await call("script_check", { id })).data.pass, true);
+  const gate = await call("project_advance", { id });
+  assert.equal(gate.data.waitingForPerson, true);
+  const refused = await call("project_advance", { id });
+  assert.equal(refused.error, true);
+  assert.equal(refused.data.error, "awaiting_person");
+  await client.close();
+  s.close();
+});
