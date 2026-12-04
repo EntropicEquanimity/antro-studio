@@ -13,3 +13,10 @@ brands:
     gates: { script: pause, review: pause }
   B:                       # interesting topics
     gates: { script: pause, review: pause }
+
+whisper:                   # speech to text (whisper.cpp; installs itself into .tools on first use)
+  version: 1.7.6
+  model: medium.en         # tiny.en / base.en / small.en / medium.en / large-v3-turbo
+  language: en
+toolsDir: .tools
+# browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own

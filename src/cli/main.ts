@@ -237,6 +237,84 @@ project
     print(p, () => console.log(`${p.id} handed back to agents`));
   });
 
+// ---------------------------------------------------------------- production (stages 5-7)
+const media = program.command("media").description("raw recordings of a project");
+
+media
+  .command("add")
+  .description("copy a voiceover or capture footage into the project")
+  .argument("<project>")
+  .argument("<files...>")
+  .addOption(new Option("--role <role>").choices(["voice", "capture"]).makeOptionMandatory())
+  .action(async (id: string, files: string[], o) => {
+    const out = await withStudio((s) => s.production.addMedia(id, files, o.role));
+    print(out, () => out.forEach((f) => console.log(`added ${f}`)));
+  });
+
+program
+  .command("transcribe")
+  .description("words with timings for the project's voiceover (installs whisper.cpp on first use)")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const words = await withStudio((s) => s.production.transcribe(id));
+    print({ words: words.length }, () => console.log(`${words.length} words: ${words.map((w) => w.text).join("").slice(0, 160)}...`));
+  });
+
+program
+  .command("assemble")
+  .description("build timeline.json: cut silences, captions, capture clips, music, SFX, hook title")
+  .argument("<project>")
+  .option("--style <name>", "style from library/styles (default: the project's, else devlog-punchy)")
+  .option("--music <id>", "music asset id (default: least used publishable track for the style's moods)")
+  .option("--no-music", "no music")
+  .option("--no-sfx", "no sound effects")
+  .option("--title <text>", "hook text shown at the start")
+  .action(async (id: string, o) => {
+    const t = await withStudio((s) =>
+      s.production.assemble(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
+    );
+    print(t, () =>
+      console.log(
+        `timeline: ${(t.durationMs / 1000).toFixed(1)} s, ${t.video.length} video clips, ${t.voice.length} voice pieces, ` +
+          `${t.captions.length} caption words, music ${t.music[0]?.assetId ?? "none"}, ${t.sfx.length} sfx`,
+      ),
+    );
+  });
+
+program
+  .command("render")
+  .description("render the timeline (preview: half size and fast; final: full size), then run the hard checks")
+  .argument("<project>")
+  .option("--final", "full quality")
+  .action(async (id: string, o) => {
+    const quality = o.final ? "final" : "preview";
+    let last = -1;
+    const res = await withStudio((s) =>
+      s.production.render(id, quality, (f) => {
+        const pct = Math.floor(f * 10) * 10;
+        if (!json() && pct !== last) {
+          last = pct;
+          process.stderr.write(`rendering ${pct}%\r`);
+        }
+      }),
+    );
+    print(res, () => {
+      console.log(`\n${res.file}`);
+      printChecks(res.report.results);
+    });
+    if (!res.report.pass) process.exitCode = 2;
+  });
+
+program
+  .command("check")
+  .description("run the hard checks on the timeline and the latest render")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withStudio((s) => s.production.check(id));
+    print(r, () => printChecks(r.results));
+    if (!r.pass) process.exitCode = 2;
+  });
+
 // ---------------------------------------------------------------- output
 function printAdd(res: AddOutcome[]): void {
   let added = 0;
@@ -252,6 +330,13 @@ function printAdd(res: AddOutcome[]): void {
     }
   }
   console.log(`${added} added, ${res.filter((r) => r.status === "exists").length} already in the library, ${res.filter((r) => r.status === "skipped").length} skipped`);
+}
+
+function printChecks(results: { id: string; pass: boolean; severity: string; message: string }[]): void {
+  for (const r of results) {
+    const mark = r.pass ? "pass" : r.severity === "block" ? "FAIL" : "warn";
+    console.log(`  ${mark.padEnd(4)}  ${r.id.padEnd(18)} ${r.message}`);
+  }
 }
 
 function printHits(hits: SearchHit[]): void {
@@ -293,7 +378,8 @@ function personOnly(cmd: string): void {
   if (actor !== "person") throw new ProjectError("person_only", `only the person can ${cmd}`);
 }
 
-program.parseAsync().catch((e: Error & { code?: string }) => {
+program.parseAsync().catch((e: Error & { code?: string; report?: { results: any[] } }) => {
+  if (e.report && !json()) printChecks(e.report.results);
   if (json()) console.error(JSON.stringify({ error: e.code ?? "error", message: e.message }));
   else console.error(`error: ${e.message}`);
   process.exitCode = 1;
