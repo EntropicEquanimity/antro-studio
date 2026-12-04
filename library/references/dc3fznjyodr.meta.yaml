@@ -1,7 +1,7 @@
 id: ref_dc3fznjyodr
 kind: reference
 file: references/dc3fznjyodr
-title: "alice_dlw: china vlog day 2"
+title: Video by alice_dlw
 tags: []
 mood: []
 brands: []
@@ -51,7 +51,7 @@ facets:
     - sty_meme-cut-vlog
 data:
   platform: instagram
-  inputs: frames-only
+  inputs: full-video
   analyzedBy: agent:claude
   analyzedAt: 2026-12-04
   verdict:
@@ -72,7 +72,158 @@ data:
     shares: 78300
   caption: china vlog day 2
   hashtags: []
-  audio: Original audio
+  audio:
+    bpm: 112.7
+    beatConfidence: 0.12
+    beatTimesS:
+      - 0.05
+      - 0.58
+      - 1.11
+      - 1.64
+      - 2.18
+      - 2.71
+      - 3.24
+      - 3.77
+      - 4.31
+      - 4.84
+      - 5.37
+      - 5.9
+      - 6.44
+      - 6.97
+      - 7.5
+      - 8.03
+      - 8.56
+      - 9.1
+      - 9.63
+      - 10.16
+      - 10.69
+      - 11.23
+      - 11.76
+      - 12.29
+      - 12.82
+      - 13.36
+      - 13.89
+      - 14.42
+      - 14.95
+      - 15.49
+      - 16.02
+      - 16.55
+      - 17.08
+      - 17.62
+      - 18.15
+      - 18.68
+      - 19.21
+      - 19.74
+      - 20.28
+      - 20.81
+      - 21.34
+      - 21.87
+      - 22.41
+      - 22.94
+      - 23.47
+      - 24
+      - 24.54
+      - 25.07
+      - 25.6
+      - 26.13
+      - 26.67
+      - 27.2
+      - 27.73
+      - 28.26
+      - 28.8
+      - 29.33
+      - 29.86
+      - 30.39
+      - 30.92
+      - 31.46
+      - 31.99
+      - 32.52
+      - 33.05
+      - 33.59
+      - 34.12
+      - 34.65
+      - 35.18
+      - 35.72
+      - 36.25
+      - 36.78
+      - 37.31
+      - 37.85
+      - 38.38
+      - 38.91
+      - 39.44
+      - 39.98
+      - 40.51
+      - 41.04
+      - 41.57
+      - 42.11
+      - 42.64
+      - 43.17
+      - 43.7
+      - 44.23
+      - 44.77
+      - 45.3
+      - 45.83
+      - 46.36
+      - 46.9
+      - 47.43
+      - 47.96
+      - 48.49
+      - 49.03
+      - 49.56
+      - 50.09
+    cutsOnBeat: 0.29
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -16
+      - -15
+      - -14
+      - -14
+      - -14
+      - -15
+      - -17
+      - -16
+      - -16
+      - -15
+      - -15
+      - -15
+      - -15
+      - -11
+      - -11
+      - -10
+      - -13
+      - -13
+      - -13
+      - -13
+      - -13
+      - -15
+      - -15
+      - -15
+      - -14
+      - -15
+      - -16
+      - -18
+      - -17
+      - -14
+      - -13
+      - -13
+      - -13
+      - -13
+      - -15
+      - -17
+      - -17
+      - -16
+      - -16
+      - -19
+      - -20
+      - -19
+      - -16
+      - -14
+      - -13
+      - -13
+      - -13
+      - -13
+    silences: []
   style: sty_meme-cut-vlog
   hooks:
     - hok_cold-open-title-burst
@@ -80,9 +231,101 @@ data:
   deepDive:
     recommended: true
     reason: Best example of the meme-cut template (442K likes). Need the audio to learn how meme SFX, the beat drop and the fire-burst title are timed.
-    status: wanted
+    status: measured
   media:
-    - references/dc3fznjyodr/browser-still-1.png
-    - references/dc3fznjyodr/browser-still-2.png
-    - references/dc3fznjyodr/browser-still-3.png
-    - references/dc3fznjyodr/browser-still-4.png
+    - references/dc3fznjyodr/contact-sheet.jpg
+    - references/dc3fznjyodr/frame-000.3s.jpg
+    - references/dc3fznjyodr/frame-001.5s.jpg
+    - references/dc3fznjyodr/frame-013.6s.jpg
+    - references/dc3fznjyodr/frame-023.5s.jpg
+    - references/dc3fznjyodr/frame-037.9s.jpg
+    - references/dc3fznjyodr/frame-050.0s.jpg
+  source:
+    platform: instagram
+    url: https://www.instagram.com/reel/Dc3fZNJyODR/
+    title: Video by alice_dlw
+    description: china vlog day 2
+    uploader: Lee Wen
+    channel: alice_dlw
+    timestamp: 1788528510
+    viewCount: 3494947
+    likeCount: 442370
+    commentCount: 1281
+    id: Dc3fZNJyODR
+    durationS: 50.16600036621094
+    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.82787-15/794192576_18614859823006617_3811986322181962602_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ig_cache_key=Mzk3ODc4Njg2NzM1NjY4ODU5MzE4NjE0ODU5ODE3MDA2NjE3.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjcyMC5zZHIudmlkZW9fdXNlcl9zZWxlY3RlZF90aHVtYm5haWwuQzMuSyJ9&_nc_ohc=ubumifptzOcQ7kNvwFzi7Q9&_nc_oc=AdoMaJwCHE4XbhcHgVlszB4SsWtIUcMWJNpK2d6YEMU2cRRHpxYs6PMCjZtCex7kZCY&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=66P6299LX1-X6kv9brEr-Q&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVDiUEAAAA&oh=00_AQVpl4x-VFVztsPurmb-WHtMUE1k-W4okg5PbLauDBCtTQ&oe=6B18B904
+  measured:
+    durationS: 50.27
+    width: 720
+    height: 1280
+    aspect: 9:16
+    cutTimesS:
+      - 7.53
+      - 10.93
+      - 13.27
+      - 14.27
+      - 14.73
+      - 14.77
+      - 15.53
+      - 15.57
+      - 15.6
+      - 17.83
+      - 18.53
+      - 20.47
+      - 23.23
+      - 29.07
+      - 31.83
+      - 33.67
+      - 36.23
+      - 36.53
+      - 37.57
+      - 42.57
+      - 44.7
+    cuts: 21
+    avgShotS: 2.29
+    hasAudio: true
+    loudnessLufs: -14.1
+    lra: 6.2
+  transcript:
+    by: whisper.cpp
+    text: Make make make make make make make make the cryo shit! *BOOM* *BOOM*
+    words:
+      - t: Make
+        s: 0.06
+        e: 0.23
+      - t: make
+        s: 0.23
+        e: 0.41
+      - t: make
+        s: 0.41
+        e: 0.58
+      - t: make
+        s: 0.58
+        e: 0.76
+      - t: make
+        s: 0.76
+        e: 0.95
+      - t: make
+        s: 0.95
+        e: 1.14
+      - t: make
+        s: 1.14
+        e: 1.33
+      - t: make
+        s: 1.33
+        e: 1.52
+      - t: the
+        s: 1.52
+        e: 1.66
+      - t: cryo
+        s: 1.66
+        e: 1.84
+      - t: shit!
+        s: 1.84
+        e: 2.24
+      - t: "*BOOM*"
+        s: 31
+        e: 32
+      - t: "*BOOM*"
+        s: 32
+        e: 34

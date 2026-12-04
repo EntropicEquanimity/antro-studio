@@ -1,7 +1,7 @@
 id: ref_ddiv27ggvzy
 kind: reference
 file: references/ddiv27ggvzy
-title: "celfstudies: this remix is the perfect combo of my two perso..."
+title: Video by celfstudies
 tags: []
 mood: []
 brands: []
@@ -52,7 +52,7 @@ facets:
     - sty_cinematic-aesthetic-vlog
 data:
   platform: instagram
-  inputs: frames-only
+  inputs: full-video
   analyzedBy: agent:claude
   analyzedAt: 2026-12-04
   verdict:
@@ -78,7 +78,66 @@ data:
     - dayinmylife
     - editing
     - cinematic
-  audio: TWICE - What is Love? (remix)
+  audio:
+    bpm: 112.3
+    beatConfidence: 0.37
+    beatTimesS:
+      - 0
+      - 0.53
+      - 1.07
+      - 1.6
+      - 2.14
+      - 2.67
+      - 3.21
+      - 3.74
+      - 4.27
+      - 4.81
+      - 5.34
+      - 5.88
+      - 6.41
+      - 6.95
+      - 7.48
+      - 8.01
+      - 8.55
+      - 9.08
+      - 9.62
+      - 10.15
+      - 10.69
+      - 11.22
+      - 11.75
+      - 12.29
+      - 12.82
+      - 13.36
+      - 13.89
+      - 14.43
+      - 14.96
+      - 15.49
+      - 16.03
+      - 16.56
+      - 17.1
+      - 17.63
+      - 18.17
+    cutsOnBeat: 0.38
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -14
+      - -13
+      - -13
+      - -14
+      - -14
+      - -14
+      - -14
+      - -15
+      - -15
+      - -14
+      - -14
+      - -14
+      - -15
+      - -15
+      - -15
+      - -14
+    silences: []
   style: sty_cinematic-aesthetic-vlog
   hooks:
     - hok_intro-transition-reveal
@@ -86,9 +145,72 @@ data:
   deepDive:
     recommended: true
     reason: The transitions are the whole appeal; need frame-accurate cuts and the song to see how reveals sync to the beat.
-    status: wanted
+    status: measured
   media:
-    - references/ddiv27ggvzy/browser-still-1.png
-    - references/ddiv27ggvzy/browser-still-2.png
-    - references/ddiv27ggvzy/browser-still-3.png
-    - references/ddiv27ggvzy/browser-still-4.png
+    - references/ddiv27ggvzy/contact-sheet.jpg
+    - references/ddiv27ggvzy/frame-000.3s.jpg
+    - references/ddiv27ggvzy/frame-001.5s.jpg
+    - references/ddiv27ggvzy/frame-005.0s.jpg
+    - references/ddiv27ggvzy/frame-009.8s.jpg
+    - references/ddiv27ggvzy/frame-014.0s.jpg
+    - references/ddiv27ggvzy/frame-017.9s.jpg
+  source:
+    platform: instagram
+    url: https://www.instagram.com/reel/DdiV27ggvzy/
+    title: Video by celfstudies
+    description: |-
+      this remix is the perfect combo of my two personalities 🤭
+
+      trying out some new intro edits as well…😸 let me know if you want a tutorial !! :)) 
+
+      intro ib: @nee.kewl !
+
+      #edits #vlog #dayinmylife #editing #cinematic
+    uploader: ˗ˏˋ celina ˎˊ˗
+    channel: celfstudies
+    timestamp: 1789978838
+    viewCount: 1305558
+    likeCount: 90951
+    commentCount: 586
+    id: DdiV27ggvzy
+    durationS: 18.38800048828125
+    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.82787-15/817519316_18312851059303640_3080416530065053155_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ig_cache_key=Mzk5MDg0ODM1MzUyODM4MDY1ODE4MzEyODUxMDUzMzAzNjQw.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjcyMC5zZHIudmlkZW9fdXNlcl9zZWxlY3RlZF90aHVtYm5haWwuQzMuSyJ9&_nc_ohc=jiz9TbTAd_UQ7kNvwE1nCRi&_nc_oc=Adq2Nmt1sYjKENUdoINgRnOs2bPoPwrqUSHCBzfZfZB09dVnKt0TBMFHsKlYD7PPE8c&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=VPpVI4WvJ3ysXFaa_coJvA&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVDiUEAAAA&oh=00_AQWlMVSocQfVSlDuXrZOi1s4cqaRxhalz4Ee5Qgo3pNbZA&oe=6B18D57B
+  measured:
+    durationS: 18.5
+    width: 720
+    height: 1280
+    aspect: 9:16
+    cutTimesS:
+      - 4.37
+      - 4.73
+      - 6.17
+      - 6.43
+      - 7
+      - 7.3
+      - 8.07
+      - 8.77
+      - 9.47
+      - 10.17
+      - 12.2
+      - 12.7
+      - 13.7
+      - 14.1
+      - 14.47
+      - 14.77
+      - 15.1
+      - 16.5
+      - 17.4
+      - 17.53
+      - 17.6
+    cuts: 21
+    avgShotS: 0.84
+    hasAudio: true
+    loudnessLufs: -14.2
+    lra: 2
+  transcript:
+    by: whisper.cpp
+    text: "*outro*"
+    words:
+      - t: "*outro*"
+        s: 0
+        e: 18.34

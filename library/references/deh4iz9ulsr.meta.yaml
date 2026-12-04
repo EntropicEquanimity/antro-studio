@@ -1,7 +1,7 @@
 id: ref_deh4iz9ulsr
 kind: reference
 file: references/deh4iz9ulsr
-title: "zincou92: can I get 1 year of free Panda Express now ? #c..."
+title: Video by zincou92
 tags: []
 mood: []
 brands: []
@@ -49,7 +49,7 @@ facets:
     - sty_ai-illustrated-montage
 data:
   platform: instagram
-  inputs: frames-only
+  inputs: full-video
   analyzedBy: agent:claude
   analyzedAt: 2026-12-04
   verdict:
@@ -71,7 +71,51 @@ data:
   caption: "can I get 1 year of free Panda Express now ? #china (made partly with Higgsfield AI)"
   hashtags:
     - china
-  audio: Original audio
+  audio:
+    bpm: 95.7
+    beatConfidence: 0.37
+    beatTimesS:
+      - 0.07
+      - 0.7
+      - 1.32
+      - 1.95
+      - 2.58
+      - 3.2
+      - 3.83
+      - 4.46
+      - 5.09
+      - 5.71
+      - 6.34
+      - 6.97
+      - 7.59
+      - 8.22
+      - 8.85
+      - 9.47
+      - 10.1
+      - 10.73
+      - 11.35
+      - 11.98
+      - 12.61
+      - 13.24
+      - 13.86
+      - 14.49
+    cutsOnBeat: 0.33
+    loudnessPerSecond:
+      - -70
+      - -70
+      - -15
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+      - -14
+    silences: []
   style: sty_ai-illustrated-montage
   hooks:
     - hok_irreverent-greeting
@@ -79,9 +123,61 @@ data:
   deepDive:
     recommended: true
     reason: Only 15 s and the most shared (106K). Need exact cut rhythm, image motion and the voice line to rebuild it in Remotion for Brand B.
-    status: wanted
+    status: measured
   media:
-    - references/deh4iz9ulsr/browser-still-1.png
-    - references/deh4iz9ulsr/browser-still-2.png
-    - references/deh4iz9ulsr/browser-still-3.png
-    - references/deh4iz9ulsr/browser-still-4.png
+    - references/deh4iz9ulsr/contact-sheet.jpg
+    - references/deh4iz9ulsr/frame-000.3s.jpg
+    - references/deh4iz9ulsr/frame-001.5s.jpg
+    - references/deh4iz9ulsr/frame-004.2s.jpg
+    - references/deh4iz9ulsr/frame-007.3s.jpg
+    - references/deh4iz9ulsr/frame-010.3s.jpg
+    - references/deh4iz9ulsr/frame-014.4s.jpg
+  source:
+    platform: instagram
+    url: https://www.instagram.com/reels/Deh4IZ9uLsR/
+    title: Video by zincou92
+    description: |-
+      can I get 1 year of free Panda Express now ? #china 
+
+      zincou92 
+      Learn my process/work with me, links in bio
+      Some scenes made with @higgsfield.ai, promo code in bio
+    uploader: zinc | Hybrid animation
+    channel: zincou92
+    timestamp: 1792098343
+    viewCount: 3202882
+    likeCount: 322651
+    commentCount: 1948
+    id: Deh4IZ9uLsR
+    durationS: 14.743000030517578
+    thumbnail: https://instagram.ftpe14-1.fna.fbcdn.net/v/t51.71878-15/849332113_1101034416233500_8384952120209918467_n.jpg?stp=dst-jpg_e15_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ig_cache_key=NDAwODczMjAxMTU3NTk1MDA5Nw%3D%3D.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkNMSVBTLnhwaWRyLjY0MC5zZHIudmlkZW9fZmlyc3RfZnJhbWVfdGh1bWJuYWlsLkMzLl9iIn0%3D&_nc_ohc=FzhKqqw0AkIQ7kNvwFHnV-_&_nc_oc=AdpVZG_vep_msbQ4O_608Dtbtt5tfuQ-3PXSfmcQJRH9TwqFn3PjGKl2r6FlKHLGGf4&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=instagram.ftpe14-1.fna&_nc_gid=3grc9ppTBLLxniyHFLd-Zw&_nc_ss=7a32e&_nc_ct=FQQ1Ciw8FQgVCiUEAAAA&oh=00_AQXuD5vGNkZGviVvSHeMLG-3egdDkcB9zAIJT_hMpkzuIQ&oe=6B18B861
+  measured:
+    durationS: 14.86
+    width: 960
+    height: 720
+    aspect: 4:3
+    cutTimesS:
+      - 1.8
+      - 3.93
+      - 4.93
+      - 5.93
+      - 6.97
+      - 8.33
+      - 9.27
+      - 9.4
+      - 9.5
+      - 10.03
+      - 13.13
+      - 14.13
+    cuts: 12
+    avgShotS: 1.14
+    hasAudio: true
+    loudnessLufs: -14.1
+    lra: 0.6
+  transcript:
+    by: whisper.cpp
+    text: 我在北京
+    words:
+      - t: 我在北京
+        s: 0
+        e: 2
