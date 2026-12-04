@@ -36,7 +36,16 @@ export interface Config {
   /** Upper limit of judge revise rounds before asking the person (spec Q8). */
   maxReviseRounds: number;
   /** whisper.cpp install and model (installed on first use into toolsDir). */
-  whisper: { version: string; model: string; multilingualModel: string; language: string };
+  whisper: {
+    version: string;
+    model: string;
+    /** Model for Chinese and Spanish projects. */
+    multilingualModel: string;
+    language: string;
+    /** For reference videos in any language: a multilingual model and auto-detected language. */
+    referenceModel: string;
+    referenceLanguage: string;
+  };
   /** Downloaded tools (whisper.cpp, models). Git-ignored. */
   toolsDir: string;
   /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
@@ -89,6 +98,8 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
       model: String(raw.whisper?.model ?? "medium.en"),
       multilingualModel: String(raw.whisper?.multilingualModel ?? "large-v3-turbo"),
       language: String(raw.whisper?.language ?? "en"),
+      referenceModel: String(raw.whisper?.referenceModel ?? "small"),
+      referenceLanguage: String(raw.whisper?.referenceLanguage ?? "auto"),
     },
     toolsDir: rel(raw.toolsDir ?? ".tools"),
     browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,

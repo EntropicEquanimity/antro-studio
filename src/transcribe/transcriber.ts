@@ -19,8 +19,10 @@ export interface WhisperCppOptions {
   version: string;
   /** English model, e.g. medium.en */
   model: string;
-  /** Model for every other language, e.g. large-v3-turbo */
-  multilingualModel: string;
+  /** Model for every other language, e.g. large-v3-turbo. Defaults to model. */
+  multilingualModel?: string;
+  /** Whisper language for calls that name none, e.g. "auto" for reference videos in any language. */
+  language?: string;
   ffmpeg: string;
 }
 
@@ -35,9 +37,11 @@ export class WhisperCppTranscriber implements Transcriber {
   constructor(private readonly o: WhisperCppOptions) {}
 
   async transcribe(audioFile: string, opts: { language?: Language } = {}): Promise<CaptionWord[]> {
+    // A transcriber made with a fixed whisper language (references: "auto") uses it when the call names none.
+    const fixed = opts.language === undefined ? this.o.language : undefined;
     const lang = languageInfo(opts.language);
-    const model = lang.code === "en" ? this.o.model : this.o.multilingualModel;
-    if (lang.code !== "en" && model.endsWith(".en")) throw new Error(`model ${model} is English-only; set whisper.multilingualModel`);
+    const model = fixed || lang.code === "en" ? this.o.model : (this.o.multilingualModel ?? this.o.model);
+    if (!fixed && lang.code !== "en" && model.endsWith(".en")) throw new Error(`model ${model} is English-only; set whisper.multilingualModel`);
     const w = await import("@remotion/install-whisper-cpp");
     const whisperPath = path.join(this.o.dir, `whisper.cpp-${this.o.version}`);
     mkdirSync(this.o.dir, { recursive: true });
@@ -56,10 +60,11 @@ export class WhisperCppTranscriber implements Transcriber {
       model: model as any,
       tokenLevelTimestamps: true,
       splitOnWord: true,
-      language: lang.whisper as any,
+      language: (fixed ?? lang.whisper) as any,
     });
     const { captions } = w.toCaptions({ whisperCppOutput: out });
     const words = captions.map((c) => ({ text: c.text, startMs: c.startMs, endMs: c.endMs, confidence: c.confidence }));
+    if (fixed) return normalizeWords(words, "en");
     return toScript(normalizeWords(words, lang.code), lang.code);
   }
 }

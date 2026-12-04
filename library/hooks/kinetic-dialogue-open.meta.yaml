@@ -1,0 +1,27 @@
+id: hok_kinetic-dialogue-open
+kind: hook
+file: hooks/kinetic-dialogue-open
+title: Open on a punchy line in kinetic type
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:30.508Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - visual-shock
+  hook.channel:
+    - mixed
+data:
+  pattern: Start mid-scene on a funny or dramatic line; its words pop in big, coloured and placed beside the speaker.
+  why: Instant energy and readability with sound off.
+  adapt_brand_a: A character's voice line from the game, animated word by word, then straight into gameplay.
+  examples:
+    - ref_penguins-kinetic-dialogue-edit

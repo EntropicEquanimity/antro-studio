@@ -21,6 +21,8 @@ whisper:                   # speech to text (whisper.cpp; installs itself into .
   model: medium.en         # English projects: tiny.en / base.en / small.en / medium.en
   multilingualModel: large-v3-turbo   # Chinese and Spanish projects: small / medium / large-v3-turbo
   language: en
+  referenceModel: small     # reference videos: multilingual model (English, Chinese, Spanish, ...)
+  referenceLanguage: auto   # detect the language per video
 toolsDir: .tools
 # browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own
 
