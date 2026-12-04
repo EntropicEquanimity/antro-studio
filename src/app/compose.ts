@@ -39,6 +39,8 @@ export interface Studio {
   /** Our own downloader, also used by `studio fetch` and its smoke test. */
   downloader: BuiltinDownloader;
   clock: Clock;
+  /** Rebuilds the search index from the sidecars when it was just created (fresh clone). Call once before use. */
+  ready(): Promise<void>;
   close(): void;
 }
 
@@ -99,5 +101,9 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const ideas = new Ideas(config.ideasDir, clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
-  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, clock, close: () => index.close() };
+  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, clock,
+    ready: async () => {
+      if (index.created) await library.reindex();
+    },
+    close: () => index.close() };
 }

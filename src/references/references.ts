@@ -99,13 +99,18 @@ export class References {
       data,
       addedBy: o.addedBy,
     });
-    if (o.deleteSource) await fs.rm(file, { force: true });
+    if (o.deleteSource) {
+      await fs.rm(file, { force: true });
+      await fs.rm(`${file}.16k.wav`, { force: true }); // the transcriber's audio copy
+    }
     return res.asset;
   }
 
   /** Download with the configured downloader, then addFile with deleteSource (the video never outlives its analysis). */
   async addUrl(url: string, tmpDir: string, o: Omit<AddFileOptions, "url" | "deleteSource"> = {}): Promise<Asset> {
     const { file, info } = await this.downloader.download(url, tmpDir);
+    // Signed CDN links expire within days and are noise in the library.
+    if (info) delete info.thumbnail;
     try {
       return await this.addFile(file, { ...o, title: o.title ?? info?.title, url, source: info, deleteSource: true });
     } catch (e) {
