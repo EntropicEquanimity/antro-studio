@@ -176,6 +176,9 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("ref_facet", "Set facets on a reference, hook or style. Values must be in the vocabulary; propose new ones to the person instead.", {
     id: z.string(), facets: z.record(z.string(), z.array(z.string())), replace: z.boolean().optional(),
   }, (a) => api.refFacet(a.id, a.facets, a.replace));
+  tool("ref_add_url", "Download a standout post (Instagram for now) with our own downloader, measure it (cuts, loudness, beats, transcript) and create its reference. The video is deleted after; stills are kept. Only for posts you flagged as standouts: there is a daily cap. Then fill its facets with ref_facet.", {
+    url: z.string(), title: z.string().optional(), slug: z.string().optional(),
+  }, (a) => api.refAddUrl(a.url, { title: a.title, slug: a.slug }));
   tool("style_list", "Names of the styles in library/styles.", {}, async () => api.styles());
 
   // ---------------------------------------------------------------- idea sources

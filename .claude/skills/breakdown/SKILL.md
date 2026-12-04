@@ -37,12 +37,20 @@ library, so other agents can sort and filter it (`studio ref list --where ... --
    top comments from the page text; seek the `<video>` element to sample frames (0.3 s, 1.5 s, then
    spread). Do not call a site's internal data endpoints.
 2. **Mark standouts for a deep dive.** Set `deepDive: {status: wanted, reason: ...}` on the few
-   references where audio, exact cut timing or a transcript would teach something new. The person
-   downloads those.
-3. **Downloaded file:** `studio ref add <file> --url <link> --slug <name>` measures duration,
-   aspect, cuts, average shot length and loudness, transcribes speech, measures beats, keeps a
-   contact sheet and key stills, and deletes the video (pass `--keep-source` only if the person asks). Then look at the stills in
-   `library/references/<slug>/` and fill the facets.
+   references where audio, exact cut timing or a transcript would teach something new.
+3. **Download standouts yourself** with our own downloader: `studio ref add <link>` (MCP
+   `ref_add_url`). It fetches the post (Instagram for now), keeps its metadata in `data.source`,
+   measures duration, aspect, cuts, average shot length and loudness, transcribes speech, measures
+   beats, keeps a contact sheet and key stills, and deletes the video. Only flagged standouts:
+   there is a daily cap (`downloader.dailyCap`), and you never download in bulk. Then look at the
+   stills in `library/references/<slug>/` and fill the facets.
+   - If it fails with `rate-limited`, stop downloading for the day. With `login-required`, the post
+     needs a signed-in account; tell the person. With `changed`, Instagram changed something: run
+     `studio fetch --smoke` and tell the person the extractor needs a fix. In all three cases the
+     person can still download the file by hand and run step 4.
+   - Other platforms (TikTok, X, Facebook, YouTube) are not supported yet: the person downloads those.
+4. **A file the person downloaded:** `studio ref add <file> --url <link> --slug <name>` does the
+   same from a file (pass `--keep-source` only if the person asks).
 
 ## Writing the breakdown
 

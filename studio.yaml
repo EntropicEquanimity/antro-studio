@@ -21,6 +21,16 @@ whisper:                   # speech to text (whisper.cpp; installs itself into .
   referenceModel: small     # reference videos: multilingual model (English, Chinese, Spanish, ...)
   referenceLanguage: auto   # detect the language per video
 toolsDir: .tools
+
+downloader:                # our own reference downloader (studio fetch, studio ref add <link>)
+  kind: builtin            # builtin = our extractors (Instagram for now); manual = you download files yourself
+  dailyCap: 20             # most downloads in any 24 hours; only flagged standouts, never bulk
+  delayMs: 3000            # gap between requests
+  # cookiesFile: instagram-cookies.txt   # ONLY a throwaway account's cookies.txt, never a brand account; git-ignore it
+  # instagram: { docId: "...", appId: "..." }   # override when Instagram changes them (see `studio fetch --smoke`)
+  smokeUrls:               # known public posts the weekly check extracts (never downloads)
+    - https://www.instagram.com/reel/Dc_PAzBS2Ez/
+    - https://www.instagram.com/reel/DgUxyTVufTQ/
 # browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own
 
 ideasDir: ideas            # idea backlog, one markdown card per idea (git-ignored)

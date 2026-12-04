@@ -41,6 +41,24 @@ export interface Config {
     referenceModel: string;
     referenceLanguage: string;
   };
+  /** Our own reference downloader (src/downloaders). */
+  downloader: {
+    /** "builtin" = our extractors; "manual" = the person downloads files and runs `ref add <file>`. */
+    kind: "builtin" | "manual";
+    /** Netscape cookies.txt of a throwaway account, if signed-out access gets blocked. Never a brand account. */
+    cookiesFile?: string;
+    /** Most downloads in any 24 hours. */
+    dailyCap: number;
+    /** Gap between requests. */
+    delayMs: number;
+    /** Where downloads land before analysis (deleted after). */
+    dir: string;
+    /** Download history for the daily cap. */
+    stateFile: string;
+    /** Known public posts the weekly smoke test extracts (never downloads). */
+    smokeUrls: string[];
+    instagram: { appId?: string; docId?: string };
+  };
   /** Downloaded tools (whisper.cpp, models). Git-ignored. */
   toolsDir: string;
   /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
@@ -94,6 +112,19 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
       language: String(raw.whisper?.language ?? "en"),
       referenceModel: String(raw.whisper?.referenceModel ?? "small"),
       referenceLanguage: String(raw.whisper?.referenceLanguage ?? "auto"),
+    },
+    downloader: {
+      kind: raw.downloader?.kind === "manual" ? "manual" : "builtin",
+      cookiesFile: raw.downloader?.cookiesFile ? rel(String(raw.downloader.cookiesFile)) : undefined,
+      dailyCap: Number(raw.downloader?.dailyCap ?? 20),
+      delayMs: Number(raw.downloader?.delayMs ?? 3000),
+      dir: rel(raw.downloader?.dir ?? ".cache/downloads"),
+      stateFile: rel(raw.downloader?.stateFile ?? ".cache/downloader.json"),
+      smokeUrls: (raw.downloader?.smokeUrls ?? []).map(String),
+      instagram: {
+        appId: raw.downloader?.instagram?.appId ? String(raw.downloader.instagram.appId) : undefined,
+        docId: raw.downloader?.instagram?.docId ? String(raw.downloader.instagram.docId) : undefined,
+      },
     },
     toolsDir: rel(raw.toolsDir ?? ".tools"),
     browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,
