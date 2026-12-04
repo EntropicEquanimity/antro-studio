@@ -1,4 +1,4 @@
-# Getting started (S0)
+# Getting started
 
 Needs Node 22.13 or newer and FFmpeg (ffmpeg and ffprobe on PATH, or set their paths in `studio.local.yaml`).
 
@@ -32,3 +32,35 @@ Files are copied into `library/<kind>/` (use `--move` to move them). Adding the 
     studio project hand-back <id>
 
 Agents set `STUDIO_ACTOR=agent:<name>` and add `--json` for machine-readable output. Gates in `studio.yaml` pause agents after Script and Review; recording always waits for the person.
+
+## Ideas and stage documents (S2)
+
+    studio idea add "Wall jumps finally feel good" --brand A --hook "I broke wall jumps for 3 days" --hook "Wall jumps: before vs after"
+    studio idea list
+    studio idea promote <idea id>
+    studio games --since "14 days ago"
+    studio doc show <id> script
+    studio doc write <id> script my-script.md
+    studio script check <id>
+    studio record-sheet <id>
+    studio project list --waiting
+
+Agents do most of this through MCP; see [AGENTS.md](AGENTS.md). Idea cards live in `ideas/`. `gameDirs` in `studio.yaml` lists the game folders agents may read git history from (read-only).
+
+## Making a short (S1)
+
+    studio media add <id> D:\Captures\walljump.mp4 D:\Captures\walljump2.mp4 --role capture
+    studio media add <id> D:\Recordings\walljump-vo.wav --role voice
+    studio transcribe <id>
+    studio assemble <id> --title "I fixed wall jumps"
+    studio render <id>
+    studio render <id> --final
+    studio check <id>
+
+- `transcribe` uses whisper.cpp. The first run downloads whisper.cpp and the `medium.en` model into `.tools/` (about 1.5 GB). It writes `transcript.json`, which you can fix by hand before assembling.
+- `assemble` cuts the silences out of the voice, covers it with the capture clips, adds captions, a title, music (least used publishable track matching the style's moods) and whoosh SFX on cuts. It writes `timeline.json`, which you or an agent can edit. Options: `--style`, `--music <asset id>`, `--no-music`, `--no-sfx`.
+- `render` makes `renders/preview.mp4` (half size). `--final` makes `renders/final.mp4` at full size. Hard checks (length, caption safe zone, hook text in the first second, no black frames, licences, loudness, true peak, resolution) run before and after. A blocking failure exits with code 2 and is saved in `checks.json`.
+- Remotion downloads its own headless Chrome on the first render. To use an installed Chrome instead, set `browserExecutable` in `studio.local.yaml` or the `STUDIO_BROWSER` environment variable.
+- Captions use the style's Google Font. Offline, the render warns and falls back to a system font.
+
+Styles live in `library/styles/` and formats in `library/formats/formats.yaml`.

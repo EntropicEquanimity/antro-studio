@@ -13,3 +13,15 @@ brands:
     gates: { script: pause, review: pause }
   B:                       # interesting topics
     gates: { script: pause, review: pause }
+
+whisper:                   # speech to text (whisper.cpp; installs itself into .tools on first use)
+  version: 1.7.6
+  model: medium.en         # tiny.en / base.en / small.en / medium.en / large-v3-turbo
+  language: en
+toolsDir: .tools
+# browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own
+
+ideasDir: ideas            # idea backlog, one markdown card per idea (git-ignored)
+gameDirs:                  # agents read git history here (read-only) for devlog ideas; active first
+  - { path: "C:/GameDev", active: true }
+  - { path: "D:/GameDev", active: false }

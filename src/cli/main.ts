@@ -2,17 +2,25 @@
 import "./quiet.js";
 import { Command, Option } from "commander";
 import YAML from "yaml";
+import { StudioApi, type ProjectView } from "../api/api.js";
 import { compose, type Studio } from "../app/compose.js";
 import type { Format } from "../config/config.js";
 import { isKind, KINDS } from "../library/kinds.js";
 import type { AddOutcome } from "../library/library.js";
 import type { AssetKind, LicenseStatus, SearchHit } from "../library/types.js";
-import { ProjectError, type Project } from "../projects/projects.js";
 import type { Violation } from "../library/taxonomy.js";
+import type { Project } from "../projects/projects.js";
+import { readFileSync } from "node:fs";
+import type { Idea } from "../ideas/ideas.js";
 
 // Who is acting. Agents set STUDIO_ACTOR=agent:<name>; the person leaves it unset.
-// (Real enforcement arrives with per-agent tokens on the local API in S2.)
-const actor = process.env.STUDIO_ACTOR?.trim() || "person";
+// The rules for agents live in StudioApi. The MCP server always acts as an agent.
+// Inside a Claude Code session (CLAUDECODE is set) the CLI always acts as an agent, so an
+// agent's shell command can never use the person's powers (passing gates, licences, take over).
+const envActor = process.env.STUDIO_ACTOR?.trim();
+const actor = process.env.CLAUDECODE
+  ? envActor && envActor !== "person" ? envActor : "agent:claude-code"
+  : envActor || "person";
 
 const program = new Command()
   .name("studio")
@@ -36,6 +44,10 @@ async function withStudio<T>(fn: (s: Studio) => Promise<T>): Promise<T> {
   } finally {
     s.close();
   }
+}
+
+function withApi<T>(fn: (api: StudioApi) => Promise<T>): Promise<T> {
+  return withStudio((s) => fn(new StudioApi(s, actor)));
 }
 
 function print(data: unknown, human: () => void): void {
@@ -140,20 +152,9 @@ lib
   .option("--license-type <type>")
   .option("--proof <text>")
   .action(async (id: string, o) => {
-    const a = await withStudio(async (s) => {
-      const cur = await s.library.get(id);
-      if (!cur) throw new Error(`no asset ${id}`);
-      return s.library.update(id, {
-        tags: uniq([...cur.tags, ...(o.tag ?? [])]),
-        mood: uniq([...cur.mood, ...(o.mood ?? [])]),
-        license: {
-          ...cur.license,
-          ...(o.license ? { status: o.license } : {}),
-          ...(o.licenseType ? { type: o.licenseType } : {}),
-          ...(o.proof ? { proof: o.proof } : {}),
-        },
-      });
-    });
+    const a = await withApi((api) =>
+      api.libTag(id, { tags: o.tag, mood: o.mood, license: { status: o.license, type: o.licenseType, proof: o.proof } }),
+    );
     print(a, () => console.log(`updated ${a.id}: tags [${a.tags.join(", ")}], mood [${a.mood.join(", ")}], licence ${a.license.status}`));
   });
 
@@ -177,20 +178,21 @@ project
   .option("--style <style>")
   .option("--parent <id>", "the long video a short is cut from")
   .action(async (o) => {
-    const p = await withStudio((s) =>
-      s.projects.create({ title: o.title, brand: o.brand, format: o.format as Format, style: o.style, parent: o.parent, actor }),
+    const v = await withApi((api) =>
+      api.projectNew({ title: o.title, brand: o.brand, format: o.format as Format, style: o.style, parent: o.parent }),
     );
-    print(p, () => printProject(p));
+    print(v, () => printView(v));
   });
 
 project
   .command("list")
   .description("all projects, newest first")
-  .action(async () => {
-    const ps = await withStudio((s) => s.projects.list());
-    print(ps, () => {
-      if (!ps.length) return console.log("no projects yet");
-      for (const p of ps) {
+  .option("--waiting", "only projects waiting for the person")
+  .action(async (o) => {
+    const vs = await withApi((api) => api.projectList({ waiting: o.waiting }));
+    print(vs, () => {
+      if (!vs.length) return console.log(o.waiting ? "nothing is waiting for you" : "no projects yet");
+      for (const { project: p } of vs) {
         const cur = p.stages.find((x) => x.status === "active" || x.status === "awaiting_person");
         const where = cur ? `${cur.name}${cur.status === "awaiting_person" ? " (waiting for you)" : ""}` : "finished";
         console.log(`${p.id}  ${p.brand}  ${p.format.padEnd(8)} ${where.padEnd(28)} ${p.title}`);
@@ -202,8 +204,8 @@ project
   .command("status")
   .argument("<id>")
   .action(async (id: string) => {
-    const p = await withStudio((s) => s.projects.get(id));
-    print(p, () => printProject(p));
+    const v = await withApi((api) => api.projectStatus(id));
+    print(v, () => printView(v));
   });
 
 project
@@ -212,8 +214,8 @@ project
   .argument("<id>")
   .option("--note <text>")
   .action(async (id: string, o) => {
-    const p = await withStudio((s) => s.projects.advance(id, actor, o.note));
-    print(p, () => printProject(p));
+    const v = await withApi((api) => api.advance(id, o.note));
+    print(v, () => printView(v));
   });
 
 project
@@ -223,8 +225,8 @@ project
   .argument("<stage>")
   .requiredOption("--note <text>")
   .action(async (id: string, stage: string, o) => {
-    const p = await withStudio((s) => s.projects.sendBack(id, stage, actor, o.note));
-    print(p, () => printProject(p));
+    const v = await withApi((api) => api.sendBack(id, stage, o.note));
+    print(v, () => printView(v));
   });
 
 project
@@ -232,9 +234,8 @@ project
   .description("lock the project from agents (person only)")
   .argument("<id>")
   .action(async (id: string) => {
-    personOnly("take-over");
-    const p = await withStudio((s) => s.projects.takeOver(id));
-    print(p, () => console.log(`${p.id} is yours; agents cannot change it until you hand it back`));
+    const v = await withApi((api) => api.takeOver(id));
+    print(v, () => console.log(`${id} is yours; agents cannot change it until you hand it back`));
   });
 
 project
@@ -243,9 +244,214 @@ project
   .argument("<id>")
   .option("--note <text>")
   .action(async (id: string, o) => {
-    personOnly("hand-back");
-    const p = await withStudio((s) => s.projects.handBack(id, o.note));
-    print(p, () => console.log(`${p.id} handed back to agents`));
+    const v = await withApi((api) => api.handBack(id, o.note));
+    print(v, () => console.log(`${id} handed back to agents`));
+  });
+
+// ---------------------------------------------------------------- production (stages 5-7)
+const media = program.command("media").description("raw recordings of a project");
+
+media
+  .command("add")
+  .description("copy a voiceover or capture footage into the project")
+  .argument("<project>")
+  .argument("<files...>")
+  .addOption(new Option("--role <role>").choices(["voice", "capture"]).makeOptionMandatory())
+  .action(async (id: string, files: string[], o) => {
+    const out = await withApi((api) => api.mediaAdd(id, files, o.role));
+    print(out, () => out.forEach((f) => console.log(`added ${f}`)));
+  });
+
+program
+  .command("transcribe")
+  .description("words with timings for the project's voiceover (installs whisper.cpp on first use)")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.transcribe(id));
+    print(r, () => console.log(`${r.words} words in ${r.file}`));
+  });
+
+program
+  .command("assemble")
+  .description("build timeline.json: cut silences, captions, capture clips, music, SFX, hook title")
+  .argument("<project>")
+  .option("--style <name>", "style from library/styles (default: the project's, else devlog-punchy)")
+  .option("--music <id>", "music asset id (default: least used publishable track for the style's moods)")
+  .option("--no-music", "no music")
+  .option("--no-sfx", "no sound effects")
+  .option("--title <text>", "hook text shown at the start (default: the hook in script.md)")
+  .action(async (id: string, o) => {
+    const t = await withApi((api) =>
+      api.assemble(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
+    );
+    print(t, () =>
+      console.log(
+        `timeline: ${(t.durationMs / 1000).toFixed(1)} s, ${t.video.length} video clips, ${t.voice.length} voice pieces, ` +
+          `${t.captions.length} caption words, music ${t.music[0]?.assetId ?? "none"}, ${t.sfx.length} sfx`,
+      ),
+    );
+  });
+
+program
+  .command("render")
+  .description("render the timeline (preview: half size and fast; final: full size), then run the hard checks")
+  .argument("<project>")
+  .option("--final", "full quality")
+  .action(async (id: string, o) => {
+    const quality = o.final ? "final" : "preview";
+    let last = -1;
+    const res = await withApi((api) =>
+      api.render(id, quality, (f) => {
+        const pct = Math.floor(f * 10) * 10;
+        if (!json() && pct !== last) {
+          last = pct;
+          process.stderr.write(`rendering ${pct}%\r`);
+        }
+      }),
+    );
+    print(res, () => {
+      console.log(`\n${res.file}`);
+      printChecks(res.report.results);
+    });
+    if (!res.report.pass) process.exitCode = 2;
+  });
+
+program
+  .command("check")
+  .description("run the hard checks on the timeline and the latest render")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.check(id));
+    print(r, () => printChecks(r.results));
+    if (!r.pass) process.exitCode = 2;
+  });
+
+// ---------------------------------------------------------------- ideas (stage 1)
+const idea = program.command("idea").description("the idea backlog: one card per idea in ideas/");
+
+idea
+  .command("add")
+  .description("add an idea card")
+  .argument("<title>")
+  .requiredOption("--brand <brand>")
+  .addOption(new Option("--format <format>").choices(["long", "short", "carousel"]).default("short"))
+  .option("--hook <text>", "a hook option; repeatable", (v: string, prev: string[] = []) => prev.concat(v))
+  .option("--source <source>", 'e.g. "person", "git:MyGame"')
+  .option("--notes <text>")
+  .action(async (title: string, o) => {
+    const i = await withApi((api) => api.ideaAdd({ title, brand: o.brand, format: o.format, hooks: o.hook, source: o.source ?? (actor === "person" ? "person" : undefined), notes: o.notes }));
+    print(i, () => console.log(`added ${i.id}`));
+  });
+
+idea
+  .command("list")
+  .addOption(new Option("--status <status>").choices(["new", "promoted", "dropped"]))
+  .action(async (o) => {
+    const is = await withApi((api) => api.ideaList(o.status));
+    print(is, () => (is.length ? is.forEach(printIdea) : console.log("no ideas")));
+  });
+
+idea
+  .command("show")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const i = await withApi((api) => api.ideaGet(id));
+    print(i, () => {
+      printIdea(i);
+      i.hooks.forEach((h) => console.log(`    hook: ${h}`));
+      if (i.notes) console.log(`\n${i.notes}`);
+    });
+  });
+
+idea
+  .command("drop")
+  .argument("<id>")
+  .option("--note <text>", "why")
+  .action(async (id: string, o) => {
+    const i = await withApi((api) => api.ideaDrop(id, o.note));
+    print(i, () => console.log(`dropped ${i.id}`));
+  });
+
+idea
+  .command("promote")
+  .description("turn an idea into a project (it starts at Brief)")
+  .argument("<id>")
+  .option("--title <title>")
+  .option("--style <style>")
+  .action(async (id: string, o) => {
+    const v = await withApi((api) => api.ideaPromote(id, o));
+    print(v, () => printView(v));
+  });
+
+program
+  .command("games")
+  .description("recent commits in your game projects (read-only), for devlog ideas")
+  .option("--since <when>", 'git date, e.g. "14 days ago"', "14 days ago")
+  .action(async (o) => {
+    const repos = await withApi((api) => api.gameActivity(o.since));
+    print(repos, () => {
+      if (!repos.length) return console.log("no commits found; check gameDirs in studio.yaml");
+      for (const r of repos) {
+        console.log(`${r.name}${r.active ? "" : " (less active)"}  ${r.commits.length} commits  ${r.path}`);
+        for (const c of r.commits.slice(0, 8)) console.log(`  ${c.date.slice(0, 10)}  ${c.subject}`);
+      }
+    });
+  });
+
+// ---------------------------------------------------------------- stage documents
+const doc = program.command("doc").description("stage documents of a project: idea, brief, research, script, recording");
+
+doc
+  .command("show")
+  .argument("<project>")
+  .argument("<doc>")
+  .action(async (id: string, name: string) => {
+    const d = await withApi((api) => api.docRead(id, name));
+    print(d, () => console.log(d.text ?? `(no ${name} yet)`));
+  });
+
+doc
+  .command("write")
+  .description("replace a document with the contents of a file (- for stdin); history keeps every version")
+  .argument("<project>")
+  .argument("<doc>")
+  .argument("<file>")
+  .action(async (id: string, name: string, file: string) => {
+    const text = readFileSync(file === "-" ? 0 : file, "utf8");
+    const d = await withApi((api) => api.docWrite(id, name, text));
+    print(d, () => console.log(`wrote ${d.file}`));
+  });
+
+const script = program.command("script").description("script.md helpers");
+
+script
+  .command("check")
+  .description("hard checks on script.md: hook, variants, beats, estimated length")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.scriptCheck(id));
+    print(r, () => {
+      console.log(`about ${r.estimatedSeconds} s spoken`);
+      printChecks(r.results);
+    });
+    if (!r.pass) process.exitCode = 2;
+  });
+
+program
+  .command("record-sheet")
+  .description("make recording.md (voiceover and shot list) and recording.html (teleprompter) from script.md")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.recordSheet(id));
+    print(r, () => console.log(`${r.markdown}\n${r.html}`));
+  });
+
+program
+  .command("mcp")
+  .description("serve the studio's operations to agents over MCP (stdio); always acts as an agent")
+  .action(async () => {
+    const { serveStdio } = await import("../mcp/server.js");
+    await serveStdio(compose());
   });
 
 
@@ -356,8 +562,7 @@ ref
   .option("--copy <text>", "what to copy")
   .option("--avoid <text>", "what to avoid")
   .action(async (id: string, o) => {
-    personOnly("set a verdict");
-    const a = await withStudio((s) => s.references.setVerdict(id, { rating: o.rating, why: o.why, copy: o.copy, avoid: o.avoid }));
+    const a = await withApi((api) => api.refVerdict(id, { rating: o.rating, why: o.why, copy: o.copy, avoid: o.avoid }));
     const v = (a.data as any).verdict;
     print(a, () => console.log(`${id}: rating ${v.rating ?? "-"}, ${v.confirmed ? "confirmed, the judge will use it" : "not confirmed yet (needs rating and why)"}`));
   });
@@ -386,6 +591,11 @@ ref
   });
 
 // ---------------------------------------------------------------- output
+function printIdea(i: Idea): void {
+  const where = i.status === "promoted" ? ` -> ${i.project}` : i.status === "dropped" ? " (dropped)" : "";
+  console.log(`${i.id}  ${i.brand}  ${i.format.padEnd(8)} ${i.title}${where}`);
+}
+
 function printAdd(res: AddOutcome[]): void {
   let added = 0;
   for (const r of res) {
@@ -402,6 +612,13 @@ function printAdd(res: AddOutcome[]): void {
   console.log(`${added} added, ${res.filter((r) => r.status === "exists").length} already in the library, ${res.filter((r) => r.status === "skipped").length} skipped`);
 }
 
+function printChecks(results: { id: string; pass: boolean; severity: string; message: string }[]): void {
+  for (const r of results) {
+    const mark = r.pass ? "pass" : r.severity === "block" ? "FAIL" : "warn";
+    console.log(`  ${mark.padEnd(4)}  ${r.id.padEnd(18)} ${r.message}`);
+  }
+}
+
 function printHits(hits: SearchHit[]): void {
   if (!hits.length) return console.log("no matches");
   for (const h of hits) {
@@ -409,6 +626,12 @@ function printHits(hits: SearchHit[]): void {
     const used = h.useCount ? `used ${h.useCount}x` : "unused";
     console.log(`${h.id}  ${h.kind.padEnd(6)} ${dur.padStart(6)}  ${h.licenseStatus.padEnd(11)} ${used.padEnd(9)} ${h.title}  [${[...h.tags, ...h.mood].join(", ")}]`);
   }
+}
+
+function printView(v: ProjectView): void {
+  printProject(v.project);
+  if (v.notes.length) console.log(`  notes for ${v.stage?.name}:\n${v.notes.map((n) => `    - ${n}`).join("\n")}`);
+  if (v.files.length) console.log(`  files: ${v.files.join(", ")}`);
 }
 
 function printProject(p: Project): void {
@@ -445,15 +668,9 @@ function YAMLish(o: unknown): string {
   return YAML.stringify(o, { lineWidth: 0 });
 }
 
-function uniq(xs: string[]): string[] {
-  return [...new Set(xs)];
-}
 
-function personOnly(cmd: string): void {
-  if (actor !== "person") throw new ProjectError("person_only", `only the person can ${cmd}`);
-}
-
-program.parseAsync().catch((e: Error & { code?: string }) => {
+program.parseAsync().catch((e: Error & { code?: string; report?: { results: any[] } }) => {
+  if (e.report && !json()) printChecks(e.report.results);
   if (json()) console.error(JSON.stringify({ error: e.code ?? "error", message: e.message }));
   else console.error(`error: ${e.message}`);
   process.exitCode = 1;

@@ -32,6 +32,16 @@ export interface Config {
   brands: Record<string, BrandConfig>;
   /** Upper limit of judge revise rounds before asking the person (spec Q8). */
   maxReviseRounds: number;
+  /** whisper.cpp install and model (installed on first use into toolsDir). */
+  whisper: { version: string; model: string; language: string };
+  /** Downloaded tools (whisper.cpp, models). Git-ignored. */
+  toolsDir: string;
+  /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
+  browserExecutable?: string;
+  /** Idea cards (stage 1 backlog), one markdown file each. */
+  ideasDir: string;
+  /** Game project folders agents may read git history from (read-only). Active folders first. */
+  gameDirs: { path: string; active: boolean }[];
 }
 
 // Defaults in code, overrides in studio.yaml, then studio.local.yaml (not in git).
@@ -71,6 +81,17 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     stages: raw.stages ?? DEFAULT_STAGES,
     brands,
     maxReviseRounds: Number(raw.maxReviseRounds ?? 3),
+    whisper: {
+      version: String(raw.whisper?.version ?? "1.7.6"),
+      model: String(raw.whisper?.model ?? "medium.en"),
+      language: String(raw.whisper?.language ?? "en"),
+    },
+    toolsDir: rel(raw.toolsDir ?? ".tools"),
+    browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,
+    ideasDir: rel(raw.ideasDir ?? "ideas"),
+    gameDirs: (raw.gameDirs ?? []).map((g: any) =>
+      typeof g === "string" ? { path: g, active: true } : { path: String(g.path), active: g.active !== false },
+    ),
   };
 }
 
