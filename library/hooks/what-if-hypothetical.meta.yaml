@@ -1,0 +1,27 @@
+id: hok_what-if-hypothetical
+kind: hook
+file: hooks/what-if-hypothetical
+title: What if you tried the impossible?
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:30.546Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - what-if-hypothetical
+  hook.channel:
+    - mixed
+data:
+  pattern: "First line: 'If you tried to <absurd physical feat>...', shown failing in the first 2 s, then 'now if you...' escalations."
+  why: Curiosity gap with a visual answer; people stay to see if the plan works.
+  adapt_brand_a: "'If you tried to jump across this canyon in our game...' then escalate with in-game physics."
+  examples:
+    - ref_whatif-pole-vault-ford-ad

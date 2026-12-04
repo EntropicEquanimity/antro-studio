@@ -1,0 +1,27 @@
+id: hok_bait-and-switch-pivot
+kind: hook
+file: hooks/bait-and-switch-pivot
+title: Hook video that pivots into the pitch
+tags: []
+mood: []
+brands: []
+sha256: ""
+bytes: 0
+addedAt: 2026-12-04T15:54:30.243Z
+addedBy: agent:claude-code
+probe: {}
+license:
+  status: ok
+  type: own-notes
+uses: []
+facets:
+  hook.type:
+    - bait-and-switch
+  hook.channel:
+    - mixed
+data:
+  pattern: An unrelated, entertaining video carries the viewer; the final beat lands on the product as the punchline ('...and land at <store>').
+  why: The ad is the payoff of a joke, so it is watched and shared rather than skipped.
+  adapt_brand_a: Any absurd sim ends with '...which is exactly what you do in <game>. Wishlist now.'
+  examples:
+    - ref_whatif-pole-vault-ford-ad
