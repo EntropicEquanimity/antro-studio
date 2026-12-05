@@ -36,7 +36,6 @@ downloader:                # our own reference downloader (studio fetch, studio 
   smokeUrls:               # known public posts the weekly check extracts (never downloads)
     - https://www.instagram.com/reel/Dc_PAzBS2Ez/
     - https://www.instagram.com/reel/DgUxyTVufTQ/
-# browserExecutable: ""    # Chrome for rendering; leave unset and Remotion downloads its own
 
 ideasDir: ideas            # idea backlog, one markdown card per idea (git-ignored)
 gameDirs:                  # agents read git history here (read-only) for devlog ideas; active first

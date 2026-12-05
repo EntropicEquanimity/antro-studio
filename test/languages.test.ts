@@ -8,7 +8,7 @@ import { countUnits, languageInfo, parseLanguage } from "../src/i18n/language.js
 import { Projects } from "../src/projects/projects.js";
 import { checkScript, estimateMs, parseScript } from "../src/script/script.js";
 import { loadFormat, loadStyle, renderStyle } from "../src/styles/styles.js";
-import { fontStack } from "../src/timeline/types.js";
+import { pickFace } from "../src/render/fonts.js";
 import { normalizeWords, toScript } from "../src/transcribe/transcriber.js";
 import { fixedClock } from "../src/util/clock.js";
 
@@ -56,7 +56,7 @@ test("Chinese projects get a CJK fallback font behind the style's font", () => {
   const short = loadFormat(lib, "short");
   const tc = renderStyle(style, short, "zh-Hant");
   assert.deepEqual(tc.fontFallbacks, ["Noto Sans TC"]);
-  assert.match(fontStack(tc), /^Montserrat, "Noto Sans TC", "Arial Black", Impact, "Microsoft JhengHei"/);
+  assert.equal(pickFace("Noto Sans TC", 700).assName, "Noto Sans TC");
   assert.equal(renderStyle(style, short, "zh-Hans").fontFallbacks![0], "Noto Sans SC");
   assert.equal(renderStyle(style, short, "es").fontFallbacks, undefined);
 });
