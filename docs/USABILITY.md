@@ -1,0 +1,24 @@
+# Usability test plan for the web UI
+
+Goal: find where a designer or video editor who has never used a terminal gets stuck. Run it with 3 to 5 people. Do not explain anything first; say only the task, then watch and write down where they pause, misread a label or click the wrong thing. Do not help for 60 seconds.
+
+Setup: a fresh install (`install.ps1`), the "antro studio" desktop shortcut, a library with a few tracks, one idea card and one video waiting at Review.
+
+## Tasks
+
+1. **Open the studio and say what it wants from you.** Pass: they double-click the shortcut and name the waiting item from Home without help.
+2. **Start a new short video about a topic you pick.** Pass: they reach the video page in under a minute and say which channel they chose and why.
+3. **Read the script, change one line, save.** Pass: they find the Script tab, edit, press "Save my changes", and say whether it saved.
+4. **Watch the video and send it back asking for a faster opening.** Pass: they use "Send back with a note" and pick Edit or Script without being told which.
+5. **Find a calm piece of music and hear it.** Pass: they use Library, search or filter, and press play.
+6. **Say whether everything is set up.** Pass: they open Settings and name the one thing still missing.
+
+## What to record per task
+
+- Done alone, done with a hint, or failed.
+- Words they used for things (compare with our labels in `web/words.ts`).
+- Any label they misread. Change the label, not the person.
+
+## Rules for fixes
+
+Fix labels and order first, then layout. Anything that needs a sentence of explanation gets a clearer name or an inline hint instead. Re-test the failed tasks with two new people.

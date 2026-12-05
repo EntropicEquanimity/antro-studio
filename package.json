@@ -3,10 +3,10 @@
   "version": "0.0.1",
   "description": "Creative studio for antro: ideation, editing, taste judgement and asset library",
   "scripts": {
-    "build": "tsc -p .",
+    "build": "tsc -p . && tsx tools/build-ui.ts",
     "studio": "tsx src/cli/main.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit && tsc -p web --noEmit"
   },
   "repository": {
     "type": "git",
@@ -31,7 +31,8 @@
     "react-dom": "^19.3.1",
     "remotion": "^4.0.548",
     "yaml": "^2.9.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "esbuild": "^0.28.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
