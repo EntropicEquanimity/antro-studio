@@ -2,6 +2,7 @@ import { useState } from "react";
 import { post, get } from "./api";
 import { useLoad } from "./hooks";
 import { Err, Loading, useAction } from "./pages";
+import { Research } from "./research";
 
 /*
  * Ideas tab. Self-contained (own file, own idea-* styles, only the shared helpers) so it can move into
@@ -64,7 +65,7 @@ function IdeaCard({ i, busy, run }: { i: any; busy: boolean; run: (f: () => Prom
   );
 }
 
-export function Ideas() {
+export function Ideas({ section }: { section?: string }) {
   const { data, error, reload } = useLoad<any[]>("/ideas");
   const { data: meta } = useLoad<any>("/meta");
   const [title, setTitle] = useState("");
@@ -73,13 +74,27 @@ export function Ideas() {
   const [busy, err, run] = useAction(reload);
   if (!data || !meta) return <Loading error={error} />;
   const b = brand || meta.brands[0];
+  const research = section === "research";
   const shown = data.filter((i) => inView(i.status, view) && (!brand || i.brand === brand));
   return (
     <>
       <div className="row wrap">
         <h1 className="grow">Ideas</h1>
-        <AgentPrompt brand={b} />
+        {!research && <AgentPrompt brand={b} />}
       </div>
+      <div className="rs-sub">
+        <a className={`btn ${research ? "" : "primary"}`} href="#/ideas">Idea cards</a>
+        <a className={`btn ${research ? "primary" : ""}`} href="#/ideas/research">What's working</a>
+      </div>
+      {research ? (
+        <>
+          <div className="row wrap">
+            <span className="grow" />
+            <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>Brand {x}</option>)}</select>
+          </div>
+          <Research brand={b} key={b} />
+        </>
+      ) : <>
       <div className="row wrap">
         {VIEWS.map(([k, label]) => <button key={k} className={`btn ${view === k ? "primary" : ""}`} onClick={() => setView(k)}>{label} ({data.filter((i) => inView(i.status, k) && (!brand || i.brand === brand)).length})</button>)}
         <span className="grow" />
@@ -95,6 +110,7 @@ export function Ideas() {
         <input className="grow" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add your own idea" />
         <button className="btn" disabled={busy || !title.trim()}>Add</button>
       </form>
+      </>}
     </>
   );
 }

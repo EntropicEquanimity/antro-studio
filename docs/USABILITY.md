@@ -37,3 +37,10 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "Change one line in option 2, then use it." Success: finds "Edit first".
 - Task: "Which version needs the least new filming?" Success: reads the "new shots to film" badge.
 - Task: "Ask your helper for script options." Success: copies the text and understands it goes into Claude.
+
+## What's working (S7d)
+
+- Task: "Find out what is trending for your channel." Success: opens Ideas > What's working, understands the page is empty until the helper researches, and finds "Ask my helper to research".
+- Task: "Which topic is hottest right now?" Success: reads the heat bars without help.
+- Task: "Where does this claim come from?" Success: presses a source number and lands on the source.
+- Task: "Keep one of the videos it found as a reference." Success: presses "Save as reference" and later finds it under References.
