@@ -3,23 +3,37 @@ import { get, post } from "./api";
 import { useLoad } from "./hooks";
 import { Err, Loading, useAction } from "./pages";
 import { mmss } from "./words";
+import { Stars } from "./visuals";
 
 const token = () => document.querySelector<HTMLMetaElement>('meta[name="studio-token"]')?.content ?? "";
 const fileUrl = (p: string) => `/file/library/${p.split("/").map(encodeURIComponent).join("/")}`;
 
 export function References() {
   const [q, setQ] = useState("");
-  const { data, error } = useLoad<any[]>(`/references?q=${encodeURIComponent(q)}`);
+  const { data, error } = useLoad<any[]>("/style-groups");
+  const needle = q.trim().toLowerCase();
+  const hit = (g: any) => !needle || [g.title, g.description ?? "", ...Object.values(g.facets ?? {}).flat(), ...g.members.map((m: any) => m.title)].join(" ").toLowerCase().includes(needle);
   return (
     <>
       <h1>References</h1>
-      <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search references" />
+      <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search styles and references" />
       {!data ? <Loading error={error} /> : data.length === 0 ? <p className="empty">No references yet. Add one with <code>studio ref add &lt;link&gt;</code>.</p>
-        : data.map((h) => (
-          <div className="card" key={h.id}>
-            <div className="row"><a href={`#/reference/${h.id}`}><strong>{h.title}</strong></a></div>
-            <div className="row wrap">{Object.entries(h.facets ?? {}).flatMap(([k, vs]) => (vs as string[]).map((v) => <span className="tag" key={`${k}:${v}`}>{v}</span>))}</div>
-          </div>
+        : data.filter(hit).map((g) => (
+          <section className="cluster" key={g.id || "loose"}>
+            <header>
+              <h3>{g.title}</h3>
+              <span className="muted">{g.count} {g.count === 1 ? "video" : "videos"}</span>
+              {g.avgRating != null && <span title="Average of your ratings"><Stars n={Math.round(g.avgRating)} /></span>}
+            </header>
+            {g.description && <p className="muted">{g.description}</p>}
+            {g.frames.length > 0 && <div className="strip" aria-label="Frames from this group">{g.frames.map((f: string) => <span key={f}><img loading="lazy" src={fileUrl(f)} alt="" /></span>)}</div>}
+            <div className="row wrap">{Object.entries(g.facets ?? {}).flatMap(([k, vs]) => (vs as string[]).map((v) => <span className="tag" key={`${k}:${v}`} title={k}>{v}</span>))}</div>
+            <div className="members">{g.members.map((m: any) => (
+              <a className="member" key={m.id} href={`#/reference/${m.id}`} title={m.title}>
+                {m.still ? <img loading="lazy" src={fileUrl(m.still)} alt="" /> : <span />}{m.title}<Stars n={m.rating} />
+              </a>
+            ))}</div>
+          </section>
         ))}
     </>
   );
