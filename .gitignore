@@ -35,3 +35,5 @@ library/**/*.lottie
 /app/
 /backups/
 /.studio/
+# "What's working" reports are dated personal notes
+/library/research/

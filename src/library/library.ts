@@ -9,7 +9,7 @@ import type {
 } from "./types.js";
 
 /** Kinds that are written knowledge rather than media: the sidecar is the whole asset. */
-export const DOCUMENT_KINDS: readonly AssetKind[] = ["hook", "style", "reference", "rubric"];
+export const DOCUMENT_KINDS: readonly AssetKind[] = ["hook", "style", "reference", "rubric", "research"];
 
 export interface DocumentInput {
   kind: AssetKind;

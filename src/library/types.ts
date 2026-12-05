@@ -15,7 +15,8 @@ export type AssetKind =
   | "hook"
   | "style"
   | "reference"
-  | "rubric";
+  | "rubric"
+  | "research";
 
 /** How sure we are that an asset may be used in published, possibly monetized, content. */
 export type LicenseStatus = "ok" | "attribution" | "restricted" | "unknown";
