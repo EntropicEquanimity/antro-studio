@@ -29,6 +29,7 @@ library/**/*.lottie
 *cookies*.txt
 *.16k.wav
 /ideas/
+/niche/
 # release packaging output, and studio-home folders if a clone is used as a home
 /release/
 /app/

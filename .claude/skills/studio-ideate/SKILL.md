@@ -11,6 +11,7 @@ Goal: a few strong idea cards, not many weak ones. Each card is one video someon
 
 1. `game_activity` (default: the last 14 days). Active projects (C:\GameDev, including the Entro engine) come first, then the less active ones (D:\GameDev). Only read their history; never change anything in those folders.
 2. Look for moments that show **visible change** a player would care about: a mechanic that now feels good, a bug with a funny or dramatic failure, a before/after, a system finally working, a number that moved a lot, a hard problem solved. Skip refactors and chores unless there is a story in them.
+3. Call `niche_get` for the brand and keep ideas inside its niche, audience, tone and language. If `saved` is false, tell the person to fill in Settings > "What is each channel about?" and carry on with the starting point.
 3. Group related commits into one idea. One short is one moment.
 4. Run `idea_list` first so you don't repeat an idea that already exists, was promoted, or was dropped.
 

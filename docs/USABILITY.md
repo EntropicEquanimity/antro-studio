@@ -11,7 +11,8 @@ Setup: a fresh install (`install.ps1`), the "antro studio" desktop shortcut, a l
 3. **Read the script, change one line, save.** Pass: they find the Script tab, edit, press "Save my changes", and say whether it saved.
 4. **Watch the video and send it back asking for a faster opening.** Pass: they use "Send back with a note" and pick Edit or Script without being told which.
 5. **Find a calm piece of music and hear it.** Pass: they use Library, search or filter, and press play.
-6. **Say whether everything is set up.** Pass: they open Settings and name the one thing still missing.
+6. **Describe your channel.** Pass: they find "What is each channel about?" in Settings, fill in the first three boxes, and say what the helper will use it for.
+7. **Say whether everything is set up.** Pass: they open Settings and name the one thing still missing.
 
 ## What to record per task
 
