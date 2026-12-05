@@ -14,7 +14,12 @@ export const systemRunner: Runner = (cmd, args, o = {}) =>
   new Promise((resolve, reject) => {
     // npm is npm.cmd on Windows, which needs a shell.
     const shell = process.platform === "win32" && cmd === "npm";
-    const p = spawn(cmd, args, { cwd: o.cwd, env: o.env ?? process.env, shell, windowsHide: true });
+    // Run tools from the folder of the node that is running us first: with the installer's private
+    // Node, npm lives beside node.exe and is not on PATH.
+    const env = { ...(o.env ?? process.env) };
+    const pathKey = Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "PATH";
+    env[pathKey] = [path.dirname(process.execPath), env[pathKey]].filter(Boolean).join(path.delimiter);
+    const p = spawn(cmd, args, { cwd: o.cwd, env, shell, windowsHide: true });
     let stdout = "";
     let stderr = "";
     p.stdout.on("data", (d) => (stdout += d));

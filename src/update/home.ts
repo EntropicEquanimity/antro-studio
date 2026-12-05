@@ -45,8 +45,11 @@ export class StudioHome {
   writeLaunchers(): void {
     mkdirSync(this.dir, { recursive: true });
     writeFileSync(this.launcher, LAUNCHER_JS);
-    writeFileSync(path.join(this.dir, "studio.cmd"), `@echo off\r\nnode "%~dp0studio.mjs" %*\r\n`);
-    writeFileSync(path.join(this.dir, "studio-ui.cmd"), `@echo off\r\ntitle antro studio\r\nnode "%~dp0studio.mjs" ui\r\nif errorlevel 1 pause\r\n`);
+    // The installer (AntroStudioSetup.exe) drops its own copy of Node in <home>\\runtime; use it when
+    // it is there, otherwise whatever node is on PATH. Node's folder also holds npm, which updates need.
+    const usePrivateNode = `if exist "%~dp0runtime\\node.exe" set "PATH=%~dp0runtime;%PATH%"\r\n`;
+    writeFileSync(path.join(this.dir, "studio.cmd"), `@echo off\r\n${usePrivateNode}node "%~dp0studio.mjs" %*\r\n`);
+    writeFileSync(path.join(this.dir, "studio-ui.cmd"), `@echo off\r\ntitle antro studio\r\n${usePrivateNode}node "%~dp0studio.mjs" ui\r\nif errorlevel 1 pause\r\n`);
     const mcpFile = path.join(this.dir, ".mcp.json");
     let mcp: any = {};
     if (existsSync(mcpFile)) {
@@ -56,7 +59,8 @@ export class StudioHome {
         mcp = {};
       }
     }
-    mcp.mcpServers = { ...(mcp.mcpServers ?? {}), studio: { command: "node", args: [this.launcher, "mcp"], env: { STUDIO_ACTOR: "agent:claude" } } };
+    const privateNode = path.join(this.dir, "runtime", "node.exe");
+    mcp.mcpServers = { ...(mcp.mcpServers ?? {}), studio: { command: existsSync(privateNode) ? privateNode : "node", args: [this.launcher, "mcp"], env: { STUDIO_ACTOR: "agent:claude" } } };
     writeFileSync(mcpFile, JSON.stringify(mcp, null, 2) + "\n");
   }
 }

@@ -21,16 +21,25 @@ D:\antro-studio\
   .studio\                              update state, files waiting to merge
 ```
 
-**First install.** Download `install.ps1` from the newest `studio-v…` release and run:
+**First install.** Download `AntroStudioSetup.exe` from the newest `studio-v…` release (it is the first
+file under Assets) and open it. It needs no admin rights, no Node.js and no terminal: it copies the
+studio, its own private Node, and the signed release files into a folder (`D:\antro-studio` if that
+already exists, otherwise `antro-studio` in your user folder), adds Start menu and desktop icons, and
+runs the first-time setup. Then click the icon. Windows may say "Windows protected your PC" because
+the file is not code-signed; **More info**, then **Run anyway**. Uninstall from Windows Settings, Apps;
+projects, ideas and library are kept. The installer's Node lives in `<home>\runtime`, and the
+launchers and `.mcp.json` use it when it is there. Running an older installer over a newer install
+does not roll it back.
+
+For developers there is also `install.ps1` (needs Node.js 22.13 or newer):
 
 ```
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-It needs Node.js 22.13 or newer. Add `-StudioHome <folder>` to pick another home, or
-`-Adopt <clone>` to copy projects, ideas, library, `.tools` and `studio.local.yaml` from a git
-clone. Then run `D:\antro-studio\studio.cmd`, and open Claude Code in `D:\antro-studio` for
-the agents.
+Add `-StudioHome <folder>` to pick another home, or `-Adopt <clone>` to copy projects, ideas,
+library, `.tools` and `studio.local.yaml` from a git clone. Then run `D:\antro-studio\studio.cmd`,
+and open Claude Code in `D:\antro-studio` for the agents.
 
 **How updates arrive.** This works like Discord:
 

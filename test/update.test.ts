@@ -325,3 +325,25 @@ test("CLI: agents can read update status but not install, roll back or change th
     assert.match(r.out, /only the person can/);
   }
 });
+
+test("launchers use the installer's private Node when it is there", () => {
+  const dir = tmp("launch");
+  const home = new StudioHome(dir);
+  home.writeLaunchers();
+  assert.match(read(path.join(dir, "studio-ui.cmd")), /runtime\\node\.exe/);
+  assert.equal(JSON.parse(read(path.join(dir, ".mcp.json"))).mcpServers.studio.command, "node");
+  write(path.join(dir, "runtime", "node.exe"), "");
+  home.writeLaunchers();
+  assert.equal(JSON.parse(read(path.join(dir, ".mcp.json"))).mcpServers.studio.command, path.join(dir, "runtime", "node.exe"));
+});
+
+test("running an older installer does not roll an install back", () => {
+  const dir = tmp("older");
+  const home = new StudioHome(dir);
+  write(path.join(home.appDir("0.1.0"), "shipped-manifest.json"), "{}");
+  write(path.join(home.appDir("0.3.0"), "shipped-manifest.json"), "{}");
+  const o = { home, publicKey: "", asset: "antro-studio.tar.gz", clock: fixedClock("2026-12-04T10:00:00Z") };
+  setupHome({ ...o, version: "0.3.0", appRoot: home.appDir("0.3.0") });
+  setupHome({ ...o, version: "0.1.0", appRoot: home.appDir("0.1.0") });
+  assert.equal(home.current()?.version, "0.3.0");
+});
