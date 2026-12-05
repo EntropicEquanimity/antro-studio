@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { useLoad } from "./hooks";
+import { References, ReferencePage } from "./extras";
 import { Home, Ideas, Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
 
 function useRoute(): [string[], (h: string) => void] {
@@ -14,7 +15,7 @@ function useRoute(): [string[], (h: string) => void] {
   return [r, (h) => { location.hash = h; }];
 }
 
-const NAV: [string, string][] = [["", "Home"], ["projects", "Videos"], ["ideas", "Ideas"], ["library", "Library"], ["settings", "Settings"]];
+const NAV: [string, string][] = [["", "Home"], ["projects", "Videos"], ["ideas", "Ideas"], ["library", "Library"], ["references", "References"], ["settings", "Settings"]];
 
 function TopBar({ route }: { route: string[] }) {
   const { data } = useLoad<any>("/status");
@@ -48,6 +49,8 @@ function App() {
     case "new": page = <NewVideo />; break;
     case "ideas": page = <Ideas />; break;
     case "library": page = <Library />; break;
+    case "references": page = <References />; break;
+    case "reference": page = <ReferencePage id={route[1]} key={route[1]} />; break;
     case "settings": page = <Settings />; break;
     default: page = <p className="empty">That page does not exist. <a href="#/">Go home</a></p>;
   }

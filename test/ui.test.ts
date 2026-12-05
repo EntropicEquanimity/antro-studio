@@ -79,6 +79,33 @@ describe("web UI server", () => {
     assert.equal((await fetch(base() + "/file/project/x/project.json")).status, 404);
   });
 
+  it("adds an uploaded file to the library, and needs the token to do it", async () => {
+    const send = (name: string, token?: string) => fetch(base() + `/api/library/upload?name=${encodeURIComponent(name)}`, { method: "POST", headers: token ? { "x-studio-token": token } : {}, body: "not really audio" });
+    assert.equal((await send("calm.mp3")).status, 403);
+    const r = await send("calm.mp3", TOKEN);
+    assert.equal(r.status, 200);
+    assert.ok(["added", "skipped"].includes((await r.json()).status));
+    assert.equal((await fetch(base() + "/api/library/upload?name=", { method: "POST", headers: { "x-studio-token": TOKEN }, body: "x" })).status, 400);
+  });
+
+  it("lists references and rejects a verdict for a missing one", async () => {
+    const list = await call("GET", "/api/references");
+    assert.equal(list.status, 200);
+    assert.ok(Array.isArray(await list.json()));
+    assert.ok((await call("POST", "/api/references/ref_nope/verdict", { rating: 4, why: "x" })).status >= 400);
+  });
+
+  it("reports render progress, and an unknown video fails plainly", async () => {
+    const idle = await (await call("GET", "/api/projects/nope/render")).json();
+    assert.equal(idle.state, "idle");
+    const r = await call("POST", "/api/projects/nope/render", { quality: "preview" });
+    assert.equal(r.status, 200); // started in the background
+    await new Promise((x) => setTimeout(x, 50));
+    const after = await (await call("GET", "/api/projects/nope/render")).json();
+    assert.equal(after.state, "failed");
+    assert.ok(after.error);
+  });
+
   it("status lists the setup checklist and the local model", async () => {
     const s = await (await call("GET", "/api/status")).json();
     assert.ok(s.checks.some((c: any) => c.id === "ffmpeg"));
