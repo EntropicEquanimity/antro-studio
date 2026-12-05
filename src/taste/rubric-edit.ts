@@ -23,6 +23,18 @@ const text = (v: unknown, what: string): string => {
   return v.trim();
 };
 
+/** The key as the file spells it (5 or "5"), so an edit replaces the entry instead of adding a twin. */
+function anchorKey(doc: YAML.Document, criterion: number, n: string): string | number {
+  const map = doc.getIn(["criteria", criterion, "anchors"], true);
+  if (YAML.isMap(map)) {
+    for (const pair of map.items) {
+      const k = YAML.isScalar(pair.key) ? pair.key.value : pair.key;
+      if (String(k) === n) return k as string | number;
+    }
+  }
+  return Number(n);
+}
+
 /**
  * The person's rubric edit. Everything is checked first, nothing is half-applied. Comments in the
  * file survive, the version goes up by one, and the old file is kept in rubrics/history/.
@@ -62,7 +74,7 @@ export function saveRubric(libraryDir: string, name: string, patch: RubricPatch)
     if (c.question !== undefined && text(c.question, "A question") !== cur.question) sets.push([at("question"), c.question.trim()]);
     for (const [n, v] of Object.entries(c.anchors ?? {})) {
       if (!["1", "3", "5"].includes(n)) throw new Error(`no anchor ${n}`);
-      if (text(v, "A description") !== cur.anchors[Number(n) as 1 | 3 | 5]) sets.push([at("anchors", n), String(v).trim()]);
+      if (text(v, "A description") !== cur.anchors[Number(n) as 1 | 3 | 5]) sets.push([at("anchors", anchorKey(doc, i, n)), String(v).trim()]);
     }
   }
   if (!sets.length && !drops.length) return { version: rubric.version };

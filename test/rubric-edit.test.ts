@@ -53,6 +53,21 @@ describe("saveRubric", () => {
     assert.match(readFileSync(path.join(d, "rubrics", "A-short.yaml"), "utf8"), /# keep this comment/);
     assert.equal(readFileSync(path.join(d, "rubrics", "history", "A-short-v1.yaml"), "utf8"), YAML_TEXT);
   });
+  it("replaces an anchor in place instead of adding a twin key", () => {
+    const d = lib();
+    saveRubric(d, "A-short", { criteria: [{ id: "pacing", anchors: { 5: "very fast" } }] });
+    const file = path.join(d, "rubrics", "A-short.yaml");
+    let text = readFileSync(file, "utf8");
+    assert.equal((text.match(/very fast/g) ?? []).length, 1);
+    assert.equal((text.match(/^\s+5:/gm) ?? []).length, 2); // hook and pacing, one each
+    // a file that spells the keys as strings
+    writeFileSync(file, text.replace(/^(\s+)5: very fast/m, '$1"5": very fast'));
+    saveRubric(d, "A-short", { criteria: [{ id: "pacing", anchors: { 5: "lightning" } }] });
+    text = readFileSync(file, "utf8");
+    assert.equal((text.match(/lightning/g) ?? []).length, 1);
+    assert.doesNotMatch(text, /very fast/);
+    assert.equal(loadRubric(d, "A", "short").criteria[1].anchors[5], "lightning");
+  });
   it("does nothing when nothing changes", () => {
     const d = lib();
     assert.equal(saveRubric(d, "A-short", { passScore: 3.6, criteria: [{ id: "hook", weight: 3, minScore: 3 }] }).version, 1);

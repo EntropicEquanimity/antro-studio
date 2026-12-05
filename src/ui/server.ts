@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { pipeline } from "node:stream";
 import http from "node:http";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -71,6 +72,9 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (!allowedHosts().has(String(req.headers.host))) throw new HttpError(403, "unexpected host", "forbidden");
     const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
     const method = req.method ?? "GET";
+    // Nobody else's page may frame the studio (click-jacking).
+    res.setHeader("x-frame-options", "DENY");
+    res.setHeader("content-security-policy", "frame-ancestors 'none'");
     const origin = req.headers.origin;
     if (origin && !allowedHosts().has(new URL(origin).host)) throw new HttpError(403, "unexpected origin", "forbidden");
 
@@ -93,7 +97,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
-    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library", "references", "rubrics"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && ["projects", "ideas", "library", "references", "rubrics"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
@@ -191,7 +195,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
   async function status() {
     const update = await import("../update/index.js").then((m) => m.createUpdater(cfg).status()).catch((e: Error) => ({ error: e.message }));
     const antro = await api.antroStatus();
-    const checks = await setupChecks(cfg, llm, async () => antro.connected);
+    const checks = await setupChecks(cfg, llm, async () => antro.connected, antro.connected ? undefined : (antro as { error?: string }).error);
     return { antro, update, checks, ollama: await llm.status(), actor: api.actor };
   }
 
@@ -221,10 +225,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
         return void res.end();
       }
       res.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
-      return void createReadStream(file, { start, end }).pipe(res);
+      return void pipeline(createReadStream(file, { start, end }), res, () => undefined); // a closed player or a read error must not crash the server
     }
     res.writeHead(200, { "content-type": type, "accept-ranges": "bytes", "content-length": size });
-    createReadStream(file).pipe(res);
+    pipeline(createReadStream(file), res, () => undefined);
   }
 
   await new Promise<void>((resolve, reject) => {
