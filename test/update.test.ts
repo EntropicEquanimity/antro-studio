@@ -363,3 +363,26 @@ test("an update with the same package list reuses the installed packages instead
   await t.make("0.1.0").check();
   assert.equal(t.log.filter((l) => l.startsWith("npm")).length, 1);
 });
+
+test("the update timer keeps checking while the studio stays open, and stops when told", async () => {
+  const { startUpdateTimer } = await import("../src/update/index.js");
+  let n = 0;
+  const stop = startUpdateTimer(() => { n++; }, { firstMs: 5, everyMs: 20 });
+  await new Promise((r) => setTimeout(r, 120));
+  stop();
+  const seen = n;
+  assert.ok(seen >= 3, `checked repeatedly (${seen})`);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(n, seen, "no checks after stop");
+  // a check that throws must not break the studio
+  const stop2 = startUpdateTimer(() => { throw new Error("boom"); }, { firstMs: 1, everyMs: 5 });
+  await new Promise((r) => setTimeout(r, 20));
+  stop2();
+});
+
+test("GitHub listing picks studio tags next to antro tags and offers the newest one", async () => {
+  const rel = (tag: string, extra = {}) => ({ tag_name: tag, draft: false, prerelease: false, assets: [], body: "", html_url: "", published_at: "", ...extra });
+  const body = [rel("antro-v0.9.0"), rel("studio-v0.2.5"), rel("studio-v0.2.4"), rel("studio-v0.2.3"), rel("studio-v0.3.0-dev.1", { prerelease: true }), rel("studio-v0.2.6", { draft: true })];
+  const src = new GitHubReleases({ repo: "o/r", tagPrefix: "studio-", fetch: (async () => new Response(JSON.stringify(body))) as any });
+  assert.deepEqual((await src.list({ prerelease: false })).map((r) => r.version), ["0.2.5", "0.2.4", "0.2.3"]);
+});

@@ -343,10 +343,12 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     server.listen(port, "127.0.0.1", () => resolve());
   });
   port = (server.address() as { port: number }).port;
+  // The studio runs hidden for days, and the check at startup would be the only one: keep looking.
+  const stopChecks = await import("../update/index.js").then((m) => m.startUpdateTimer(() => m.checkInBackground(cfg))).catch(() => () => undefined);
   return {
     url: `http://127.0.0.1:${port}`,
     token,
-    close: () => new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections(); }),
+    close: () => new Promise<void>((r) => { stopChecks(); server.close(() => r()); server.closeAllConnections(); }),
   };
 }
 
