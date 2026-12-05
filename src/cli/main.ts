@@ -238,6 +238,29 @@ project
   });
 
 project
+  .command("poster")
+  .description("make (or reuse) a real frame of the project's video and print where it is")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.poster(id));
+    print(r, () => console.log(r.file ? `poster.jpg from ${r.source}` : r.error ?? "no video yet"));
+  });
+
+project
+  .command("board")
+  .description("every video by stage, with who holds it")
+  .option("--brand <name>")
+  .action(async (o) => {
+    const b = await withApi((api) => api.board({ brand: o.brand }));
+    print(b, () => {
+      for (const c of b.columns) {
+        const cards = b.cards.filter((x) => x.stage === c.name);
+        if (cards.length) console.log(`${c.title}\n${cards.map((x) => `  ${x.id}  ${x.title} (${x.holder})`).join("\n")}`);
+      }
+    });
+  });
+
+project
   .command("advance")
   .description("finish the current stage (gates may pause it for the person)")
   .argument("<id>")

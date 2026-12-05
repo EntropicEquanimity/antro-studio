@@ -121,6 +121,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
+      case "GET /board": return api.board({ brand: url.searchParams.get("brand") || undefined });
+      case "GET /projects/:id/poster": return api.poster(id);
       case "GET /projects": return api.projectList();
       case "POST /projects": return api.projectNew({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), language: b.language, style: b.style });
       case "GET /projects/:id": return projectDetail(id);
@@ -281,7 +283,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (decoded.startsWith("project/")) {
       const [, pid, ...rest] = decoded.split("/");
       sub = rest.join("/");
-      if (!/^[\w-]+$/.test(pid) || !/^(renders|review\/pack|media\/raw)\//.test(sub)) throw new HttpError(404, "not found", "not_found");
+      if (!/^[\w-]+$/.test(pid) || !/^(renders\/|review\/pack\/|media\/raw\/|poster\.jpg$)/.test(sub)) throw new HttpError(404, "not found", "not_found");
       root = studio.projects.folder(pid);
     } else if (decoded.startsWith("library/")) {
       root = cfg.libraryDir;

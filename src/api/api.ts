@@ -21,10 +21,24 @@ import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { ensurePoster, type PosterInfo } from "../media/poster.js";
 import { videoForJudge } from "../taste/judge-proxy.js";
 import { judgeWithVideo, type Runner } from "../taste/video-judge.js";
 import { dismissProposal, listProposals, saveRubric, type RubricPatch } from "../taste/rubric-edit.js";
 import { listRubrics, loadRubric, settleReview, type JudgeInput, type Review } from "../taste/rubric.js";
+
+export interface BoardCard {
+  id: string; title: string; brand: string; format: string; language?: string;
+  /** Stage name, or "done" once every stage is finished. */
+  stage: string;
+  holder: "agent" | "person" | "person_editing" | "done";
+  needsPerson: boolean;
+  /** File inside the project folder, served at /file/project/<id>/poster.jpg. */
+  poster?: string;
+  durationMs?: number;
+  score?: number; verdict?: string; notes: string[]; updatedAt?: string;
+}
+export interface Board { columns: { name: string; title: string }[]; cards: BoardCard[] }
 
 export interface ProjectView {
   project: Project;
@@ -312,6 +326,39 @@ export class StudioApi {
   async projectList(o: { waiting?: boolean } = {}): Promise<ProjectView[]> {
     const views = await Promise.all((await this.s.projects.list()).map((p) => this.view(p)));
     return o.waiting ? views.filter((v) => v.waitingForPerson) : views;
+  }
+
+  /** A real frame of the project's video (made once, cached). No video yet means no file. */
+  async poster(id: string): Promise<PosterInfo> {
+    await this.s.projects.get(id);
+    return ensurePoster(this.s.projects.folder(id), { ffmpeg: this.s.config.ffmpeg, ffprobe: this.s.config.ffprobe });
+  }
+
+  /**
+   * The pipeline board: one column per stage, one card per video with its poster, who holds it
+   * (the person, a helper, or the person editing by hand) and what is asked of the person.
+   * The web page, the CLI and MCP all read this.
+   */
+  async board(o: { brand?: string } = {}): Promise<Board> {
+    const views = await this.projectList();
+    const cards: BoardCard[] = [];
+    for (const v of views) {
+      const p = v.project;
+      if (o.brand && p.brand !== o.brand) continue;
+      const poster = await this.poster(p.id).catch((): PosterInfo => ({}));
+      const last = (await this.reviews(p.id).catch(() => [])).at(-1);
+      const finished = !v.stage;
+      const holder: BoardCard["holder"] = finished ? "done" : p.lockedBy ? "person_editing" : v.waitingForPerson || this.s.config.stages.find((d) => d.name === v.stage!.name)?.doneBy === "person" ? "person" : "agent";
+      cards.push({
+        id: p.id, title: p.title, brand: p.brand, format: p.format, language: p.language,
+        stage: v.stage?.name ?? "done", holder, needsPerson: v.waitingForPerson,
+        poster: poster.file ? `poster.jpg` : undefined, durationMs: poster.durationMs,
+        score: last ? Number(last.weighted) : undefined, verdict: last?.verdict, notes: v.notes,
+        updatedAt: p.events.at(-1)?.at,
+      });
+    }
+    const columns = this.s.config.stages.map((st) => ({ name: st.name, title: st.title }));
+    return { columns, cards };
   }
 
   async projectStatus(id: string): Promise<ProjectView> {

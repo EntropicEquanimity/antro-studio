@@ -145,6 +145,8 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     });
     return res;
   });
+  tool("poster", "Make (or reuse) a real frame of the project's video, saved as poster.jpg in the project folder. Returns the file, the source video and the duration. No video yet means no file.", { id: projectId }, (a) => api.poster(a.id));
+  tool("board", "Every video by pipeline stage, with who holds it (agent, person, person_editing), poster, score and what the person is asked. Optionally one brand.", { brand: brand.optional() }, (a) => api.board({ brand: a.brand }));
   tool("check", "Re-run the hard checks on the timeline and the latest render.", { id: projectId }, (a) => api.check(a.id));
 
   // ---------------------------------------------------------------- taste (stage 8)

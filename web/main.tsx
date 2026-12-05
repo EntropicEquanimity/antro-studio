@@ -6,7 +6,8 @@ import { BrandCtx, useBrand } from "./brand";
 import { Taste } from "./taste";
 import { References, ReferencePage } from "./extras";
 import { Ideas } from "./ideas";
-import { Home, Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
+import { HomeBoard, VideosPage } from "./board";
+import { Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
 
 function useRoute(): [string[], (h: string) => void] {
   const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -94,8 +95,8 @@ function App() {
   const railOn = rail === "auto" ? wide : rail === "open";
   let page: ReactNode;
   switch (route[0] ?? "") {
-    case "": page = <Home />; break;
-    case "projects": page = <Projects />; break;
+    case "": page = <HomeBoard />; break;
+    case "projects": page = <VideosPage />; break;
     case "project": page = <ProjectPage id={route[1]} tab={route[2]} key={route[1]} />; break;
     case "new": page = <NewVideo />; break;
     case "ideas": page = <Ideas />; break;
