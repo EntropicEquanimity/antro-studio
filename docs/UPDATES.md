@@ -41,6 +41,8 @@ Add `-StudioHome <folder>` to pick another home, or `-Adopt <clone>` to copy pro
 library, `.tools` and `studio.local.yaml` from a git clone. Then run `D:\antro-studio\studio.cmd`,
 and open Claude Code in `D:\antro-studio` for the agents.
 
+**Background and quit.** `studio ui` (and the desktop icon) starts the studio as a hidden background process and opens the browser, so closing a window never stops it; its log is `<home>\.studio\ui.log`. Stop it with Settings, Quit studio, or `studio stop`. Use `studio ui --foreground` to keep it in the terminal. Settings also has Check now, Install, Go back and the update mode, and the studio restarts itself on the new version after an install.
+
 **How updates arrive.** This works like Discord:
 
 1. The studio checks when it starts and every 6 hours. It checks in the background, so a
