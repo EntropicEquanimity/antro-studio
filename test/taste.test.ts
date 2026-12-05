@@ -182,3 +182,38 @@ test("review pack: frames at cuts, timed lines, audio levels, rubric", { skip: !
   assert.match(md, /No rated references match yet/);
   s.close();
 });
+
+async function atReviewWithPreview() {
+  const s = studio();
+  const r = await atReview(s);
+  mkdirSync(path.join(s.projects.folder(r.id), "renders"), { recursive: true });
+  writeFileSync(path.join(s.projects.folder(r.id), "renders", "preview.mp4"), "not a real video");
+  const api = new StudioApi(s, "agent:editor");
+  api.reviewPack = async () => ({ dir: "", index: "pack.md", frames: [], audio: { stepS: 0.5, rmsDb: [], quiet: [] } });
+  return { s, id: r.id, api };
+}
+
+test("the video judge: its review is checked and acted on like the stills judge's", async () => {
+  const { id, api } = await atReviewWithPreview();
+  const seen: string[][] = [];
+  api.videoRunner = async (bin, args) => { seen.push([bin, ...args.slice(2)]); return { stdout: "Here you go:\n" + JSON.stringify(judged(2, "revise")) }; };
+  const { review, project } = await api.reviewWatch(id);
+  assert.equal(review.verdict, "revise");
+  assert.equal(review.by, "agent:gemini-4-neon-high");
+  assert.deepEqual(seen[0], ["agy", "--model", "gemini-4-neon-high"]);
+  assert.notEqual(project.stage?.name, "review"); // sent back for the fixes
+});
+
+test("the video judge fails plainly and leaves the project at review for the stills judge", async () => {
+  const { id, api } = await atReviewWithPreview();
+  api.videoRunner = async () => { throw new Error("Antigravity (agy) is not installed or not on PATH"); };
+  await assert.rejects(api.reviewWatch(id), (e: any) => e.code === "video_judge_failed" && /stills judge can still review/.test(e.message));
+  assert.equal((await api.projectStatus(id)).stage?.name, "review");
+  assert.equal((await api.reviews(id)).length, 0);
+});
+
+test("the video judge can be switched off", async () => {
+  const { s, id, api } = await atReviewWithPreview();
+  s.config.videoJudge.enabled = false;
+  await assert.rejects(api.reviewWatch(id), (e: any) => e.code === "video_judge_off");
+});
