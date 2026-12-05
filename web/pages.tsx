@@ -1,3 +1,4 @@
+import { useBrand } from "./brand";
 import { ScriptOptions } from "./script-options";
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
@@ -43,7 +44,7 @@ function ProjectCard({ v }: { v: View }) {
   const ask = v.waitingForPerson && v.stage ? askFor(v.stage.name, v.stage.status) : undefined;
   return (
     <a className="card project" href={`#/project/${p.id}`}>
-      <div className="row"><strong>{p.title}</strong><span className="tag">Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span></div>
+      <div className="row"><strong>{p.title}</strong><span className={`tag brand${p.brand}`}>Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span></div>
       <Steps project={p} />
       {ask && <p className="ask">{ask.title}</p>}
       {p.lockedBy && <p className="muted">You are editing this yourself. Helpers are paused.</p>}
@@ -52,6 +53,7 @@ function ProjectCard({ v }: { v: View }) {
 }
 
 export function Home() {
+  const brand = useBrand();
   const { data, error } = useLoad<any>("/inbox");
   if (!data) return <Loading error={error} />;
   return (
@@ -63,7 +65,7 @@ export function Home() {
           <p className="muted">{data.running ? `${data.running} video(s) are being worked on.` : "Start something new, or turn an idea into a video."}</p>
         </div>
       )}
-      {data.waiting.map((v: View) => <ProjectCard key={v.project.id} v={v} />)}
+      {data.waiting.filter((v: View) => !brand.value || v.project.brand === brand.value).map((v: View) => <ProjectCard key={v.project.id} v={v} />)}
       <div className="grid">
         <a className="card stat" href="#/ideas"><strong>{data.ideas}</strong><span>new ideas</span></a>
         <a className="card stat" href="#/projects"><strong>{data.total}</strong><span>videos in total</span></a>
@@ -74,13 +76,14 @@ export function Home() {
 }
 
 export function Projects() {
+  const brand = useBrand();
   const { data, error } = useLoad<View[]>("/projects");
   if (!data) return <Loading error={error} />;
   return (
     <>
       <h1>Videos</h1>
       {data.length === 0 && <p className="empty">No videos yet. <a href="#/new">Start your first one</a>.</p>}
-      {[...data].reverse().map((v) => <ProjectCard key={v.project.id} v={v} />)}
+      {[...data].reverse().filter((v) => !brand.value || v.project.brand === brand.value).map((v) => <ProjectCard key={v.project.id} v={v} />)}
     </>
   );
 }
