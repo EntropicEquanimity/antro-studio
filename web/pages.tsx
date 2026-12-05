@@ -3,7 +3,7 @@ import { ScriptOptions } from "./script-options";
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
-import { MediaPanel, RenderPanel, UploadBox, VideoJudgeButton } from "./extras";
+import { MediaPanel, RenderPanel, VideoJudgeButton } from "./extras";
 import { NicheSettings } from "./niche";
 import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
@@ -232,56 +232,6 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
         </>
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className={`badge-who ${e.actor === "person" ? "me" : ""}`}>{e.actor === "person" ? "You" : String(e.actor).replace(/^agent:/, "")}</span> {e.verb.replace(/_/g, " ")}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""} <span className="muted">{ago(e.at)}</span></li>)}</ul>
         : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
-    </>
-  );
-}
-
-const KINDS: [string, string][] = [["", "Everything"], ["music", "Music"], ["sfx", "Sound effects"], ["hook", "Hooks"], ["style", "Styles"], ["reference", "References"], ["footage", "Footage"]];
-
-function Preview({ hit }: { hit: any }) {
-  const url = `/file/library/${hit.file.split("/").map(encodeURIComponent).join("/")}`;
-  if (["music", "sfx", "voice"].includes(hit.kind)) return <audio controls preload="none" src={url} />;
-  return null;
-}
-
-function AssetCard({ hit, onChange }: { hit: any; onChange: () => void }) {
-  const [sug, setSug] = useState<{ tags: string[]; description: string }>();
-  const [busy, err, run] = useAction();
-  return (
-    <div className="card">
-      <div className="row"><strong>{hit.title}</strong><span className="tag">{hit.kind}</span>{hit.durationMs ? <span className="muted">{mmss(hit.durationMs)}</span> : null}
-        {hit.licenseStatus !== "ok" && <span className="pill warn" title="Check the licence before publishing">licence: {hit.licenseStatus}</span>}</div>
-      <Preview hit={hit} />
-      <div className="row wrap">{hit.tags.map((t: string) => <span className="tag" key={t}>{t}</span>)}</div>
-      {sug ? (
-        <div className="suggest">
-          <p>Suggested tags: {sug.tags.join(", ") || "none"}{sug.description && <><br /><span className="muted">{sug.description}</span></>}</p>
-          <button className="btn" disabled={busy || !sug.tags.length} onClick={() => run(async () => { await post(`/library/${hit.id}/tags`, { tags: [...new Set([...hit.tags, ...sug.tags])] }); setSug(undefined); onChange(); })}>Add these tags</button>
-          <button className="btn" onClick={() => setSug(undefined)}>No thanks</button>
-        </div>
-      ) : (
-        <button className="btn small" disabled={busy} onClick={() => run(async () => setSug(await post(`/library/${hit.id}/suggest`)))} title="Uses the assistant running on this computer">Suggest tags</button>
-      )}
-      <Err msg={err} />
-    </div>
-  );
-}
-
-export function Library() {
-  const [q, setQ] = useState("");
-  const [kind, setKind] = useState("");
-  const path = `/library?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`;
-  const { data, error, reload } = useLoad<any[]>(path);
-  return (
-    <>
-      <h1>Library</h1>
-      <UploadBox onDone={reload} />
-      <div className="row wrap">
-        <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, mood or tag" />
-        {KINDS.map(([k, label]) => <button key={k} className={`btn ${kind === k ? "primary" : ""}`} onClick={() => setKind(k)}>{label}</button>)}
-      </div>
-      {!data ? <Loading error={error} /> : data.length === 0 ? <p className="empty">Nothing here yet. Add music and sounds with <code>studio lib add</code>, or drop them in your library folder.</p>
-        : data.map((h) => <AssetCard key={h.id} hit={h} onChange={reload} />)}
     </>
   );
 }

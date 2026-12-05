@@ -8,7 +8,7 @@ import { DOCS, isDocName, type DocName } from "../docs/docs.js";
 import type { NicheInput } from "../niche/niche.js";
 import type { Idea, IdeaStatus } from "../ideas/ideas.js";
 import type { AddOptions } from "../library/library.js";
-import type { AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
+import type { Asset, AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
 import type { AssembleOptions, MediaRole } from "../production/production.js";
 import { isPerson, ProjectError, type Project, type StageState } from "../projects/projects.js";
 import { normalizeReport, type ResearchInput, type ResearchReport } from "../research/research.js";
@@ -25,6 +25,7 @@ import { lastEdit, markUndone, recordEdit, readLog } from "../timeline/edits.js"
 import { buildCockpit, type Cockpit } from "../timeline/cockpit.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
 import { ensurePoster, type PosterInfo } from "../media/poster.js";
+import { ensurePeaks, ensureThumb, limiter } from "../media/visual.js";
 import { videoForJudge } from "../taste/judge-proxy.js";
 import { judgeWithVideo, type Runner } from "../taste/video-judge.js";
 import { dismissProposal, listProposals, saveRubric, type RubricPatch } from "../taste/rubric-edit.js";
@@ -593,6 +594,50 @@ export class StudioApi {
     });
   }
 
+
+  // ------------------------------------------------------------ pictures of the library
+
+  private readonly visualJobs = limiter(3);
+
+  private get visualDir(): string {
+    return path.join(path.dirname(this.s.config.indexFile), "visual");
+  }
+
+  /**
+   * What an asset looks or sounds like: a thumbnail (a real frame, a reference's still) and, for
+   * audio, waveform peaks 0..1. Made once with ffmpeg and cached next to the library index.
+   * Thumbnail paths are relative to the library folder.
+   */
+  async libVisual(id: string, buckets = 96): Promise<AssetVisual> {
+    const a = await this.libShow(id);
+    const lib = this.s.config.libraryDir;
+    const safe = a.id.replace(/[^\w.-]/g, "_");
+    const out: AssetVisual = { id: a.id, kind: a.kind, stills: await this.stillsOf(a) };
+    const abs = path.join(lib, a.file);
+    if (["music", "sfx", "voice"].includes(a.kind)) {
+      out.peaks = await this.visualJobs(() => ensurePeaks(this.s.config.ffmpeg, abs, buckets, path.join(this.visualDir, `${safe}.${buckets}.peaks.json`)));
+    } else if (/\.(mp4|mov|webm|mkv|m4v|png|jpe?g|webp|gif)$/i.test(a.file)) {
+      const t = await this.visualJobs(() => ensureThumb(this.s.config.ffmpeg, abs, path.join(this.visualDir, `${safe}.jpg`), Math.min(1, (a.probe.durationMs ?? 2000) / 4000)));
+      if (t) out.thumb = path.relative(lib, t).split(path.sep).join("/");
+    }
+    out.thumb ??= out.stills[0];
+    return out;
+  }
+
+  /** Stills of a reference, or the stills of the references behind a hook or style. */
+  private async stillsOf(a: Asset, depth = 0): Promise<string[]> {
+    const d = (a.data ?? {}) as { media?: unknown; examples?: unknown; members?: unknown };
+    const own = Array.isArray(d.media) ? d.media.map(String) : [];
+    if (own.length || depth > 0) return own;
+    const refs = [...(Array.isArray(d.examples) ? d.examples : []), ...(Array.isArray(d.members) ? d.members : [])].map(String);
+    const out: string[] = [];
+    for (const r of refs.slice(0, 4)) {
+      const ra = await this.s.library.get(r);
+      if (ra) out.push(...(await this.stillsOf(ra, depth + 1)).slice(0, 2));
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------ taste (stage 8)
 
   rubricGet(brand: string, format: string) {
@@ -722,6 +767,59 @@ export class StudioApi {
     return this.s.taste.abPick(id, p.brand, n, key, reason);
   }
 
+
+  /**
+   * Taste as pictures: per brand how often the judge agreed with the person (with a trend line),
+   * the judge's average score per rubric criterion, scores over time, and the person's recent A/B picks
+   * with a picture of what was chosen and what was passed over.
+   */
+  async tasteOverview(brand?: string): Promise<TasteOverview> {
+    const stats = await this.tasteStats();
+    const log = await this.s.taste.agreementLog(brand);
+    const brands = brand ? [brand] : [...new Set(log.map((r) => r.brand))].sort();
+    const agreement = brands.map((b) => {
+      const xs = log.filter((r) => r.brand === b);
+      const trend = xs.map((_, i) => { const w = xs.slice(Math.max(0, i - 9), i + 1); return w.filter((r) => r.agreed).length / w.length; });
+      const st = stats.find((s) => s.brand === b);
+      return { brand: b, total: xs.length, agreed: xs.filter((r) => r.agreed).length, rate: st?.rate ?? null, last10Rate: st?.last10Rate ?? null, flag: !!st?.flag, trend };
+    });
+    const criteria = new Map<string, { sum: number; n: number }>();
+    const scores: { at: string; weighted: number; brand: string }[] = [];
+    for (const p of await this.s.projects.list()) {
+      if (brand && p.brand !== brand) continue;
+      const reviews = await this.reviews(p.id).catch(() => [] as Review[]);
+      for (const r of reviews) {
+        scores.push({ at: r.at, weighted: Number(r.weighted), brand: p.brand });
+        for (const s of r.scores) { const c = criteria.get(s.criterion) ?? { sum: 0, n: 0 }; c.sum += s.score; c.n++; criteria.set(s.criterion, c); }
+      }
+    }
+    scores.sort((x, y) => x.at.localeCompare(y.at));
+    const titles = new Map<string, string>();
+    for (const name of listRubrics(this.s.config.libraryDir)) {
+      const [b, ...f] = name.split("-");
+      try { for (const c of loadRubric(this.s.config.libraryDir, b, f.join("-")).criteria) titles.set(c.id, c.title); } catch { /* skip a broken rubric */ }
+    }
+    const picks = await Promise.all((await Promise.all((brand ? [brand] : Object.keys(this.s.config.brands)).map((b) => this.s.taste.picks(b, 8)))).flat()
+      .sort((x, y) => y.at.localeCompare(x.at)).slice(0, 8).map(async (p) => ({
+        ...p,
+        poster: (await this.poster(p.project).catch((): PosterInfo => ({}))).file ? "poster.jpg" : undefined,
+        chosenVisual: await this.pickVisual(p.chosen),
+        rejectedVisual: await this.pickVisual(p.rejected[0]),
+      })));
+    return {
+      agreement,
+      criteria: [...criteria].map(([id, c]) => ({ id, title: titles.get(id) ?? id, average: c.sum / c.n, reviews: c.n })),
+      scores: scores.slice(-30),
+      picks,
+    };
+  }
+
+  /** A picture for an A/B value when it names a library asset. */
+  private async pickVisual(value?: string): Promise<string | undefined> {
+    if (!value || !/^[a-z]{3}_[\w-]+$/.test(value)) return undefined;
+    return (await this.libVisual(value).catch(() => undefined))?.thumb;
+  }
+
   tasteStats() {
     return this.s.taste.agreement();
   }
@@ -823,6 +921,46 @@ export class StudioApi {
     return by ? this.s.library.groupBy(by, query) : this.s.library.search(query);
   }
 
+
+  /**
+   * Style groups as clusters: each style with its member references, a strip of frames drawn from
+   * them, and the facets most of the members share. References without a style come last.
+   */
+  async styleGroups(): Promise<StyleGroup[]> {
+    const refs = await Promise.all(this.s.library.search({ kind: "reference", limit: 500 }).map((h) => this.s.library.get(h.id)));
+    const members = refs.filter((r): r is Asset => !!r);
+    const styles = await Promise.all(this.s.library.search({ kind: "style", limit: 200 }).map((h) => this.s.library.get(h.id)));
+    const groups: StyleGroup[] = [];
+    const used = new Set<string>();
+    const build = (id: string, title: string, description: string | undefined, own: Asset[], styleFacets: Record<string, string[]>): StyleGroup => {
+      const rated = own.map((m) => (m.data as { verdict?: { rating?: number } } | undefined)?.verdict?.rating).filter((x): x is number => typeof x === "number");
+      const share: Record<string, string[]> = {};
+      const counts = new Map<string, number>();
+      for (const m of own) for (const [k, vs] of Object.entries(m.facets ?? {})) for (const v of vs) counts.set(`${k}\u0000${v}`, (counts.get(`${k}\u0000${v}`) ?? 0) + 1);
+      for (const [key, n] of [...counts].sort((x, y) => y[1] - x[1])) {
+        const [k, v] = key.split("\u0000");
+        if (k === "style" || n < Math.max(1, Math.ceil(own.length / 2))) continue;
+        (share[k] ??= []).push(v);
+      }
+      const frames = own.flatMap((m) => ((m.data as { media?: string[] } | undefined)?.media ?? []).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).slice(0, 3));
+      return {
+        id, title, description, count: own.length, avgRating: rated.length ? rated.reduce((x, y) => x + y, 0) / rated.length : undefined,
+        facets: Object.keys(styleFacets).length ? styleFacets : share, frames: frames.slice(0, 12),
+        members: own.map((m) => ({ id: m.id, title: m.title, rating: (m.data as { verdict?: { rating?: number } } | undefined)?.verdict?.rating, still: ((m.data as { media?: string[] } | undefined)?.media ?? [])[0] })),
+      };
+    };
+    for (const st of styles) {
+      if (!st) continue;
+      const own = members.filter((m) => m.facets?.style?.includes(st.id));
+      own.forEach((m) => used.add(m.id));
+      const f = Object.fromEntries(Object.entries(st.facets ?? {}).filter(([k]) => k !== "style" && k !== "fit"));
+      groups.push(build(st.id, st.title, st.description, own, f));
+    }
+    const loose = members.filter((m) => !used.has(m.id));
+    if (loose.length) groups.push(build("", "Not in a style group yet", undefined, loose, {}));
+    return groups;
+  }
+
   async refFacet(id: string, facets: Record<string, string[]>, replace = false) {
     const r = await this.s.references.setFacets(id, facets, replace);
     if (r.violations.length) throw new ProjectError("vocabulary", `not in library/taxonomy.yaml: ${r.violations.map((v) => `${v.facet}${v.value ? "=" + v.value : ""}`).join(", ")}`);
@@ -889,6 +1027,20 @@ export class StudioApi {
     if (!isDocName(doc)) throw new ProjectError("unknown_doc", `unknown document ${doc}; one of ${Object.keys(DOCS).join(", ")}`);
     return doc;
   }
+}
+
+
+export interface AssetVisual { id: string; kind: AssetKind; thumb?: string; stills: string[]; peaks?: number[] }
+export interface StyleGroup {
+  id: string; title: string; description?: string; count: number; avgRating?: number;
+  facets: Record<string, string[]>; frames: string[];
+  members: { id: string; title: string; rating?: number; still?: string }[];
+}
+export interface TasteOverview {
+  agreement: { brand: string; total: number; agreed: number; rate: number | null; last10Rate: number | null; flag: boolean; trend: number[] }[];
+  criteria: { id: string; title: string; average: number; reviews: number }[];
+  scores: { at: string; weighted: number; brand: string }[];
+  picks: { at: string; project: string; brand: string; topic: string; chosen: string; rejected: string[]; reason?: string; poster?: string; chosenVisual?: string; rejectedVisual?: string }[];
 }
 
 export type { AssetKind };

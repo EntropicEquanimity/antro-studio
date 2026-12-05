@@ -597,6 +597,19 @@ ab
 const taste = program.command("taste").description("rubrics, judge agreement and lessons");
 
 taste
+  .command("overview")
+  .description("taste as numbers behind the Taste page: agreement trend, average score per criterion, recent picks")
+  .option("--brand <name>")
+  .action(async (o) => {
+    const t = await withApi((api) => api.tasteOverview(o.brand));
+    print(t, () => {
+      for (const a of t.agreement) console.log(`brand ${a.brand}: agreed ${a.agreed}/${a.total}, last 10 ${a.last10Rate == null ? "-" : Math.round(a.last10Rate * 100) + "%"}`);
+      for (const c of t.criteria) console.log(`${c.title}: ${c.average.toFixed(1)} over ${c.reviews} reviews`);
+      console.log(`${t.picks.length} recent picks`);
+    });
+  });
+
+taste
   .command("stats")
   .description("how often the judge agreed with you, per brand")
   .action(async () => {
@@ -677,9 +690,26 @@ program
     print(d, () => console.log(`saved ${d.file}\nnext: studio ref add ${d.file} --url ${url}   (or just: studio ref add ${url})`));
   });
 
+lib
+  .command("visual")
+  .description("thumbnail and waveform peaks of one asset (made once, cached)")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const v = await withApi((api) => api.libVisual(id));
+    print(v, () => console.log(v.thumb ? `thumbnail ${v.thumb}` : v.peaks ? `waveform of ${v.peaks.length} peaks` : "nothing to show"));
+  });
+
 const ref = program
   .command("ref")
   .description("reference videos broken down into sortable facets, grouped into styles, with reusable hooks");
+
+ref
+  .command("groups")
+  .description("style groups with their member references and shared facets")
+  .action(async () => {
+    const g = await withApi((api) => api.styleGroups());
+    print(g, () => { for (const x of g) console.log(`${x.title} (${x.count})${x.avgRating ? `, rated ${x.avgRating.toFixed(1)}` : ""}`); });
+  });
 
 ref
   .command("add")

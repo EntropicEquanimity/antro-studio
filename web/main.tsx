@@ -1,13 +1,23 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { useLoad } from "./hooks";
-import logo from "./logo.svg"; // swap web/logo.svg to change the sidebar logo
+import logo from "./logo.svg"; // swap web/logo.svg to change the sidebar logo and the browser tab icon
+
 import { BrandCtx, useBrand } from "./brand";
 import { Taste } from "./taste";
 import { References, ReferencePage } from "./extras";
 import { Ideas } from "./ideas";
 import { HomeBoard, VideosPage } from "./board";
-import { Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
+import { Library } from "./library";
+import { NewVideo, ProjectPage, Projects, Settings } from "./pages";
+
+// Browser tab icon comes from the same logo file.
+{
+  const link = document.querySelector<HTMLLinkElement>("link[rel=icon]") ?? document.head.appendChild(Object.assign(document.createElement("link"), { rel: "icon" }));
+  link.type = "image/svg+xml";
+  link.href = logo;
+}
+
 
 function useRoute(): [string[], (h: string) => void] {
   const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
