@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { StudioApi } from "../src/api/api.js";
+import { compose, type Studio } from "../src/app/compose.js";
+import { loadConfig } from "../src/config/config.js";
+import { Ollama, suggestTags } from "../src/ai/ollama.js";
+import { startUi, type UiServer } from "../src/ui/server.js";
+import { loadWebAssets } from "../src/ui/assets.js";
+
+const TOKEN = "t0ken";
+
+describe("web UI server", () => {
+  let studio: Studio, ui: UiServer, home: string;
+  const base = () => ui.url;
+  const call = (m: string, p: string, body?: unknown, h: Record<string, string> = {}) =>
+    fetch(base() + p, { method: m, headers: { "content-type": "application/json", "x-studio-token": TOKEN, ...h }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+  before(async () => {
+    home = mkdtempSync(path.join(tmpdir(), "studio-ui-"));
+    writeFileSync(path.join(home, "studio.yaml"), "port: 0\nantro: { url: http://127.0.0.1:9 }\n");
+    studio = compose(loadConfig(home));
+    const llm = { status: async () => ({ running: true, model: "m", installed: true, models: ["m"] }), generate: async () => '{"tags":["Synth","chill"],"description":"Calm synth."}' };
+    ui = await startUi(studio, new StudioApi(studio, "person"), { port: 0, token: TOKEN, llm, assets: await loadWebAssets() });
+  });
+  after(async () => { await ui.close(); studio.close(); });
+
+  it("serves the page with the token and a bundle that compiles", async () => {
+    const html = await (await fetch(base() + "/")).text();
+    assert.match(html, new RegExp(`content="${TOKEN}"`));
+    const js = await (await fetch(base() + "/app.js")).text();
+    assert.ok(js.length > 50_000, "react app bundled");
+  });
+
+  it("rejects foreign hosts and origins, and changes without the token", async () => {
+    const status = await new Promise<number>((resolve, reject) => {
+      http.get(base() + "/api/meta", { headers: { host: "evil.example" } }, (r) => { r.resume(); resolve(r.statusCode ?? 0); }).on("error", reject);
+    });
+    assert.equal(status, 403);
+    assert.equal((await call("GET", "/api/meta", undefined, { origin: "http://evil.example" })).status, 403);
+    assert.equal((await fetch(base() + "/api/projects", { method: "POST", body: "{}" })).status, 403);
+  });
+
+  it("runs the person's flow: new video, edit script, advance, send back", async () => {
+    const made = await (await call("POST", "/api/projects", { title: "Wall jumps", brand: "A", format: "short" })).json();
+    const id = made.project.id;
+    assert.equal((await call("PUT", `/api/projects/${id}/docs/script`, { text: "hello" })).status, 200);
+    const doc = await (await call("GET", `/api/projects/${id}/docs/script`)).json();
+    assert.equal(doc.text, "hello");
+    const adv = await (await call("POST", `/api/projects/${id}/advance`, {})).json();
+    assert.ok(adv.project.stages.some((s: any) => s.status === "done"));
+    const detail = await (await call("GET", `/api/projects/${id}`)).json();
+    assert.equal(detail.project.id, id);
+    const inbox = await (await call("GET", "/api/inbox")).json();
+    assert.equal(inbox.total, 1);
+    assert.equal((await call("POST", `/api/projects/${id}/take-over`)).status, 200);
+    assert.equal((await call("POST", `/api/projects/${id}/send-back`, { stage: "brief" })).status, 400);
+  });
+
+  it("returns plain errors for unknown things", async () => {
+    const r = await call("GET", "/api/projects/nope");
+    assert.ok(r.status >= 400 && (await r.json()).message);
+    assert.equal((await call("GET", "/api/nothing")).status, 404);
+  });
+
+  it("serves only whitelisted files, with ranges", async () => {
+    const lib = studio.config.libraryDir;
+    mkdirSync(lib, { recursive: true });
+    writeFileSync(path.join(lib, "a.mp3"), "0123456789");
+    writeFileSync(path.join(lib, "secret.yaml"), "x");
+    const r = await fetch(base() + "/file/library/a.mp3", { headers: { range: "bytes=2-4" } });
+    assert.equal(r.status, 206);
+    assert.equal(await r.text(), "234");
+    assert.equal((await fetch(base() + "/file/library/secret.yaml")).status, 404);
+    assert.equal((await fetch(base() + "/file/library/..%2Fstudio.yaml")).status, 404);
+    assert.equal((await fetch(base() + "/file/project/x/project.json")).status, 404);
+  });
+
+  it("status lists the setup checklist and the local model", async () => {
+    const s = await (await call("GET", "/api/status")).json();
+    assert.ok(s.checks.some((c: any) => c.id === "ffmpeg"));
+    assert.equal(s.antro.connected, false);
+    assert.equal(s.ollama.installed, true);
+  });
+});
+
+describe("local model helper", () => {
+  it("cleans suggested tags", async () => {
+    const r = await suggestTags({ status: async () => ({} as any), generate: async () => '{"tags":["Synth"," chill ","a","b","c","d","e"],"description":"x"}' }, { title: "t", kind: "music" });
+    assert.deepEqual(r.tags, ["synth", "chill", "a", "b", "c", "d"]);
+  });
+  it("survives junk and reports a missing Ollama", async () => {
+    assert.deepEqual(await suggestTags({ status: async () => ({} as any), generate: async () => "nope" }, { title: "t", kind: "music" }), { tags: [], description: "" });
+    const down = new Ollama("http://127.0.0.1:9", "gemma2:9b");
+    assert.equal((await down.status()).running, false);
+  });
+});

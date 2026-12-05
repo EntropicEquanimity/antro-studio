@@ -78,6 +78,8 @@ export interface Config {
   gameDirs: { path: string; active: boolean }[];
   /** The antro link (S4): antro on this PC, and the note added when a video uses Flow music. */
   antro: { url: string; aiMusicNote: string; syncMinutes: number };
+  /** Local LLM (Ollama) for cheap jobs: tagging, summaries. Empty model = off. */
+  ollama: { url: string; model: string };
   /** Self-update from the shared public releases repo (docs/UPDATES.md). */
   update: {
     repo: string;
@@ -165,6 +167,10 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
       url: String(raw.antro?.url ?? "http://127.0.0.1:7373"),
       aiMusicNote: String(raw.antro?.aiMusicNote ?? "Music: AI-generated with Google Flow."),
       syncMinutes: Number(raw.antro?.syncMinutes ?? 30),
+    },
+    ollama: {
+      url: String(raw.ollama?.url ?? "http://127.0.0.1:11434"),
+      model: String(raw.ollama?.model ?? "gemma2:9b"),
     },
     update: {
       repo: String(raw.update?.repo ?? "EntropicEquanimity/antro-releases"),
