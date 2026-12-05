@@ -119,6 +119,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
       case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
+      case "POST /projects/:id/video-judge": return api.reviewWatch(id);
       case "GET /projects/:id/render": return renders.get(id);
       case "GET /rubrics": return rubrics();
       case "PUT /rubrics/:id": return api.rubricSave(id, { passScore: b.passScore === undefined ? undefined : Number(b.passScore), criteria: Array.isArray(b.criteria) ? b.criteria : undefined });

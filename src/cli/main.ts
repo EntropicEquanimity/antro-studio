@@ -489,6 +489,15 @@ review
   });
 
 review
+  .command("watch")
+  .description("a judge that watches the real preview video (Antigravity), then submits its review; the stills judge stays as the fallback")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.reviewWatch(id));
+    print(r, () => console.log(`${r.review.verdict}, ${r.review.weighted}/5: ${r.review.summary}`));
+  });
+
+review
   .command("show")
   .description("the judge's latest review")
   .argument("<project>")
