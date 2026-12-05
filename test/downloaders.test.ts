@@ -288,7 +288,7 @@ test("separate video and audio streams are joined with ffmpeg", async (t) => {
   const { d } = downloaderWith({ ...PRODUCT, video_versions: [], video_dash_manifest: mpd }, { "/v.mp4": readFileSync(v), "/a.m4a": readFileSync(a) });
   const dir = tmp();
   const r = await d.download(`https://www.instagram.com/p/${CODE}/`, dir);
-  const streams = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", r.file], { encoding: "utf8" }).trim().split("\n").sort();
+  const streams = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", r.file], { encoding: "utf8" }).trim().split(/\r?\n/).sort();
   assert.deepEqual(streams, ["audio", "video"]);
   assert.ok(!existsSync(`${r.file}.video`) && !existsSync(`${r.file}.audio`));
 });
