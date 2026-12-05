@@ -33,8 +33,11 @@ A video passes at a weighted 3.6 out of 5, with every must-pass criterion met an
 - **Agreement**: when you approve or send back a project the judge reviewed, the studio logs whether you agreed (`library/lessons/agreement.jsonl`). `studio taste stats` shows the rate per brand. If the judge agreed less than 70% of the time over your last 10 decisions, it flags the rubric for review.
 - **Lessons**: the `studio-lessons` skill reads your hand edits (from each project's `history/`), your picks and the disagreements. It writes `library/lessons/<brand>.md`, which the judge reads every time, and proposes rubric changes when the lessons show the rubric is wrong.
 
+## Calibrating in the web UI
+
+The **Taste** page shows how often the judge agreed with you, lets you change the pass mark, weights, must-reach scores and wording of each rubric (each save makes a new version and keeps the old file in `library/rubrics/history/`), lists the changes agents suggested with a button to remove each one, and shows your recent A/B picks.
+
 ## Not yet
 
 - Antro's vetoes, retention and views feed in at S4.
-- Scoring a video yourself in about a minute (the calibration set) arrives with the web UI in S5.
 - A judge that watches real video (for example Gemini) can be added behind the same `review_submit` contract later.

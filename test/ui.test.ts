@@ -106,6 +106,23 @@ describe("web UI server", () => {
     assert.ok(after.error);
   });
 
+  it("shows the judge's agreement and rubrics, and lets the person edit one", async () => {
+    mkdirSync(path.join(studio.config.libraryDir, "rubrics"), { recursive: true });
+    writeFileSync(path.join(studio.config.libraryDir, "rubrics", "A-short.yaml"), ["name: A-short", "brand: A", "format: short", "version: 1", "passScore: 3.6", "criteria:", "  - id: hook", "    title: Hook", "    weight: 3", "    question: Q?", "    anchors: { 1: a, 3: b, 5: c }"].join(String.fromCharCode(10)) + String.fromCharCode(10));
+    const t = await (await call("GET", "/api/taste")).json();
+    assert.ok(Array.isArray(t.agreement) && Array.isArray(t.picks) && Array.isArray(t.proposals));
+    const rs = await (await call("GET", "/api/rubrics")).json();
+    assert.equal(rs[0].passScore, 3.6);
+    assert.equal((await call("PUT", "/api/rubrics/A-short", { passScore: 3.9 }, { "x-studio-token": "wrong" })).status, 403);
+    const ok = await call("PUT", "/api/rubrics/A-short", { passScore: 3.9, criteria: [{ id: "hook", weight: 4 }] });
+    assert.equal((await ok.json()).version, 2);
+    assert.equal((await (await call("GET", "/api/rubrics")).json())[0].criteria[0].weight, 4);
+    const bad = await call("PUT", "/api/rubrics/A-short", { passScore: 9 });
+    assert.equal(bad.status, 409);
+    assert.match((await bad.json()).message, /pass mark/);
+    assert.ok((await call("POST", "/api/rubrics/proposals/dismiss", { file: "x.md" })).status >= 400);
+  });
+
   it("status lists the setup checklist and the local model", async () => {
     const s = await (await call("GET", "/api/status")).json();
     assert.ok(s.checks.some((c: any) => c.id === "ffmpeg"));
