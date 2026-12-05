@@ -114,7 +114,7 @@ const DEFAULT_GATES: Record<string, Gate> = { script: "pause", review: "pause" }
 
 export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Config {
   const home = findHome(path.resolve(start));
-  const raw = { ...readYaml(path.join(home, "studio.yaml")), ...readYaml(path.join(home, "studio.local.yaml")) };
+  const raw = deepMerge(readYaml(path.join(home, "studio.yaml")), readYaml(path.join(home, "studio.local.yaml")));
   const rel = (p: string) => (path.isAbsolute(p) ? p : path.join(home, p));
   const libraryDir = rel(raw.libraryDir ?? "library");
   const brands: Record<string, BrandConfig> = {};
@@ -201,6 +201,16 @@ function findHome(start: string): string {
     if (up === dir) return start;
     dir = up;
   }
+}
+
+const isPlain = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Overlay `over` on `base`: objects merge key by key, anything else (lists, numbers, text) is replaced. */
+export function deepMerge(base: any, over: any): any {
+  if (!isPlain(base) || !isPlain(over)) return over === undefined ? base : over;
+  const out: Record<string, any> = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = k in base ? deepMerge(base[k], v) : v;
+  return out;
 }
 
 function readYaml(file: string): any {

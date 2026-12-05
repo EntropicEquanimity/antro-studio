@@ -174,6 +174,21 @@ test("sync: published, the person's edits, and a veto come back into the studio"
   assert.equal(t.antro.content.size, 1);
 });
 
+test("sync: one project failing does not stop the others", async () => {
+  const t = await setup();
+  await t.agent.handoff(t.id);
+  const item = [...t.antro.content.values()][0];
+  t.antro.approve(item.posts[0].id);
+  t.antro.publish(item.posts[0].id, "https://youtube.com/shorts/abc");
+  const real = t.antro.getContent.bind(t.antro);
+  let first = true;
+  (t.antro as any).getContent = async (id: string) => { if (first) { first = false; throw new Error("antro: boom"); } return real(id); };
+  await assert.rejects(t.agent.antroSync(t.id), /boom/, "a single project reports its error");
+  first = true;
+  const all = await t.agent.antroSync();
+  assert.ok(all.some((c) => c.to === "failed" && /boom/.test(c.note ?? "")), "failure is reported, not thrown");
+});
+
 test("HttpAntro: bearer token, antro's error shape, lists, and clear messages", async () => {
   const calls: { url: string; init: any }[] = [];
   const fetcher = (async (url: string, init: any) => {
