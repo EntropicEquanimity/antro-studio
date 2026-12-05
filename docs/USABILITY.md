@@ -30,3 +30,10 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "You liked this idea and want more like it." Success: finds "More like this" on the card.
 - Task: "Ask your helper for new ideas." Success: opens "Ask my helper for ideas", copies the text, understands it goes into Claude.
 - Task: "Turn the idea you like best into a video." Success: presses "Make a video" and lands on the new video.
+
+## Script options (S7c)
+
+- Task: "Your helper wrote three scripts for this video. Pick the one you like best." Success: compares the cards and presses "Use this one" without help.
+- Task: "Change one line in option 2, then use it." Success: finds "Edit first".
+- Task: "Which version needs the least new filming?" Success: reads the "new shots to film" badge.
+- Task: "Ask your helper for script options." Success: copies the text and understands it goes into Claude.

@@ -220,3 +220,31 @@ test("ideas: keep, drop, more-like-this and make-a-video log taste signals the a
   await assert.rejects(person.ideaPrompt("Z"), /unknown brand/);
   s.close();
 });
+
+test("script options: an agent saves drafts, the person compares and picks one, which becomes script.md", async () => {
+  const s = studio();
+  const person = new StudioApi(s, "person");
+  const agent = new StudioApi(s, "agent:test");
+  const v = await person.projectNew({ title: "Amateur Town", brand: "A", format: "short" });
+  const id = v.project.id;
+  const mk = (hook: string, shot: string) => `---\nhook: ${hook}\nhooks: [${hook}]\ntargetSeconds: 20\nstyle: devlog-punchy\n---\n## Hook\nVO: ${hook}.\nTEXT: BIG\nSHOT: ${shot}\n`;
+  assert.equal(await agent.scriptOptionsGet(id), undefined);
+  await assert.rejects(agent.scriptOptionsSet(id, { options: [{ title: "only one", markdown: mk("a", "x") }] }), /2 to 4/);
+  await assert.rejects(agent.scriptOptionsSet(id, { options: [{ title: "a", markdown: "no beats" }, { title: "b", markdown: "x" }] }), /script.md format/);
+  const set = await agent.scriptOptionsSet(id, { options: [
+    { title: "Well boss", pitch: "funny", markdown: mk("The well is my boss", "well clip") },
+    { title: "Friend ruins it", markdown: mk("My friend ruined my town", "NEW two players on one island") },
+    { title: "Satisfying", markdown: mk("Watch this snap", "wall snap") },
+  ] });
+  assert.equal(set!.options.length, 3);
+  assert.deepEqual(set!.options.map((o) => [o.newShots, o.haveShots]), [[0, 1], [1, 0], [0, 1]]);
+  assert.match(await person.scriptOptionsPrompt(id), /script_options_set/);
+  const checked = await person.scriptOptionPick(id, "2", { markdown: mk("My friend ruined my town twice", "NEW edited") });
+  assert.ok(checked.estimatedSeconds >= 0);
+  assert.match((await person.docRead(id, "script")).text ?? "", /twice/);
+  assert.equal((await person.scriptOptionsGet(id))!.pickedId, "2");
+  await assert.rejects(person.scriptOptionPick(id, "9"), /no script option/);
+  const fb = await agent.scriptFeedback("A");
+  assert.deepEqual([fb[0].picked, fb[0].edited, fb[0].options.length], ["Friend ruins it", true, 3]);
+  s.close();
+});
