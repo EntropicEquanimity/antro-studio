@@ -98,6 +98,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (method === "POST" && url.pathname === "/api/library/upload") return json(res, await upload(req, url));
     const mediaUp = method === "POST" ? url.pathname.match(/^\/api\/projects\/([\w-]+)\/media$/) : null;
     if (mediaUp) return json(res, await mediaUpload(req, url, mediaUp[1]));
+    const takeUp = method === "POST" ? url.pathname.match(/^\/api\/projects\/([\w-]+)\/voice\/take$/) : null;
+    if (takeUp) return json(res, await voiceTakeUpload(req, url, takeUp[1]));
     const body = method === "GET" ? {} : await readBody(req);
     const data = await route(method, url, body);
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
@@ -158,6 +160,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
       case "GET /projects/:id/media": return api.mediaList(id);
+      case "GET /projects/:id/voice": return api.voiceState(id);
+      case "POST /projects/:id/voice/pick": return api.voicePick(id, Number(b.line), Number(b.take));
+      case "POST /projects/:id/voice/discard": return api.voiceDiscard(id, Number(b.line), Number(b.take));
+      case "POST /projects/:id/voice/build": return api.voiceBuild(id);
       case "GET /projects/:id/cockpit": return api.cockpit(id);
       case "POST /projects/:id/edit": return editAndRender(id, b);
       case "POST /projects/:id/edit/undo": return editAndRender(id, undefined);
@@ -210,6 +216,17 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       const file = await saveUpload(req, dir, url.searchParams.get("name") ?? "", 20_000_000_000);
       await api.mediaAdd(id, [file], role);
       return api.mediaList(id);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /** One voiceover take for a script line: raw body, ?line=<n>&name=. */
+  async function voiceTakeUpload(req: http.IncomingMessage, url: URL, id: string) {
+    const dir = await mkdtemp(path.join(tmpdir(), "studio-take-"));
+    try {
+      const file = await saveUpload(req, dir, url.searchParams.get("name") || "take.webm", 2_000_000_000);
+      return await api.voiceTakeAdd(id, Number(url.searchParams.get("line") ?? 0), file);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -295,7 +312,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (decoded.startsWith("project/")) {
       const [, pid, ...rest] = decoded.split("/");
       sub = rest.join("/");
-      if (!/^[\w-]+$/.test(pid) || !/^(renders\/|review\/pack\/|media\/raw\/|cache\/frames\/|poster\.jpg$)/.test(sub)) throw new HttpError(404, "not found", "not_found");
+      if (!/^[\w-]+$/.test(pid) || !/^(renders\/|review\/pack\/|media\/raw\/|media\/takes\/|cache\/frames\/|poster\.jpg$)/.test(sub)) throw new HttpError(404, "not found", "not_found");
       root = studio.projects.folder(pid);
     } else if (decoded.startsWith("library/")) {
       root = cfg.libraryDir;

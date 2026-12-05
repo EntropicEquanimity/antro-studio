@@ -4,7 +4,7 @@ Shared by every brand, account and agent. Each media file has a YAML sidecar nex
 (`track.mp3` + `track.mp3.meta.yaml`) holding tags, mood, licence and measured facts.
 The sidecars are the source of truth; `studio lib reindex` rebuilds the search index from them.
 
-Media files are git-ignored (see `.gitignore`); sidecars and Remotion components are versioned.
+Media files are git-ignored (see `.gitignore`); sidecars are versioned.
 
 Add files:
 

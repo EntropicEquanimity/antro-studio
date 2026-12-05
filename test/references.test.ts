@@ -14,7 +14,6 @@ import { FfmpegAnalyzer, keyTimes, parseShowinfoTimes, type Analyzer } from "../
 import { ManualDownloader } from "../src/references/downloader.js";
 import { beatTimes, estimateTempo, FfmpegAudioAnalyzer, onBeatShare, onsetEnvelope, parseShortTerm } from "../src/references/audio.js";
 import { References, withoutLyrics } from "../src/references/references.js";
-import { windowsLayoutFix } from "../src/transcribe/transcriber.js";
 import { fixedClock } from "../src/util/clock.js";
 
 const VOCAB = {
@@ -269,13 +268,3 @@ test("deleting the source also deletes the transcriber's 16 kHz copy", async () 
   assert.ok(!existsSync(v) && !existsSync(`${v}.16k.wav`));
 });
 
-test("Windows whisper.cpp zip layout is copied to where Remotion runs it", () => {
-  const w = path.join(mkdtempSync(path.join(tmpdir(), "wh-")), "whisper.cpp-1.7.6");
-  mkdirSync(path.join(w, "Release"), { recursive: true });
-  writeFileSync(path.join(w, "Release", "whisper-cli.exe"), "exe");
-  writeFileSync(path.join(w, "Release", "whisper.dll"), "dll");
-  assert.equal(windowsLayoutFix(w, "linux"), false);
-  assert.equal(windowsLayoutFix(w, "win32"), true);
-  assert.ok(existsSync(path.join(w, "build", "bin", "whisper-cli.exe")) && existsSync(path.join(w, "build", "bin", "whisper.dll")));
-  assert.equal(windowsLayoutFix(w, "win32"), false, "only once");
-});

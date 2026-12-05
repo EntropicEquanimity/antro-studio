@@ -93,7 +93,6 @@ See [TASTE.md](TASTE.md).
 - `transcribe` uses whisper.cpp. The first run downloads whisper.cpp and the `medium.en` model into `.tools/` (about 1.5 GB). It writes `transcript.json`, which you can fix by hand before assembling.
 - `assemble` cuts the silences out of the voice, covers it with the capture clips, adds captions, a title, music (least used publishable track matching the style's moods) and whoosh SFX on cuts. It writes `timeline.json`, which you or an agent can edit. Options: `--style`, `--music <asset id>`, `--no-music`, `--no-sfx`.
 - `render` makes `renders/preview.mp4` (half size). `--final` makes `renders/final.mp4` at full size. Hard checks (length, caption safe zone, hook text in the first second, no black frames, licences, loudness, true peak, resolution) run before and after. A blocking failure exits with code 2 and is saved in `checks.json`.
-- Remotion downloads its own headless Chrome on the first render. To use an installed Chrome instead, set `browserExecutable` in `studio.local.yaml` or the `STUDIO_BROWSER` environment variable.
-- Captions use the style's Google Font. Offline, the render warns and falls back to a system font.
+- Rendering uses ffmpeg only (no browser). Captions use the fonts in `assets/fonts` (Anton, Montserrat, Noto Sans for Chinese); a style naming another font uses it if it is installed on the PC.
 
 Styles live in `library/styles/` and formats in `library/formats/formats.yaml`.

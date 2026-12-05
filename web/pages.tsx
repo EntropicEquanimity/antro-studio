@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, VideoJudgeButton } from "./extras";
+import { VoiceRecorder } from "./voice";
 import { NicheSettings } from "./niche";
 import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
@@ -213,7 +214,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
   if (!data) return <Loading error={error} />;
   const p = data.project;
   const t0 = tab === "review" ? "video" : tab;
-  const t = t0 ?? (["assemble", "preview", "review", "package", "handoff"].includes(data.stage?.name) ? "video" : "script");
+  const t = t0 ?? (["assemble", "preview", "review", "package", "handoff"].includes(data.stage?.name) ? "video" : data.stage?.name === "record" ? "recording" : "script");
   const tabs: [string, string][] = [["video", "Video"], ...DOC_ORDER.map((d): [string, string] => [d, DOC_LABEL[d]]), ["history", "History"]];
   return (
     <>
@@ -231,7 +232,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
           </details>
         </>
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className={`badge-who ${e.actor === "person" ? "me" : ""}`}>{e.actor === "person" ? "You" : String(e.actor).replace(/^agent:/, "")}</span> {e.verb.replace(/_/g, " ")}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""} <span className="muted">{ago(e.at)}</span></li>)}</ul>
-        : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
+        : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <><VoiceRecorder id={id} onDone={reload} /><MediaPanel id={id} onDone={reload} /></>}</>}
     </>
   );
 }
