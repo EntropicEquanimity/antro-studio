@@ -89,7 +89,7 @@ audio{width:100%;margin:6px 0}
 a.card:hover{border-color:var(--brand)}.btn.primary{background:var(--brand);border-color:var(--brand)}
 .tag.brandA,.tag.brandB{color:#0b0c0f}.tag.brandA{background:var(--brand-a)}.tag.brandB{background:var(--brand-b)}
 @media (min-width:1500px){.idea-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}
-.side .logo{display:flex;align-items:center;gap:8px}.side .logo img{width:28px;height:28px}
+.side .logo{display:flex;align-items:center;gap:8px}.side .logo img{width:28px;height:28px;border-radius:7px}
 
 /* V2 posters and board */
 .poster{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:9/16;background:#222}
