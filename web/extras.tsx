@@ -166,13 +166,11 @@ export function VideoJudgeButton({ id, onDone }: { id: string; onDone: () => voi
 
 type Media = { voice?: string; captures: string[] };
 
-/** The person's voice recording and game clips for a video: record in the browser or choose files. */
+/** The voice file and game clips for a video (the voice is recorded in VoiceRecorder, or chosen here). */
 export function MediaPanel({ id, onDone }: { id: string; onDone: () => void }) {
   const { data, reload } = useLoad<Media>(`/projects/${id}/media`);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [rec, setRec] = useState<MediaRecorder | undefined>();
-  const [clip, setClip] = useState<{ blob: Blob; url: string; ext: string } | undefined>();
   const voiceInput = useRef<HTMLInputElement>(null);
   const clipInput = useRef<HTMLInputElement>(null);
 
@@ -191,48 +189,15 @@ export function MediaPanel({ id, onDone }: { id: string; onDone: () => void }) {
     onDone();
   }
 
-  async function startRecording() {
-    setMsg("");
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunks, { type: mr.mimeType });
-        setClip({ blob, url: URL.createObjectURL(blob), ext: mr.mimeType.includes("ogg") ? "ogg" : mr.mimeType.includes("mp4") ? "m4a" : "webm" });
-      };
-      mr.start();
-      setRec(mr);
-      setClip(undefined);
-    } catch {
-      setMsg("The browser could not use your microphone. Allow microphone access for this page, or choose a recording you already made.");
-    }
-  }
-
   return (
     <div className="card">
       <h3>Your recordings</h3>
       <p>Voice: {data?.voice ? <strong>{data.voice}</strong> : <span className="muted">not added yet</span>}</p>
       <p>Game clips: {data?.captures.length ? <strong>{data.captures.length} added</strong> : <span className="muted">none yet</span>}</p>
-      <p className="muted">Read the Recording sheet tab out loud while you record.</p>
       <div className="row">
-        {!rec && <button className="btn primary" disabled={busy} onClick={() => void startRecording()}>Record my voice now</button>}
-        {rec && <button className="btn primary" onClick={() => { rec.stop(); setRec(undefined); }}>Stop recording</button>}
-        <button className="btn" disabled={busy || !!rec} onClick={() => voiceInput.current?.click()}>Choose a voice file</button>
-        <button className="btn" disabled={busy || !!rec} onClick={() => clipInput.current?.click()}>Add game clips</button>
+        <button className="btn" disabled={busy} onClick={() => voiceInput.current?.click()}>Choose a voice file instead</button>
+        <button className="btn" disabled={busy} onClick={() => clipInput.current?.click()}>Add game clips</button>
       </div>
-      {rec && <p>Recording... speak now. Press Stop when you are done.</p>}
-      {clip && (
-        <div>
-          <audio controls src={clip.url} />
-          <div className="row">
-            <button className="btn primary" disabled={busy} onClick={() => { void send(clip.blob, `voice.${clip.ext}`, "voice"); setClip(undefined); }}>Use this recording</button>
-            <button className="btn" onClick={() => setClip(undefined)}>Throw it away</button>
-          </div>
-        </div>
-      )}
       <input ref={voiceInput} type="file" accept="audio/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f, f.name, "voice"); e.target.value = ""; }} />
       <input ref={clipInput} type="file" accept="video/*" multiple hidden onChange={async (e) => { for (const f of [...(e.target.files ?? [])]) await send(f, f.name, "capture"); e.target.value = ""; }} />
       {msg && <p className="muted">{msg}</p>}

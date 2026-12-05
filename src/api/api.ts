@@ -16,6 +16,8 @@ import { slug } from "../util/ids.js";
 import { MAX_OPTIONS, MIN_OPTIONS, readOptions, summarize, writeOptions, type ScriptOption } from "../script/options.js";
 import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/script.js";
 import { gameActivity } from "../sources/gamedev.js";
+import { voiceLines, type VoiceLine } from "../voice/voice.js";
+import { tmpdir } from "node:os";
 import { parseLanguage } from "../i18n/language.js";
 import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
@@ -469,6 +471,58 @@ export class StudioApi {
     await this.s.projects.get(id);
     const m = await this.s.production.rawMedia(id);
     return { voice: m.voice && path.basename(m.voice), captures: m.captures.map((c) => path.basename(c)) };
+  }
+
+  // ------------------------------------------------------------ voiceover takes
+
+  private async voiceScriptLines(id: string): Promise<VoiceLine[]> {
+    const text = await this.s.docs.read(id, "script");
+    return text ? voiceLines(parseScript(text)) : [];
+  }
+
+  /** The script's voiceover lines with every take recorded so far. */
+  async voiceState(id: string) {
+    await this.s.projects.get(id);
+    return this.s.voice.state(id, await this.voiceScriptLines(id));
+  }
+
+  /** Keep a recording as the newest take of a script line (0 = the whole script) and pick it. */
+  async voiceTakeAdd(id: string, line: number, file: string) {
+    await this.guard(id);
+    const lines = await this.voiceScriptLines(id);
+    const l = line === 0 ? { n: 0, beat: "Whole script", text: lines.map((x) => x.text).join(" ") } : lines.find((x) => x.n === line);
+    if (!l) throw new ProjectError("no_such_line", `the script has no voiceover line ${line}`);
+    const take = await this.s.voice.add(id, l, file);
+    return { take, state: await this.s.voice.state(id, lines) };
+  }
+
+  async voicePick(id: string, line: number, take: number) {
+    await this.guard(id);
+    await this.s.voice.pick(id, line, take);
+    return this.voiceState(id);
+  }
+
+  async voiceDiscard(id: string, line: number, take: number) {
+    await this.guard(id);
+    await this.s.voice.discard(id, line, take);
+    return this.voiceState(id);
+  }
+
+  /** Join the picked takes into the project's voice file (replaces the old one and the transcript). */
+  async voiceBuild(id: string) {
+    await this.guard(id);
+    const dir = await fs.mkdtemp(path.join(tmpdir(), "studio-voice-"));
+    try {
+      const built = await this.s.voice.build(id, await this.voiceScriptLines(id), path.join(dir, "voice.wav"));
+      await this.s.production.addMedia(id, [built.file], "voice");
+      await this.s.projects.recordEvent(id, { actor: this.actor, verb: "recorded voiceover", note: `${Math.round(built.durationMs / 1000)} s` });
+      return { durationMs: built.durationMs };
+    } catch (e: any) {
+      if (/no takes picked|take is missing/.test(String(e?.message))) throw new ProjectError("no_takes", e.message);
+      throw e;
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   }
 
   async transcribe(id: string): Promise<{ words: number; file: string }> {
