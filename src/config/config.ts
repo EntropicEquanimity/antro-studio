@@ -20,6 +20,10 @@ export interface BrandConfig {
   gates: Record<string, Gate>;
   /** Default language of the brand's projects; each project can override it. */
   language: Language;
+  /** The antro brand (name or id) this brand hands off to; default: the brand's own name. */
+  antro?: string;
+  /** Only these antro accounts (id, handle or platform:handle); default: every account that takes the format. */
+  accounts?: string[];
 }
 
 export interface Config {
@@ -72,6 +76,10 @@ export interface Config {
   ideasDir: string;
   /** Game project folders agents may read git history from (read-only). Active folders first. */
   gameDirs: { path: string; active: boolean }[];
+  /** The antro link (S4): antro on this PC, and the note added when a video uses Flow music. */
+  antro: { url: string; aiMusicNote: string; syncMinutes: number };
+  /** Local LLM (Ollama) for cheap jobs: tagging, summaries. Empty model = off. */
+  ollama: { url: string; model: string };
   /** Self-update from the shared public releases repo (docs/UPDATES.md). */
   update: {
     repo: string;
@@ -110,7 +118,12 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
   const brands: Record<string, BrandConfig> = {};
   const rawBrands = raw.brands ?? { A: {}, B: {} };
   for (const [name, b] of Object.entries<any>(rawBrands)) {
-    brands[name] = { gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) }, language: parseLanguage(b?.language) };
+    brands[name] = {
+      gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) },
+      language: parseLanguage(b?.language),
+      antro: b?.antro ? String(b.antro) : undefined,
+      accounts: Array.isArray(b?.accounts) ? b.accounts.map(String) : undefined,
+    };
   }
   return {
     home,
@@ -150,6 +163,15 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     gameDirs: (raw.gameDirs ?? []).map((g: any) =>
       typeof g === "string" ? { path: g, active: true } : { path: String(g.path), active: g.active !== false },
     ),
+    antro: {
+      url: String(raw.antro?.url ?? "http://127.0.0.1:7373"),
+      aiMusicNote: String(raw.antro?.aiMusicNote ?? "Music: AI-generated with Google Flow."),
+      syncMinutes: Number(raw.antro?.syncMinutes ?? 30),
+    },
+    ollama: {
+      url: String(raw.ollama?.url ?? "http://127.0.0.1:11434"),
+      model: String(raw.ollama?.model ?? "gemma2:9b"),
+    },
     update: {
       repo: String(raw.update?.repo ?? "EntropicEquanimity/antro-releases"),
       tagPrefix: String(raw.update?.tagPrefix ?? "studio-"),

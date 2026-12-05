@@ -1,0 +1,252 @@
+import { createReadStream, existsSync, statSync } from "node:fs";
+import http from "node:http";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import type { StudioApi } from "../api/api.js";
+import type { Studio } from "../app/compose.js";
+import { Ollama, suggestTags, type LocalLlm } from "../ai/ollama.js";
+import { writeAntroToken } from "../antro/token.js";
+import { ProjectError } from "../projects/projects.js";
+import { loadWebAssets, type WebAssets } from "./assets.js";
+import { setupChecks } from "./setup.js";
+import { RenderJobs } from "./render-jobs.js";
+import { saveUpload, UploadError } from "./upload.js";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+
+const MIME: Record<string, string> = {
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".wav": "audio/wav",
+  ".ogg": "audio/ogg", ".flac": "audio/flac", ".m4a": "audio/mp4", ".aac": "audio/aac",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
+};
+
+export interface UiOptions {
+  port?: number;
+  llm?: LocalLlm;
+  assets?: WebAssets;
+  /** Tests pass a fixed token. */
+  token?: string;
+}
+
+export interface UiServer {
+  url: string;
+  token: string;
+  close(): Promise<void>;
+}
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string, readonly code = "error") {
+    super(message);
+  }
+}
+
+/**
+ * The web UI's server (S5): the front door for people who never open a terminal. It is a thin
+ * layer over StudioApi acting as "person", exactly like the CLI, so rules and behaviour match.
+ *
+ * Safety: it listens on 127.0.0.1 only, rejects other Host and Origin headers (DNS rebinding,
+ * other websites), and every change needs the per-run token that only our own page receives.
+ */
+export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {}): Promise<UiServer> {
+  if (!api.person) throw new Error("the web UI is the person's: it cannot run as an agent");
+  const llm = o.llm ?? new Ollama(studio.config.ollama.url, studio.config.ollama.model);
+  const assets = o.assets ?? (await loadWebAssets());
+  const token = o.token ?? randomBytes(24).toString("hex");
+  const cfg = studio.config;
+  const renders = new RenderJobs((id, quality, onProgress) => api.render(id, quality, onProgress));
+
+  let port = o.port ?? cfg.port;
+  const allowedHosts = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+
+  const server = http.createServer((req, res) => {
+    handle(req, res).catch((e: any) => {
+      const status = e instanceof HttpError || e instanceof UploadError ? e.status : e?.code === "busy" ? 409 : e instanceof ProjectError ? (e.code.startsWith("not_found") || e.code === "no_project" ? 404 : 409) : 500;
+      const body = JSON.stringify({ error: e.code ?? "error", message: e.message });
+      if (!res.headersSent) res.writeHead(status, { "content-type": "application/json" });
+      res.end(body);
+    });
+  });
+
+  async function handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    if (!allowedHosts().has(String(req.headers.host))) throw new HttpError(403, "unexpected host", "forbidden");
+    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+    const method = req.method ?? "GET";
+    const origin = req.headers.origin;
+    if (origin && !allowedHosts().has(new URL(origin).host)) throw new HttpError(403, "unexpected origin", "forbidden");
+
+    if (method === "GET" && url.pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return void res.end(assets.html.replace("__TOKEN__", token));
+    }
+    if (method === "GET" && url.pathname === "/app.js") return send(res, 200, "text/javascript; charset=utf-8", assets.js);
+    if (method === "GET" && url.pathname === "/app.css") return send(res, 200, "text/css; charset=utf-8", assets.css);
+    if (method === "GET" && url.pathname.startsWith("/file/")) return serveFile(req, res, url.pathname.slice(6));
+
+    if (!url.pathname.startsWith("/api/")) throw new HttpError(404, "not found", "not_found");
+    if (method !== "GET" && req.headers["x-studio-token"] !== token) throw new HttpError(403, "missing token; reload the page", "forbidden");
+    if (method === "POST" && url.pathname === "/api/library/upload") return json(res, await upload(req, url));
+    const body = method === "GET" ? {} : await readBody(req);
+    const data = await route(method, url, body);
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify(data ?? null));
+  }
+
+  async function route(method: string, url: URL, b: any): Promise<unknown> {
+    const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
+    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library", "references"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const id = parts[1];
+    switch (key) {
+      case "GET /inbox": return inbox();
+      case "GET /projects": return api.projectList();
+      case "POST /projects": return api.projectNew({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), language: b.language, style: b.style });
+      case "GET /projects/:id": return projectDetail(id);
+      case "POST /projects/:id/advance": return api.advance(id, b.note);
+      case "POST /projects/:id/send-back": return api.sendBack(id, need(b, "stage"), need(b, "note"));
+      case "POST /projects/:id/take-over": return api.takeOver(id);
+      case "POST /projects/:id/hand-back": return api.handBack(id, b.note);
+      case "GET /projects/:id/docs/:doc": return api.docRead(id, parts[3]);
+      case "PUT /projects/:id/docs/:doc": return api.docWrite(id, parts[3], String(b.text ?? ""));
+      case "POST /projects/:id/ab": return api.abPick(id, Number(b.n), need(b, "key"), b.reason);
+      case "POST /projects/:id/handoff": return api.handoff(id);
+      case "GET /ideas": return api.ideaList();
+      case "POST /ideas": return api.ideaAdd({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), hooks: b.hooks, notes: b.notes, source: "person" });
+      case "POST /ideas/:id/promote": return api.ideaPromote(id, { title: b.title, style: b.style });
+      case "POST /ideas/:id/drop": return api.ideaDrop(id, b.note);
+      case "GET /library": return library(url);
+      case "GET /library/:id": return api.libShow(id);
+      case "POST /library/:id/suggest": return suggest(id);
+      case "POST /library/:id/tags": return api.libTag(id, { tags: Array.isArray(b.tags) ? b.tags.map(String) : [] });
+      case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
+      case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
+      case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
+      case "GET /projects/:id/render": return renders.get(id);
+      case "GET /status": return status();
+      case "POST /antro/sync": return api.antroSync();
+      case "POST /antro/token": writeAntroToken(String(b.token ?? "").trim() || undefined); return status();
+      case "GET /meta": return { brands: Object.keys(cfg.brands), formats: ["short", "long", "carousel"], stages: cfg.stages, styles: api.styles() };
+      default: throw new HttpError(404, `no such call: ${method} ${url.pathname}`, "not_found");
+    }
+  }
+
+  /** Add one dropped file to the library: the body is the raw file, its name is in ?name=. */
+  async function upload(req: http.IncomingMessage, url: URL) {
+    const dir = await mkdtemp(path.join(tmpdir(), "studio-upload-"));
+    try {
+      const file = await saveUpload(req, dir, url.searchParams.get("name") ?? "", 2_000_000_000);
+      const [outcome] = await api.libAdd([file], {});
+      return outcome;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /** The landing page: what needs the person, in the order to do it. */
+  async function inbox() {
+    const waiting = await api.projectList({ waiting: true });
+    const ideas = (await api.ideaList("new")).length;
+    const all = await api.projectList();
+    const running = all.filter((v) => !v.waitingForPerson && v.stage && v.stage.status === "active").length;
+    return { waiting, ideas, running, total: all.length };
+  }
+
+  async function projectDetail(id: string) {
+    const view = await api.projectStatus(id);
+    const reviews = await api.reviews(id).catch(() => []);
+    const ab = await api.abList(id).catch(() => []);
+    const record = await api.antroRecord(id).catch(() => undefined);
+    return { ...view, reviews, ab, antro: record ?? null };
+  }
+
+  function library(url: URL) {
+    const kind = url.searchParams.get("kind") || undefined;
+    const text = url.searchParams.get("q") || undefined;
+    const hits = api.libSearch({ kind: kind as any, text, limit: Number(url.searchParams.get("limit") ?? 60) });
+    return hits;
+  }
+
+  async function suggest(id: string) {
+    const a = await api.libShow(id);
+    return suggestTags(llm, { title: a.title, kind: a.kind, description: a.description, tags: a.tags });
+  }
+
+  async function status() {
+    const update = await import("../update/index.js").then((m) => m.createUpdater(cfg).status()).catch((e: Error) => ({ error: e.message }));
+    const antro = await api.antroStatus();
+    const checks = await setupChecks(cfg, llm, async () => antro.connected);
+    return { antro, update, checks, ollama: await llm.status(), actor: api.actor };
+  }
+
+  function serveFile(req: http.IncomingMessage, res: http.ServerResponse, rel: string): void {
+    const decoded = decodeURIComponent(rel);
+    let root: string, sub: string;
+    if (decoded.startsWith("project/")) {
+      const [, pid, ...rest] = decoded.split("/");
+      sub = rest.join("/");
+      if (!/^[\w-]+$/.test(pid) || !/^(renders|review\/pack|media\/raw)\//.test(sub)) throw new HttpError(404, "not found", "not_found");
+      root = studio.projects.folder(pid);
+    } else if (decoded.startsWith("library/")) {
+      root = cfg.libraryDir;
+      sub = decoded.slice(8);
+    } else throw new HttpError(404, "not found", "not_found");
+    const file = path.resolve(root, sub);
+    if (!file.startsWith(path.resolve(root) + path.sep) || !existsSync(file) || !statSync(file).isFile()) throw new HttpError(404, "not found", "not_found");
+    const type = MIME[path.extname(file).toLowerCase()];
+    if (!type) throw new HttpError(404, "not found", "not_found");
+    const size = statSync(file).size;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+    if (range) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start > end || start >= size) {
+        res.writeHead(416, { "content-range": `bytes */${size}` });
+        return void res.end();
+      }
+      res.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
+      return void createReadStream(file, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { "content-type": type, "accept-ranges": "bytes", "content-length": size });
+    createReadStream(file).pipe(res);
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve());
+  });
+  port = (server.address() as { port: number }).port;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    token,
+    close: () => new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections(); }),
+  };
+}
+
+function json(res: http.ServerResponse, data: unknown): void {
+  res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(data ?? null));
+}
+
+function send(res: http.ServerResponse, status: number, type: string, body: string): void {
+  res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+  res.end(body);
+}
+
+function need(b: any, k: string): any {
+  if (b?.[k] === undefined || b[k] === "") throw new HttpError(400, `missing ${k}`, "bad_request");
+  return b[k];
+}
+
+async function readBody(req: http.IncomingMessage): Promise<any> {
+  const chunks: Buffer[] = [];
+  let n = 0;
+  for await (const c of req) {
+    n += (c as Buffer).length;
+    if (n > 5_000_000) throw new HttpError(413, "too large", "too_large");
+    chunks.push(c as Buffer);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "bad JSON", "bad_request");
+  }
+}

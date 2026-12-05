@@ -12,6 +12,8 @@ brands:
   A:                       # game dev progress and advertising
     gates: { script: pause, review: pause }
     language: en           # default for new projects: en, es, zh (Traditional), zh-Hans
+    # antro: Brand A       # antro brand to hand off to (name or id); default: the brand's name
+    # accounts: []         # only these antro accounts; default: all that take the format
   B:                       # interesting topics
     gates: { script: pause, review: pause }
     language: en
@@ -41,9 +43,18 @@ gameDirs:                  # agents read git history here (read-only) for devlog
   - { path: "C:/GameDev", active: true }
   - { path: "D:/GameDev", active: false }
 
+antro:                     # the antro link (docs/ANTRO.md)
+  url: http://127.0.0.1:7373
+  aiMusicNote: "Music: AI-generated with Google Flow."   # added when a video uses a Flow track
+  syncMinutes: 30          # how often handed-off posts are read back from antro
+
 update:                    # self-update (docs/UPDATES.md); only for an installed studio, not a git clone
   repo: EntropicEquanimity/antro-releases   # public, shared by antro and its offshoots
   tagPrefix: studio-       # this app's releases there: studio-v0.2.0
   mode: tell               # tell: show "Update ready" | auto: install when idle | off
   checkHours: 6            # also checks at start
   prerelease: false
+
+ollama:                    # local LLM for cheap jobs (tagging, summaries); the studio works without it
+  url: http://127.0.0.1:11434
+  model: gemma2:9b
