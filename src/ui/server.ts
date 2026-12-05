@@ -139,17 +139,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "PUT /rubrics/:id": return api.rubricSave(id, { passScore: b.passScore === undefined ? undefined : Number(b.passScore), criteria: Array.isArray(b.criteria) ? b.criteria : undefined });
       case "POST /rubrics/proposals/dismiss": return void api.rubricProposalDismiss(need(b, "file"));
       case "GET /taste": return taste();
-      case "POST /update/check": return (await updater()).check({ force: true });
-      case "POST /update/install": {
-        const st = await (await updater()).install();
-        setTimeout(() => o.onRestart?.(), 500);
-        return st;
-      }
-      case "POST /update/rollback": {
-        const st = await (await updater()).rollback();
-        setTimeout(() => o.onRestart?.(), 500);
-        return st;
-      }
+      case "POST /update/check": return updateJob("check");
+      case "POST /update/install": return updateJob("install");
+      case "POST /update/rollback": return updateJob("rollback");
+      case "GET /update/job": return job;
       case "POST /update/mode": (await updater()).setMode(need(b, "mode") as any); return status();
       case "POST /quit": setTimeout(() => o.onQuit?.(), 300); return { ok: true };
       case "GET /status": return status();
@@ -229,6 +222,29 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
   }
 
   const updater = () => import("../update/index.js").then((m) => m.createUpdater(cfg));
+
+  // Update steps take minutes (download, packages), so they run in the background and the page polls.
+  let job: { state: "idle" | "running" | "done" | "failed"; what?: string; phase?: string; error?: string } = { state: "idle" };
+  function updateJob(what: "check" | "install" | "rollback") {
+    if (job.state === "running") throw new HttpError(409, "an update step is already running", "busy");
+    job = { state: "running", what, phase: "Starting" };
+    void (async () => {
+      const u = await updater();
+      const tick = setInterval(() => { job.phase = u.phase ?? job.phase; }, 500);
+      try {
+        if (what === "check") await u.check({ force: true });
+        else if (what === "install") await u.install();
+        else await u.rollback();
+        job = { state: "done", what };
+        if (what !== "check") setTimeout(() => o.onRestart?.(), 500);
+      } catch (e: any) {
+        job = { state: "failed", what, error: e.message };
+      } finally {
+        clearInterval(tick);
+      }
+    })();
+    return job;
+  }
 
   async function status() {
     const update = await import("../update/index.js").then((m) => m.createUpdater(cfg).status()).catch((e: Error) => ({ error: e.message }));

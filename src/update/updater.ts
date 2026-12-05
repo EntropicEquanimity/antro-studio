@@ -102,7 +102,23 @@ export interface UpdaterDeps {
 
 const emptyState = (): UpdateState => ({ skipped: [], installs: [], pending: [] });
 
+/** The dependency part of package-lock.json: equal locks mean the installed packages can be reused. */
+function sameDependencies(a: string, b: string): boolean {
+  const norm = (f: string) => {
+    const lock = readJson<any>(f, undefined);
+    if (!lock) return undefined;
+    delete lock.version;
+    if (lock.packages?.[""]) delete lock.packages[""].version;
+    return JSON.stringify(lock);
+  };
+  const x = norm(a);
+  return x !== undefined && x === norm(b);
+}
+
 export class Updater {
+  /** What a long step is doing right now, for a progress line in the UI. */
+  phase: string | undefined;
+
   constructor(private readonly d: UpdaterDeps) {}
 
   private get h() { return this.d.home; }
@@ -229,6 +245,7 @@ export class Updater {
     rmSync(dl, { recursive: true, force: true });
     mkdirSync(dl, { recursive: true });
     const sumsFile = path.join(dl, SUMS_ASSET);
+    this.phase = `Downloading ${r.version}`;
     await this.d.source.download(sums, sumsFile);
     if (this.d.publicKey) {
       if (!sig) throw new UpdateError(`release ${r.tag} is not signed; not installing it`, "unsigned");
@@ -242,8 +259,19 @@ export class Updater {
     const partial = `${dest}.partial`;
     rmSync(partial, { recursive: true, force: true });
     mkdirSync(partial, { recursive: true });
+    this.phase = "Unpacking the update";
     await this.must(tarCommand(), ["-xzf", tarball, "-C", partial], {}, "unpacking the release");
-    await this.must("npm", ["ci", "--omit=dev", "--no-audit", "--no-fund"], { cwd: partial }, "installing its packages (npm ci)");
+    // Most releases change only the studio's own code. When the package list is identical to the
+    // installed version's, reuse its packages: no download, no wait, and it works offline.
+    const curApp = this.h.appDir(this.currentVersion());
+    if (existsSync(path.join(curApp, "node_modules")) && sameDependencies(path.join(curApp, "package-lock.json"), path.join(partial, "package-lock.json"))) {
+      this.phase = "Copying the installed packages";
+      cpSync(path.join(curApp, "node_modules"), path.join(partial, "node_modules"), { recursive: true });
+    } else {
+      this.phase = "Installing the update's packages (a few minutes)";
+      await this.must("npm", ["ci", "--omit=dev", "--no-audit", "--no-fund"], { cwd: partial }, "installing its packages (npm ci)");
+    }
+    this.phase = "Testing the new version";
     const smoke = await this.must(this.node, [path.join(partial, "dist", "cli", "main.js"), "--json", "version"], { cwd: partial, env: { ...process.env, STUDIO_HOME: this.h.dir } }, "the smoke test");
     let reported = "";
     try {
@@ -278,6 +306,7 @@ export class Updater {
     const st = this.status();
     if (!st.ready) throw new UpdateError("no update is ready; run `studio update check`", "nothing_ready");
     if (st.busy.length) throw new UpdateError(`waiting for running work to finish (${st.busy.join(", ")}); try again when it's done`, "busy");
+    this.phase = "Installing the update";
     const to = st.ready.version;
     const from = this.currentVersion();
     const newApp = this.h.appDir(to);
