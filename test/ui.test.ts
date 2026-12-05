@@ -94,6 +94,17 @@ describe("web UI server", () => {
     assert.equal((await fetch(base() + "/api/library/upload?name=", { method: "POST", headers: { "x-studio-token": TOKEN }, body: "x" })).status, 400);
   });
 
+  it("takes a voice recording and game clips for a video", async () => {
+    const made = await (await call("POST", "/api/projects", { title: "Recorded", brand: "A", format: "short" })).json();
+    const send = (role: string, name: string) => fetch(base() + `/api/projects/${made.project.id}/media?role=${role}&name=${name}`, { method: "POST", headers: { "x-studio-token": TOKEN }, body: "bytes" });
+    assert.equal((await fetch(base() + `/api/projects/${made.project.id}/media?role=voice&name=v.webm`, { method: "POST", body: "x" })).status, 403);
+    assert.equal((await send("voice", "voice.webm")).status, 200);
+    const r = await (await send("capture", "run.mp4")).json();
+    assert.equal(r.voice, "voice.webm");
+    assert.equal(r.captures.length, 1);
+    assert.deepEqual(await (await call("GET", `/api/projects/${made.project.id}/media`)).json(), r);
+  });
+
   it("lists references and rejects a verdict for a missing one", async () => {
     const list = await call("GET", "/api/references");
     assert.equal(list.status, 200);

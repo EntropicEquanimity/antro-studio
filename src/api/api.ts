@@ -204,6 +204,13 @@ export class StudioApi {
     return this.s.production.addMedia(id, files, role);
   }
 
+  /** File names of the voice recording and game clips in the project. */
+  async mediaList(id: string): Promise<{ voice?: string; captures: string[] }> {
+    await this.s.projects.get(id);
+    const m = await this.s.production.rawMedia(id);
+    return { voice: m.voice && path.basename(m.voice), captures: m.captures.map((c) => path.basename(c)) };
+  }
+
   async transcribe(id: string): Promise<{ words: number; file: string }> {
     await this.guard(id);
     const words = await this.busy(`transcribe ${id}`, () => this.s.production.transcribe(id));
