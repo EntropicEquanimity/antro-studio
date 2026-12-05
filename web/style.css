@@ -162,3 +162,17 @@ a.card:hover{border-color:var(--brand)}.btn.primary{background:var(--brand);bord
 .rs-stats{display:flex;gap:10px;margin:0 0 12px}.rs-stats span{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px;color:var(--muted)}.rs-stats b{color:var(--text);font-size:20px;margin-right:6px}
 @media (min-width:1500px){.rs-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.rs-cols>.rs-summary,.rs-cols>.rs-stats,.rs-cols>.error{grid-column:1/-1}.rs-cols>section:last-child{grid-column:1/-1}}
 .rs-heat i.on{background:var(--brand)}.rs-len b{background:var(--brand)}
+
+/* Voiceover recorder (web/voice.tsx) */
+.voice-prompt { margin: 12px 0; padding: 16px 20px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.voice-say { font-size: 30px; line-height: 1.35; font-weight: 600; margin: 6px 0 0; }
+.voice-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.voice-chip { min-width: 34px; height: 34px; border-radius: 17px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: inherit; cursor: pointer; }
+.voice-chip.done { background: rgba(80,200,120,.25); border-color: rgba(80,200,120,.6); }
+.voice-chip.on { outline: 2px solid var(--accent, #e8452c); }
+.voice-meter { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; margin: 8px 0; }
+.voice-meter > div { height: 100%; background: #50c878; transition: width .06s linear; }
+.voice-rec { font-size: 18px; padding: 12px 22px; }
+.voice-rec.on { background: #c0392b; }
+.voice-takes { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.voice-takes li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

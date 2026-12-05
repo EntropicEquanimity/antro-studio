@@ -15,6 +15,7 @@ import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
 import { FfmpegRenderer } from "../render/ffmpeg-renderer.js";
 import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
+import { VoiceTakes } from "../voice/voice.js";
 import { Taxonomy } from "../library/taxonomy.js";
 import { FfmpegAnalyzer } from "../references/analyzer.js";
 import { ManualDownloader, type Downloader } from "../references/downloader.js";
@@ -41,6 +42,8 @@ export interface Studio {
   ideas: Ideas;
   niche: Niche;
   docs: ProjectDocs;
+  /** The voiceover as takes (record in the web page, retake, pick, join). */
+  voice: VoiceTakes;
   taste: TasteSignals;
   /** Our own downloader, also used by `studio fetch` and its smoke test. */
   downloader: BuiltinDownloader;
@@ -104,6 +107,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const ideas = new Ideas(config.ideasDir, clock);
   const niche = new Niche(config.nicheDir, () => Object.keys(config.brands), clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
+  const voice = new VoiceTakes({ ffmpeg: config.ffmpeg, folder: (id) => projects.folder(id) });
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
   const antro = new AntroLink({
     antro: o.antro ?? new HttpAntro({ url: config.antro.url, token: readAntroToken }),
@@ -114,7 +118,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
       return names.length ? JSON.parse(await fsp.readFile(path.join(dir, names.at(-1)!), "utf8")) : undefined;
     },
   });
-  return { config, library, projects, references, taxonomy, production, ideas, niche, docs, taste, downloader: builtin, antro, clock,
+  return { config, library, projects, references, taxonomy, production, ideas, niche, docs, voice, taste, downloader: builtin, antro, clock,
     ready: async () => {
       if (index.created) await library.reindex();
     },
