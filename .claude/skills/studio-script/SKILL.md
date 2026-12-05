@@ -53,3 +53,13 @@ Write in the project's language (`project_status` → `project.language`): `en`,
 3. `recording_sheet`. This makes `recording.md` and the teleprompter `recording.html` for the person.
 4. `ab_create` with topic `hook`: your two strongest hooks as options A and B (value = the hook text). The person picks at the gate, and the picked hook becomes the title text when the video is assembled.
 5. `project_advance`. By default the Script gate pauses here for the person. Tell them the script, the recording sheet and the hook A/B are ready (`studio ab pick <id> 1 A --reason "..."`).
+
+## Script options (when asked for options or a script finder)
+
+When the person asks for options, or pastes the "3 script options" prompt, do not write `script.md`. Instead:
+
+1. Read the brief or idea, `niche_get`, and `script_feedback` (what they picked before, and whether they edited it). Lean toward what they picked.
+2. `lib_search` for the style group (`kind: style`) and hooks to use. Pass the style asset id as `style`.
+3. Write 3 really different versions: a different hook, angle or pacing each, not rewordings. Each one is a whole script.md in the format above. Put `NEW` in any SHOT line the person would have to film, so they can see the filming cost at a glance. Keep to the format's length.
+4. `script_options_set` with a 3 to 6 word `title` and a one-line `pitch` per option. `script_check` runs on each automatically and shows on the cards.
+5. Stop. The person compares the cards in the Script tab and picks (or edits first). Picking writes `script.md`. Then carry on from "Finish" above.

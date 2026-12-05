@@ -11,6 +11,7 @@ import type { AddOptions } from "../library/library.js";
 import type { AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
 import type { AssembleOptions, MediaRole } from "../production/production.js";
 import { isPerson, ProjectError, type Project, type StageState } from "../projects/projects.js";
+import { MAX_OPTIONS, MIN_OPTIONS, readOptions, summarize, writeOptions, type ScriptOption } from "../script/options.js";
 import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/script.js";
 import { gameActivity } from "../sources/gamedev.js";
 import { parseLanguage } from "../i18n/language.js";
@@ -143,6 +144,83 @@ export class StudioApi {
     await this.ideaVerdict(idea, "make");
     await this.s.ideas.update(id, { status: "promoted", project: p.id });
     return this.projectStatus(p.id);
+  }
+
+  // ------------------------------------------------------------ script options (S7c)
+
+  /** An agent's drafts for the Script stage. Replaces earlier drafts that nobody picked. */
+  async scriptOptionsSet(id: string, i: { style?: string; options: { title: string; pitch?: string; markdown: string }[] }) {
+    const p = await this.guard(id);
+    if (i.options.length < MIN_OPTIONS || i.options.length > MAX_OPTIONS) {
+      throw new ProjectError("bad_options", `give ${MIN_OPTIONS} to ${MAX_OPTIONS} options (3 is the usual)`);
+    }
+    if (i.style && !(await this.s.library.get(i.style))) throw new ProjectError("unknown_style", `no library style ${i.style}`);
+    const options: ScriptOption[] = i.options.map((o, k) => {
+      const script = parseScript(o.markdown);
+      if (!o.title.trim()) throw new ProjectError("bad_options", `option ${k + 1} needs a short title`);
+      if (script.beats.length === 0 || !(script.hook ?? script.hooks[0])) {
+        throw new ProjectError("bad_options", `option ${k + 1} is not in script.md format: it needs a hook in the front matter and ## beats with VO:/SHOT:/TEXT: lines`);
+      }
+      return { id: String(k + 1), title: o.title.trim(), pitch: o.pitch?.trim() || undefined, markdown: o.markdown.trim() + "\n" };
+    });
+    await writeOptions(this.s.projects.folder(id), { style: i.style ?? p.style, createdAt: this.s.clock.now().toISOString(), createdBy: this.actor, options });
+    return this.scriptOptionsGet(id);
+  }
+
+  /** The drafts with what the page needs to compare them: hook, length, beats, new footage, hard checks. */
+  async scriptOptionsGet(id: string) {
+    const p = await this.s.projects.get(id);
+    const set = await readOptions(this.s.projects.folder(id));
+    if (!set) return undefined;
+    const profile = loadFormat(this.s.config.libraryDir, p.format === "carousel" ? "short" : p.format);
+    return {
+      ...set,
+      options: set.options.map((o) => {
+        const script = parseScript(o.markdown);
+        const results = checkScript(script, profile, p.language);
+        return {
+          ...o, ...summarize(script),
+          seconds: Math.round(estimateMs(script, p.language) / 1000),
+          problems: results.filter((r) => !r.pass).map((r) => ({ severity: r.severity, message: r.message })),
+        };
+      }),
+    };
+  }
+
+  /** Make one option the project's script.md. `markdown` is the person's edited text, if they changed it. */
+  async scriptOptionPick(id: string, optionId: string, o: { markdown?: string; note?: string } = {}) {
+    const p = await this.guard(id);
+    const set = await readOptions(this.s.projects.folder(id));
+    const opt = set?.options.find((x) => x.id === optionId);
+    if (!set || !opt) throw new ProjectError("no_option", `no script option ${optionId} on ${id}`);
+    const text = o.markdown?.trim() ? o.markdown.trim() + "\n" : opt.markdown;
+    const script = parseScript(text);
+    if (script.beats.length === 0) throw new ProjectError("bad_options", "the script has no beats");
+    await this.s.docs.write(id, "script", text, this.actor);
+    await writeOptions(this.s.projects.folder(id), { ...set, pickedId: optionId, pickedAt: this.s.clock.now().toISOString(), pickedBy: this.actor });
+    await this.s.taste.scriptSignal({
+      project: id, brand: p.brand, options: set.options.map((x) => x.title), picked: opt.title, hook: script.hook, style: script.style ?? set.style,
+      edited: text.trim() !== opt.markdown.trim(), ...(o.note ? { note: o.note } : {}), actor: this.actor,
+    });
+    return this.scriptCheck(id);
+  }
+
+  /** Which script options the person picked before, newest last. Read before writing new options. */
+  scriptFeedback(brand?: string, limit = 50) {
+    return this.s.taste.scriptSignals(brand, limit);
+  }
+
+  /** The text the person pastes into their own Claude to get 3 script options for this video. */
+  async scriptOptionsPrompt(id: string): Promise<string> {
+    const p = await this.s.projects.get(id);
+    return [
+      `Use the studio tools to write 3 script options for the video "${p.title}" (project ${id}).`,
+      "1. project_status and doc_read (idea, brief, research) to learn the video, and niche_get for the channel.",
+      `2. script_feedback for brand ${p.brand} to see which scripts I picked before. Lean toward those.`,
+      "3. lib_search for the style group and hooks to use, then follow the studio-script skill.",
+      "4. Write 3 really different versions (different hook, angle or pacing), each in script.md format with VO, SHOT and TEXT lines. Mark any footage I would have to film with NEW.",
+      "5. Save them with script_options_set. Do not pick one and do not write script.md: I choose in the Script tab.",
+    ].join("\n");
   }
 
   // ------------------------------------------------------------ projects

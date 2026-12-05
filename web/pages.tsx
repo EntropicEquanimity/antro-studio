@@ -1,3 +1,4 @@
+import { ScriptOptions } from "./script-options";
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
@@ -218,7 +219,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
       {t === "review" ? <><MediaPanel id={id} onDone={reload} /><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} /></> 
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className="muted">{ago(e.at)}</span> {e.actor === "person" ? "You" : e.actor} {e.verb}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""}</li>)}</ul>
-        : <><DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
+        : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
     </>
   );
 }
