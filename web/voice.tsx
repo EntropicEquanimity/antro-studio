@@ -90,21 +90,24 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
     }
   }
 
-  async function start() {
-    if (!line || recording.current) return;
+  const [recN, setRecN] = useState<number>(); // which line is being recorded
+  async function start(target: Line | undefined = line) {
+    if (!target || recording.current) return;
     setMsg("");
     try {
       const stream = await openMic();
       const mr = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       let heard = 0;
-      const n = line.n;
+      const n = target.n;
+      setRecN(n);
       mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       mr.onstop = () => {
         meter.stop();
         stream.getTracks().forEach((t) => t.stop());
         recording.current = false;
         setRec(undefined);
+        setRecN(undefined);
         if (heard < 0.002) { setMsg(SILENT_HELP); return; } // the microphone gave nothing at all: do not save an empty take
         const blob = new Blob(chunks, { type: mr.mimeType });
         void run(async () => {
@@ -168,35 +171,63 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
       {mic && <p className="muted">{mic}</p>}
 
       {!whole && (
-        <div className="voice-chips">
-          {lines.map((l, i) => (
-            <button key={l.n} className={`voice-chip ${i === cur ? "on" : ""} ${l.picked ? "done" : ""}`} disabled={!!rec} onClick={() => setCur(i)} title={l.text}>{l.n}</button>
-          ))}
-          <span className="muted">{doneLines} of {lines.length} lines recorded</span>
-        </div>
+        <>
+          <div className="voice-chips"><span className="muted">{doneLines} of {lines.length} lines recorded</span></div>
+          <div className="voice-cards">
+            {lines.map((l, i) => {
+              const active = recN === l.n;
+              const pick = l.takes.find((t) => t.k === l.picked);
+              return (
+                <div key={l.n} className={`voice-card ${l.picked ? "done" : ""} ${active ? "live" : ""} ${i === cur ? "cur" : ""}`} onClick={() => !rec && setCur(i)}>
+                  <div className="voice-card-head"><span className="voice-num">{l.n}</span><span className="muted">{l.beat}</span>{pick && <span className="muted">{mmss(pick.durationMs)}</span>}</div>
+                  <p className="voice-card-text">{l.text || "Say anything you like."}</p>
+                  {l.changed && <p className="muted">The script changed after you recorded this. Check your take still matches.</p>}
+                  {active && <div className="voice-meter" aria-hidden><div style={{ width: `${Math.min(100, Math.round(meter.level * 130))}%` }} /></div>}
+                  <div className="row">
+                    {active
+                      ? <button className="btn primary voice-rec on" onClick={(e) => { e.stopPropagation(); stop(); }}>■ Stop</button>
+                      : <button className="btn primary" disabled={busy || (!!rec && !active)} onClick={(e) => { e.stopPropagation(); setCur(i); void start(l); }}>● {l.takes.length ? "Record again" : "Record"}</button>}
+                    {pick && !active && <audio controls src={takeUrl(id, l.n, pick.k)} preload="none" />}
+                  </div>
+                  {pick?.warn && <p className="error">{pick.warn}</p>}
+                  {l.takes.length > 1 && !active && (
+                    <details className="voice-more"><summary className="muted">{l.takes.length} takes</summary>
+                      <ul className="voice-takes">
+                        {l.takes.map((t) => (
+                          <li key={t.k}>
+                            <label><input type="radio" name={`take-${l.n}`} checked={l.picked === t.k} disabled={busy || !!rec} onChange={() => void run(async () => { await post(`/projects/${id}/voice/pick`, { line: l.n, take: t.k }); reload(); })} /> Take {t.k}</label>
+                            <audio controls src={takeUrl(id, l.n, t.k)} preload="none" />
+                            <button className="btn small" disabled={busy || !!rec} onClick={() => void run(async () => { await post(`/projects/${id}/voice/discard`, { line: l.n, take: t.k }); reload(); })}>Delete</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
-      {line && (
+      {whole && line && (
         <div className="voice-prompt">
-          <div className="muted">{whole ? "Read the whole script. Leave a breath between lines." : `${line.beat} · line ${line.n} of ${lines.length}`}</div>
+          <div className="muted">Read the whole script. Leave a breath between lines.</div>
           <p className="voice-say">{line.text || "Say anything you like."}</p>
-          {line.changed && <p className="muted">The script changed after you recorded this line. Check that your take still matches.</p>}
         </div>
       )}
 
+      {whole && (<>
       <div className="voice-meter" aria-hidden><div style={{ width: `${Math.min(100, Math.round(meter.level * 130))}%` }} /></div>
       <div className="row">
         {!rec
           ? <button className="btn primary voice-rec" disabled={busy} onClick={() => void start()}>● {line?.takes.length ? "Record again" : "Start recording"}</button>
           : <button className="btn primary voice-rec on" onClick={stop}>■ Stop</button>}
-        {!whole && !rec && <>
-          <button className="btn" disabled={cur === 0} onClick={() => setCur(cur - 1)}>Previous line</button>
-          <button className="btn" disabled={cur >= lines.length - 1} onClick={() => setCur(cur + 1)}>Next line</button>
-        </>}
         <span className="muted">{rec ? "Recording... speak now." : "Tip: press the space bar to start and stop."}</span>
       </div>
+      </>)}
 
-      {line && line.takes.length > 0 && (
+      {whole && line && line.takes.length > 0 && (
         <ul className="voice-takes">
           {line.takes.map((t) => (
             <li key={t.k}>
