@@ -106,7 +106,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
-    const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && ["projects", "ideas", "library", "references", "rubrics"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && ["projects", "ideas", "library", "references", "rubrics", "niche"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
@@ -121,6 +121,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "PUT /projects/:id/docs/:doc": return api.docWrite(id, parts[3], String(b.text ?? ""));
       case "POST /projects/:id/ab": return api.abPick(id, Number(b.n), need(b, "key"), b.reason);
       case "POST /projects/:id/handoff": return api.handoff(id);
+      case "GET /niche": return api.nicheGet();
+      case "PUT /niche/:id": return api.nicheSet(id, { niche: b.niche, audience: b.audience, tone: b.tone, languages: b.languages, exampleChannels: b.exampleChannels, topics: b.topics, notes: b.notes });
       case "GET /ideas": return api.ideaList();
       case "POST /ideas": return api.ideaAdd({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), hooks: b.hooks, notes: b.notes, source: "person" });
       case "POST /ideas/:id/promote": return api.ideaPromote(id, { title: b.title, style: b.style });

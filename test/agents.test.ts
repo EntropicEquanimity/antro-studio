@@ -168,3 +168,31 @@ test("mcp: the server lists the tools and acts as an agent", async () => {
   await client.close();
   s.close();
 });
+
+test("niche profile: starting point, set, partial update, MCP and brand check", async () => {
+  const s = studio();
+  const api = new StudioApi(s, "agent:claude");
+  const a0 = await api.nicheGet("A") as any;
+  assert.equal(a0.saved, false);
+  assert.match(a0.niche, /Amateur Town/);
+  assert.equal(((await api.nicheGet("B")) as any).niche, "");
+  const set = await api.nicheSet("B", { niche: "Retro tech stories", languages: ["en", "zh", "zh-Hant"], exampleChannels: ["Techmoan", "  "] });
+  assert.equal(set.saved, true);
+  assert.deepEqual(set.languages, ["en", "zh-Hant"]);
+  assert.equal(set.updatedBy, "agent:claude");
+  await api.nicheSet("B", { tone: "dry" });
+  const b = await api.nicheGet("B") as any;
+  assert.equal(b.niche, "Retro tech stories");
+  assert.equal(b.tone, "dry");
+  assert.deepEqual(b.exampleChannels, ["Techmoan"]);
+  assert.equal(((await api.nicheGet()) as any[]).length, 2);
+  await assert.rejects(api.nicheGet("Z"), /unknown brand/);
+  await assert.rejects(api.nicheSet("B", { languages: ["klingon"] }), /unknown language/);
+
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await createMcpServer(s).connect(st);
+  const client = new Client({ name: "t", version: "1" });
+  await client.connect(ct);
+  const r: any = await client.callTool({ name: "niche_get", arguments: { brand: "B" } });
+  assert.equal(JSON.parse(r.content[0].text).niche, "Retro tech stories");
+});

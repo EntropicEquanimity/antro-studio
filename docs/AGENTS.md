@@ -20,6 +20,7 @@ Claude Code agents run the pipeline through the studio's MCP server and the stag
 | You say or do | What happens |
 | --- | --- |
 | "Find devlog ideas from this week" | `studio-ideate` reads recent commits in C:\GameDev (then D:\GameDev), read-only, and adds idea cards with three hooks each. |
+| "Who is this channel for?" | `niche_get` returns the person's profile of each brand (niche, audience, tone, languages, example channels, topics). Read it before ideas or scripts. `niche_set` only when the person asks. They fill it in under Settings. |
 | `studio idea promote <id>` or "make idea X" | The idea becomes a project at Brief. |
 | "Continue" | Brief, research and script get written, the script is checked, and `recording.md` plus a teleprompter `recording.html` are made. It stops at the **Script gate**. |
 | Read the script, then `studio project advance <id>` (or `studio project send-back <id> script --note "..."`) | Approve it, or send it back with notes the agent reads. |
