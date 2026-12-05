@@ -35,6 +35,21 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
       }
     }) as any);
 
+  // ---------------------------------------------------------------- niche profile
+  tool("niche_get", "Read what a channel is about (niche, audience, tone, languages, example channels, topic lanes, notes). Read this before brainstorming ideas or finding scripts. Without a brand, returns every brand. saved=false means the person has not filled it in yet and you are seeing a starting point.", {
+    brand: brand.optional(),
+  }, (a) => api.nicheGet(a.brand));
+  tool("niche_set", "Update the niche profile of a brand. Only the fields you give change. This is the person's description of their own channel: change it only when they ask you to.", {
+    brand,
+    niche: z.string().optional().describe("one sentence: what the channel is about"),
+    audience: z.string().optional(),
+    tone: z.string().optional(),
+    languages: z.array(z.string()).optional().describe("en, es, zh (Traditional) or zh-Hans"),
+    exampleChannels: z.array(z.string()).optional().describe("channel names or links that are close to what this channel wants to be"),
+    topics: z.array(z.string()).optional().describe("optional topic lanes"),
+    notes: z.string().optional(),
+  }, ({ brand: b, ...patch }) => api.nicheSet(b, patch));
+
   // ---------------------------------------------------------------- ideas
   tool("idea_add", "Add an idea card to the backlog (stage 1). Give 3 hook options when you can.", {
     title: z.string(), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),

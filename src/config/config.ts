@@ -74,6 +74,8 @@ export interface Config {
   browserExecutable?: string;
   /** Idea cards (stage 1 backlog), one markdown file each. */
   ideasDir: string;
+  /** One niche profile per brand (src/niche). */
+  nicheDir: string;
   /** Game project folders agents may read git history from (read-only). Active folders first. */
   gameDirs: { path: string; active: boolean }[];
   /** The antro link (S4): antro on this PC, and the note added when a video uses Flow music. */
@@ -162,6 +164,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     toolsDir: rel(raw.toolsDir ?? ".tools"),
     browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,
     ideasDir: rel(raw.ideasDir ?? "ideas"),
+    nicheDir: rel(raw.nicheDir ?? "niche"),
     gameDirs: (raw.gameDirs ?? []).map((g: any) =>
       typeof g === "string" ? { path: g, active: true } : { path: String(g.path), active: g.active !== false },
     ),

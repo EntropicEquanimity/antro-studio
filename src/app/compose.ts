@@ -10,6 +10,7 @@ import { FfmpegProber } from "../library/probe.js";
 import { SidecarStore } from "../library/sidecar.js";
 import { ProjectDocs } from "../docs/docs.js";
 import { Ideas } from "../ideas/ideas.js";
+import { Niche } from "../niche/niche.js";
 import { TasteSignals } from "../taste/signals.js";
 import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
@@ -39,6 +40,7 @@ export interface Studio {
   taxonomy: Taxonomy;
   production: Production;
   ideas: Ideas;
+  niche: Niche;
   docs: ProjectDocs;
   taste: TasteSignals;
   /** Our own downloader, also used by `studio fetch` and its smoke test. */
@@ -106,6 +108,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
     config.projectsDir, config.libraryDir, projects, library, prober, transcriber, renderer, config.ffmpeg,
   );
   const ideas = new Ideas(config.ideasDir, clock);
+  const niche = new Niche(config.nicheDir, () => Object.keys(config.brands), clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
   const antro = new AntroLink({
@@ -117,7 +120,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
       return names.length ? JSON.parse(await fsp.readFile(path.join(dir, names.at(-1)!), "utf8")) : undefined;
     },
   });
-  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, antro, clock,
+  return { config, library, projects, references, taxonomy, production, ideas, niche, docs, taste, downloader: builtin, antro, clock,
     ready: async () => {
       if (index.created) await library.reindex();
     },

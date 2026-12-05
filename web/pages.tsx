@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, UploadBox, VideoJudgeButton } from "./extras";
+import { NicheSettings } from "./niche";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 type View = { project: any; stage?: any; waitingForPerson: boolean; notes: string[]; files: string[] };
@@ -343,6 +344,7 @@ export function Settings() {
           {!c.ok && <p className="muted">{c.help}</p>}
         </div>
       ))}
+      <NicheSettings />
       <h2>antro</h2>
       <div className="card">
         <p>{data.antro.connected ? `Connected to antro ${data.antro.version ?? ""}.` : `Not connected (${data.antro.error ?? "no token"}).`}</p>

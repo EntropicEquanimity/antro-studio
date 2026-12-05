@@ -5,6 +5,7 @@ import type { Studio } from "../app/compose.js";
 import type { CheckResult } from "../checks/checks.js";
 import type { Format } from "../config/config.js";
 import { DOCS, isDocName, type DocName } from "../docs/docs.js";
+import type { NicheInput } from "../niche/niche.js";
 import type { Idea, IdeaStatus } from "../ideas/ideas.js";
 import type { AddOptions } from "../library/library.js";
 import type { AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
@@ -52,6 +53,16 @@ export class StudioApi {
 
   get person(): boolean {
     return isPerson(this.actor);
+  }
+
+  // ------------------------------------------------------------ niche profile
+
+  nicheGet(brand?: string) {
+    return brand ? this.s.niche.get(brand) : this.s.niche.list();
+  }
+
+  nicheSet(brand: string, patch: NicheInput) {
+    return this.s.niche.set(brand, patch, this.actor);
   }
 
   // ------------------------------------------------------------ ideas (stage 1)
