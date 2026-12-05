@@ -9,6 +9,10 @@ import { writeAntroToken } from "../antro/token.js";
 import { ProjectError } from "../projects/projects.js";
 import { loadWebAssets, type WebAssets } from "./assets.js";
 import { setupChecks } from "./setup.js";
+import { RenderJobs } from "./render-jobs.js";
+import { saveUpload, UploadError } from "./upload.js";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 
 const MIME: Record<string, string> = {
   ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".wav": "audio/wav",
@@ -49,13 +53,14 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
   const assets = o.assets ?? (await loadWebAssets());
   const token = o.token ?? randomBytes(24).toString("hex");
   const cfg = studio.config;
+  const renders = new RenderJobs((id, quality, onProgress) => api.render(id, quality, onProgress));
 
   let port = o.port ?? cfg.port;
   const allowedHosts = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
   const server = http.createServer((req, res) => {
     handle(req, res).catch((e: any) => {
-      const status = e instanceof HttpError ? e.status : e instanceof ProjectError ? (e.code.startsWith("not_found") || e.code === "no_project" ? 404 : 409) : 500;
+      const status = e instanceof HttpError || e instanceof UploadError ? e.status : e?.code === "busy" ? 409 : e instanceof ProjectError ? (e.code.startsWith("not_found") || e.code === "no_project" ? 404 : 409) : 500;
       const body = JSON.stringify({ error: e.code ?? "error", message: e.message });
       if (!res.headersSent) res.writeHead(status, { "content-type": "application/json" });
       res.end(body);
@@ -79,6 +84,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
     if (!url.pathname.startsWith("/api/")) throw new HttpError(404, "not found", "not_found");
     if (method !== "GET" && req.headers["x-studio-token"] !== token) throw new HttpError(403, "missing token; reload the page", "forbidden");
+    if (method === "POST" && url.pathname === "/api/library/upload") return json(res, await upload(req, url));
     const body = method === "GET" ? {} : await readBody(req);
     const data = await route(method, url, body);
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
@@ -87,7 +93,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
-    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library", "references"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
@@ -110,11 +116,27 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /library/:id": return api.libShow(id);
       case "POST /library/:id/suggest": return suggest(id);
       case "POST /library/:id/tags": return api.libTag(id, { tags: Array.isArray(b.tags) ? b.tags.map(String) : [] });
+      case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
+      case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
+      case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
+      case "GET /projects/:id/render": return renders.get(id);
       case "GET /status": return status();
       case "POST /antro/sync": return api.antroSync();
       case "POST /antro/token": writeAntroToken(String(b.token ?? "").trim() || undefined); return status();
       case "GET /meta": return { brands: Object.keys(cfg.brands), formats: ["short", "long", "carousel"], stages: cfg.stages, styles: api.styles() };
       default: throw new HttpError(404, `no such call: ${method} ${url.pathname}`, "not_found");
+    }
+  }
+
+  /** Add one dropped file to the library: the body is the raw file, its name is in ?name=. */
+  async function upload(req: http.IncomingMessage, url: URL) {
+    const dir = await mkdtemp(path.join(tmpdir(), "studio-upload-"));
+    try {
+      const file = await saveUpload(req, dir, url.searchParams.get("name") ?? "", 2_000_000_000);
+      const [outcome] = await api.libAdd([file], {});
+      return outcome;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
   }
 
@@ -196,6 +218,11 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     token,
     close: () => new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections(); }),
   };
+}
+
+function json(res: http.ServerResponse, data: unknown): void {
+  res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(data ?? null));
 }
 
 function send(res: http.ServerResponse, status: number, type: string, body: string): void {
