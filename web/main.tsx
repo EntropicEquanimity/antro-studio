@@ -83,7 +83,8 @@ function Rail() {
     <aside className="rail">
       <h3>Status</h3>
       <a href="#/settings" className={`pill ${antroOk ? "ok" : "off"}`} title="Link to antro, where videos get published">{antroOk ? "antro connected" : "antro not connected"}</a>
-      {data?.update?.updateReady && <p><a className="pill warn" href="#/settings">Update ready</a></p>}
+      {data?.update?.ready && <p><a className="pill warn" href="#/settings" title="Open Settings to install it">Update ready: {data.update.ready.version}</a></p>}
+      {!data?.update?.ready && data?.update?.lastError && <p><a className="pill off" href="#/settings" title={data.update.lastError}>Update check failed</a></p>}
       {inbox && (
         <>
           <h3>Right now</h3>

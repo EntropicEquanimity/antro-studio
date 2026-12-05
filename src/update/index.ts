@@ -76,3 +76,26 @@ export function checkInBackground(config: Config, updater = createUpdater(config
 }
 
 export { buildInfo, StudioHome, Updater };
+
+/**
+ * Keep checking while a long-running process (the web UI, the MCP server) stays open: a first look
+ * soon after it starts, then every few minutes. Each look only does something when a check is due
+ * (every checkHours), so this is cheap. Returns a function that stops it.
+ */
+export function startUpdateTimer(check: () => unknown, o: { firstMs?: number; everyMs?: number } = {}): () => void {
+  const run = () => {
+    try {
+      check();
+    } catch {
+      /* updates must never break the studio */
+    }
+  };
+  const first = setTimeout(run, o.firstMs ?? 30_000);
+  const every = setInterval(run, o.everyMs ?? 15 * 60_000);
+  first.unref();
+  every.unref();
+  return () => {
+    clearTimeout(first);
+    clearInterval(every);
+  };
+}
