@@ -196,3 +196,27 @@ test("niche profile: starting point, set, partial update, MCP and brand check", 
   const r: any = await client.callTool({ name: "niche_get", arguments: { brand: "B" } });
   assert.equal(JSON.parse(r.content[0].text).niche, "Retro tech stories");
 });
+
+test("ideas: keep, drop, more-like-this and make-a-video log taste signals the agent can read", async () => {
+  const s = studio();
+  const person = new StudioApi(s, "person");
+  const a = await person.ideaAdd({ title: "Wall jump fixed", brand: "A", format: "short", hooks: ["a", "b", "c"], hookAssets: ["hok_x", "", "hok_z"], angle: "the bug was the fun part", why: "relatable" });
+  const b = await person.ideaAdd({ title: "Chores", brand: "A", format: "short" });
+  const c = await person.ideaAdd({ title: "Roof builder", brand: "A", format: "short" });
+  const got = await person.ideaGet(a.id);
+  assert.deepEqual([got.angle, got.why, got.hookAssets], ["the bug was the fun part", "relatable", ["hok_x", "", "hok_z"]]);
+  assert.equal((await person.ideaKeep(a.id)).status, "kept");
+  const more = await person.ideaMoreLike(c.id, "I like the cozy ones");
+  assert.deepEqual([more.status, more.moreLikeThis], ["kept", true]);
+  assert.equal((await person.ideaDrop(b.id, "boring")).status, "dropped");
+  const v = await person.ideaPromote(a.id); // promoting a kept idea works
+  assert.equal(v.stage?.name, "brief");
+  assert.match(await person.docRead(v.project.id, "idea").then((d: any) => d.text ?? String(d)), /the bug was the fun part/);
+  await assert.rejects(person.ideaKeep(a.id), /already project/);
+  const log = await new StudioApi(s, "agent:test").ideaFeedback("A");
+  assert.deepEqual(log.map((x) => [x.title, x.verdict, x.note]), [["Wall jump fixed", "keep", undefined], ["Roof builder", "more", "I like the cozy ones"], ["Chores", "drop", "boring"], ["Wall jump fixed", "make", undefined]]);
+  assert.deepEqual((await person.ideaFeedback("B")), []);
+  assert.match(await person.ideaPrompt("A"), /idea_feedback for brand A/);
+  await assert.rejects(person.ideaPrompt("Z"), /unknown brand/);
+  s.close();
+});
