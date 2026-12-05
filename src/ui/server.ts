@@ -27,6 +27,10 @@ export interface UiOptions {
   assets?: WebAssets;
   /** Tests pass a fixed token. */
   token?: string;
+  /** Called after the person presses "Quit studio" (the CLI exits the process). */
+  onQuit?: () => void;
+  /** Called after an update was installed, so the CLI can restart the studio on the new version. */
+  onRestart?: () => void;
 }
 
 export interface UiServer {
@@ -132,6 +136,19 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "PUT /rubrics/:id": return api.rubricSave(id, { passScore: b.passScore === undefined ? undefined : Number(b.passScore), criteria: Array.isArray(b.criteria) ? b.criteria : undefined });
       case "POST /rubrics/proposals/dismiss": return void api.rubricProposalDismiss(need(b, "file"));
       case "GET /taste": return taste();
+      case "POST /update/check": return (await updater()).check({ force: true });
+      case "POST /update/install": {
+        const st = await (await updater()).install();
+        setTimeout(() => o.onRestart?.(), 500);
+        return st;
+      }
+      case "POST /update/rollback": {
+        const st = await (await updater()).rollback();
+        setTimeout(() => o.onRestart?.(), 500);
+        return st;
+      }
+      case "POST /update/mode": (await updater()).setMode(need(b, "mode") as any); return status();
+      case "POST /quit": setTimeout(() => o.onQuit?.(), 300); return { ok: true };
       case "GET /status": return status();
       case "POST /antro/sync": return api.antroSync();
       case "POST /antro/token": writeAntroToken(String(b.token ?? "").trim() || undefined); return status();
@@ -194,6 +211,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     const a = await api.libShow(id);
     return suggestTags(llm, { title: a.title, kind: a.kind, description: a.description, tags: a.tags });
   }
+
+  const updater = () => import("../update/index.js").then((m) => m.createUpdater(cfg));
 
   async function status() {
     const update = await import("../update/index.js").then((m) => m.createUpdater(cfg).status()).catch((e: Error) => ({ error: e.message }));

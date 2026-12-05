@@ -334,8 +334,29 @@ export function Settings() {
         <button className="btn" disabled={busy} onClick={() => run(() => post("/antro/sync"))}>Check what was published</button>
         <Err msg={err} />
       </div>
+      <h2>Studio</h2>
+      <div className="card">
+        <p className="muted">The studio runs quietly in the background, so closing this page does not stop it. Open it again any time from the desktop icon.</p>
+        <button className="btn" disabled={busy} onClick={() => { if (confirm("Quit the studio? Anything being rendered will stop.")) run(async () => { await post("/quit"); document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>The studio has quit. Open it again from the desktop icon.</p>"; }); }}>Quit studio</button>
+      </div>
       <h2>Updates</h2>
-      <div className="card"><p>{u?.error ? `Could not check (${u.error})` : `Version ${u?.version ?? "?"}. ${u?.updateReady ? "An update is ready: run studio update install, or restart the studio." : "You are up to date."}`}</p></div>
+      <div className="card">
+        <p>{u?.error ? `Could not check (${u.error})` : u?.ready ? `Version ${u.version} is installed. Version ${u.ready.version} is ready to install.` : `Version ${u?.version ?? "?"}. You are up to date.`}</p>
+        {u?.lastCheck && <p className="muted">Last checked {new Date(u.lastCheck).toLocaleString()}.</p>}
+        {u?.lastError && <p className="muted">Last problem: {u.lastError}</p>}
+        <div className="row">
+          <button className="btn" disabled={busy} onClick={() => run(() => post("/update/check"))}>Check now</button>
+          {u?.ready && <button className="btn primary" disabled={busy} onClick={() => run(async () => { await post("/update/install"); document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>Updating the studio. This page reloads by itself.</p>"; setTimeout(() => location.reload(), 6000); })}>Install {u.ready.version}</button>}
+          {u?.rollback && <button className="btn" disabled={busy} onClick={() => run(async () => { await post("/update/rollback"); document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>Going back to the previous version. This page reloads by itself.</p>"; setTimeout(() => location.reload(), 6000); })}>Go back to {u.rollback.to}</button>}
+        </div>
+        <label className="muted">When an update is found: </label>
+        <select value={u?.mode ?? "tell"} disabled={busy} onChange={(e) => run(() => post("/update/mode", { mode: e.target.value }))}>
+          <option value="tell">Tell me, and I click Install</option>
+          <option value="auto">Install it for me when I am not busy</option>
+          <option value="off">Do not check</option>
+        </select>
+        <Err msg={err} />
+      </div>
     </>
   );
 }
