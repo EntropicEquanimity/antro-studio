@@ -54,7 +54,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
   const assets = o.assets ?? (await loadWebAssets());
   const token = o.token ?? randomBytes(24).toString("hex");
   const cfg = studio.config;
-  const renders = new RenderJobs((id, quality, onProgress) => api.render(id, quality, onProgress));
+  const renders = new RenderJobs(async (id, quality, onProgress) => {
+    await prepareTimeline(api, id);
+    return api.render(id, quality, onProgress);
+  });
 
   let port = o.port ?? cfg.port;
   const allowedHosts = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -271,5 +274,32 @@ async function readBody(req: http.IncomingMessage): Promise<any> {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
     throw new HttpError(400, "bad JSON", "bad_request");
+  }
+}
+
+const plainErrors: [RegExp, string][] = [
+  [/no voice file/, "There is no voice recording yet. Add your voice recording to this project first."],
+  [/no capture footage/, "There is no game footage yet. Add your clips to this project first."],
+];
+
+/** Build the cut for the person when it has not been made yet, so "Make a preview" just works. */
+export async function prepareTimeline(api: StudioApi, id: string): Promise<void> {
+  try {
+    await api.timelineGet(id);
+    return;
+  } catch {
+    // no timeline yet: make one
+  }
+  try {
+    try {
+      await api.assemble(id);
+    } catch (e: any) {
+      if (!/no transcript/.test(String(e?.message))) throw e;
+      await api.transcribe(id);
+      await api.assemble(id);
+    }
+  } catch (e: any) {
+    const plain = plainErrors.find(([re]) => re.test(String(e?.message)));
+    throw plain ? new Error(plain[1]) : e;
   }
 }
