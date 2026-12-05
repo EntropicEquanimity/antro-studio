@@ -264,7 +264,6 @@ export async function serveStdio(studio: Studio): Promise<void> {
   const server = createMcpServer(studio);
   await server.connect(new StdioServerTransport());
   // The server can run for days inside Claude Code: keep checking every few hours.
-  const { checkInBackground } = await import("../update/index.js");
-  const tick = setInterval(() => checkInBackground(studio.config), 15 * 60_000);
-  tick.unref();
+  const { checkInBackground, startUpdateTimer } = await import("../update/index.js");
+  startUpdateTimer(() => checkInBackground(studio.config));
 }
