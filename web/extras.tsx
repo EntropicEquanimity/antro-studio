@@ -132,3 +132,20 @@ export function RenderPanel({ id, onDone }: { id: string; onDone: () => void }) 
     </div>
   );
 }
+
+/** Lets the person start the judge that watches the real video; it can take a few minutes. */
+export function VideoJudgeButton({ id, onDone }: { id: string; onDone: () => void }) {
+  const [busy, err, run] = useAction(onDone);
+  const [said, setSaid] = useState<string>();
+  return (
+    <div className="card">
+      <button className="btn" disabled={busy} onClick={() => run(async () => { const r = await post<any>(`/projects/${id}/video-judge`); setSaid(`${r.review.verdict}: ${r.review.summary}`); })}>
+        Ask the video judge to watch it
+      </button>
+      {busy && <p className="muted">Watching the video. This can take a few minutes...</p>}
+      {said && <p>{said}</p>}
+      <p className="muted">Uses Antigravity on this computer. If it is not available, the quick check on stills still works.</p>
+      <Err msg={err} />
+    </div>
+  );
+}
