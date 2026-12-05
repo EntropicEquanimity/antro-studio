@@ -20,6 +20,9 @@ import { parseLanguage } from "../i18n/language.js";
 import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
+import { applyOp, EditError, type EditOp } from "../timeline/ops.js";
+import { lastEdit, markUndone, recordEdit, readLog } from "../timeline/edits.js";
+import { buildCockpit, type Cockpit } from "../timeline/cockpit.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
 import { ensurePoster, type PosterInfo } from "../media/poster.js";
 import { videoForJudge } from "../taste/judge-proxy.js";
@@ -496,6 +499,55 @@ export class StudioApi {
     await fs.writeFile(`${file}.tmp`, JSON.stringify({ ...t, project: id }, null, 2) + "\n", "utf8");
     await fs.rename(`${file}.tmp`, file);
     return { file };
+  }
+
+  /** Everything the video page shows: shots with frames, lanes, caption lines, waveform, checks, edit history. */
+  async cockpit(id: string): Promise<Cockpit> {
+    await this.s.projects.get(id);
+    return buildCockpit(this.s, id);
+  }
+
+  /**
+   * One simple edit of the cut (trim, drop, move a shot; fix captions; volumes; SFX; swap music).
+   * The timeline it replaces is kept so `timelineUndo` can bring it back, and the edit is logged
+   * with who made it. The caller then renders a preview (the web page does this by itself).
+   */
+  async timelineEdit(id: string, op: EditOp | { op: "musicSwap"; index: number; assetId: string; src?: string }): Promise<{ label: string; timeline: Timeline }> {
+    await this.guard(id);
+    let full = op as EditOp;
+    if (op.op === "musicSwap" && !op.src) {
+      const a = await this.s.library.get(String(op.assetId));
+      if (!a || a.kind !== "music") throw new ProjectError("bad_edit", `${op.assetId} is not a music track in the library`);
+      full = { op: "musicSwap", index: op.index, assetId: a.id, src: `library/${a.file}` };
+    }
+    const before = await this.s.production.timeline(id);
+    let res;
+    try {
+      res = applyOp(before, full);
+    } catch (e) {
+      if (e instanceof EditError) throw new ProjectError("bad_edit", e.message);
+      throw e;
+    }
+    await this.timelinePut(id, res.timeline);
+    await recordEdit(this.s.projects.folder(id), before, { at: this.s.clock.now().toISOString(), actor: this.actor, label: res.label, op: full });
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: "edited", note: res.label });
+    return { label: res.label, timeline: res.timeline };
+  }
+
+  /** Take back the newest edit that is still in place. */
+  async timelineUndo(id: string): Promise<{ label: string; timeline: Timeline }> {
+    await this.guard(id);
+    const folder = this.s.projects.folder(id);
+    const last = await lastEdit(folder);
+    if (!last) throw new ProjectError("nothing_to_undo", "there is nothing to undo");
+    await this.timelinePut(id, last.before);
+    await markUndone(folder, last.entry.n);
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: "undid an edit", note: last.entry.label });
+    return { label: last.entry.label, timeline: last.before };
+  }
+
+  timelineEdits(id: string) {
+    return readLog(this.s.projects.folder(id));
   }
 
   /** A passing preview render while the project is at Preview finishes that stage. */

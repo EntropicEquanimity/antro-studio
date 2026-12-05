@@ -5,6 +5,7 @@ import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, UploadBox, VideoJudgeButton } from "./extras";
 import { NicheSettings } from "./niche";
+import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 type View = { project: any; stage?: any; waitingForPerson: boolean; notes: string[]; files: string[] };
@@ -114,7 +115,7 @@ export function NewVideo() {
 
 const DOC_ORDER = ["idea", "brief", "research", "script", "recording", "package"];
 
-function DocEditor({ id, doc }: { id: string; doc: string }) {
+export function DocEditor({ id, doc }: { id: string; doc: string }) {
   const { data, error, reload } = useLoad<{ text?: string }>(`/projects/${id}/docs/${doc}`);
   const [text, setText] = useState<string>();
   const [busy, err, run] = useAction(reload);
@@ -134,13 +135,13 @@ function DocEditor({ id, doc }: { id: string; doc: string }) {
   );
 }
 
-function ReviewPanel({ id, d }: { id: string; d: any }) {
+export function ReviewPanel({ id, d, noVideo }: { id: string; d: any; noVideo?: boolean }) {
   const last = d.reviews.at(-1);
   const hasVideo = ["renders/preview.mp4", "renders/final.mp4"].find((f) => d.files.includes(f));
   const [busy, err, run] = useAction();
   return (
     <div>
-      {hasVideo ? <video className="player" controls src={`/file/project/${id}/${hasVideo}`} /> : <p className="empty">No video has been made yet.</p>}
+      {noVideo ? null : hasVideo ? <video className="player" controls src={`/file/project/${id}/${hasVideo}`} /> : <p className="empty">No video has been made yet.</p>}
       {last ? (
         <div className="card">
           <div className="row">
@@ -208,10 +209,12 @@ function Actions({ d, reload }: { d: any; reload: () => void }) {
 
 export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
   const { data, error, reload } = useLoad<any>(`/projects/${id}`);
+  const [asText, setAsText] = useState(false);
   if (!data) return <Loading error={error} />;
   const p = data.project;
-  const t = tab ?? (data.stage?.name === "review" ? "review" : "script");
-  const tabs: [string, string][] = [...DOC_ORDER.map((d): [string, string] => [d, DOC_LABEL[d]]), ["review", "Video and check"], ["history", "History"]];
+  const t0 = tab === "review" ? "video" : tab;
+  const t = t0 ?? (["assemble", "preview", "review", "package", "handoff"].includes(data.stage?.name) ? "video" : "script");
+  const tabs: [string, string][] = [["video", "Video"], ...DOC_ORDER.map((d): [string, string] => [d, DOC_LABEL[d]]), ["history", "History"]];
   return (
     <>
       <h1>{p.title}</h1>
@@ -220,8 +223,14 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <Actions d={data} reload={reload} />
       {data.antro && <p className="muted">Sent to antro: {(data.antro.posts ?? []).length} post(s). <a href="#/settings">Check status</a></p>}
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
-      {t === "review" ? <><MediaPanel id={id} onDone={reload} /><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} /></> 
-        : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className="muted">{ago(e.at)}</span> {e.actor === "person" ? "You" : e.actor} {e.verb}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""}</li>)}</ul>
+      {t === "video" ? <>
+          <div className="row"><button className="btn small" onClick={() => setAsText(!asText)}>{asText ? "Show the storyboard" : "Edit script as text"}</button></div>
+          {asText ? <DocEditor id={id} doc="script" key="script-text" /> : <Cockpit id={id} detail={data} reload={reload} locked={Boolean(p.lockedBy)} />}
+          <details className="more"><summary>More: clips, final render, judge, A/B picks</summary>
+            <MediaPanel id={id} onDone={reload} /><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} noVideo />
+          </details>
+        </>
+        : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className={`badge-who ${e.actor === "person" ? "me" : ""}`}>{e.actor === "person" ? "You" : String(e.actor).replace(/^agent:/, "")}</span> {e.verb.replace(/_/g, " ")}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""} <span className="muted">{ago(e.at)}</span></li>)}</ul>
         : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
     </>
   );

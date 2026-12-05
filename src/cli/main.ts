@@ -247,6 +247,34 @@ project
   });
 
 project
+  .command("edit")
+  .description('one simple edit of the cut, as JSON, e.g. \'{"op":"drop","shot":2}\' (ops: trim, drop, move, caption, volume, sfxMove, sfxDelete, musicSwap); undoable')
+  .argument("<id>")
+  .argument("<json>")
+  .action(async (id: string, json: string) => {
+    const r = await withApi((api) => api.timelineEdit(id, JSON.parse(json)));
+    print({ label: r.label }, () => console.log(`${r.label}. Render a preview to see it.`));
+  });
+
+project
+  .command("undo")
+  .description("take back the newest hand edit of the cut")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.timelineUndo(id));
+    print({ label: r.label }, () => console.log(`Undid: ${r.label}`));
+  });
+
+project
+  .command("cockpit")
+  .description("what the video page shows: shots, lanes, caption lines, checks, edit history")
+  .argument("<id>")
+  .action(async (id: string) => {
+    const c = await withApi((api) => api.cockpit(id));
+    print(c, () => console.log(`${c.shots.length} shots, ${c.captions.length} caption lines, ${c.sfx.length} sound effects, ${c.edits.length} edits`));
+  });
+
+project
   .command("board")
   .description("every video by stage, with who holds it")
   .option("--brand <name>")

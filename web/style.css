@@ -109,3 +109,36 @@ a.card:hover{border-color:var(--brand)}.btn.primary{background:var(--brand);bord
 .dot.person{background:var(--warn)}.dot.agent{background:var(--accent)}.dot.person_editing{background:var(--brand-b)}.dot.done{background:var(--ok)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.pgrid .poster{aspect-ratio:9/16}
 .toolbar{margin-bottom:12px}.thumb{width:90px}
+
+/* V3 verify cockpit */
+.cockpit{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr) minmax(240px,320px);gap:16px;align-items:start;margin:12px 0}
+@media (max-width:1400px){.cockpit{grid-template-columns:minmax(220px,1fr) minmax(0,2fr)}.cockright{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}}
+.cockleft h3{margin:0 0 8px}.story{display:flex;flex-direction:column;gap:8px;max-height:78vh;overflow:auto}
+.shot{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer}
+.shot.sel,.blk.sel{outline:2px solid var(--brand);outline-offset:1px}
+.shotimg{width:64px;flex:none;aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#222;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.shotimg img{width:100%;height:100%;object-fit:cover}.shotbody{min-width:0;flex:1}.shotbody p{margin:2px 0}.shotbody em{display:block;font-size:12px;color:var(--warn)}
+.block{display:block}.row.tight{gap:4px;margin-top:6px}
+.cockmid .player{width:100%;max-height:46vh;background:#000;border-radius:10px;aspect-ratio:auto}.player.none{padding:40px;text-align:center;color:var(--muted);background:#16181c}
+.tl{position:relative;display:flex;flex-direction:column;gap:4px;margin:10px 0;background:#16181c;border-radius:10px;padding:8px}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.8;pointer-events:none;z-index:3}
+.lane{display:flex;align-items:center;gap:0;height:38px}.lane>i{width:64px;flex:none;font-style:normal;font-size:12px;color:var(--muted)}
+.track{position:relative;flex:1;height:100%;background:#1f2228;border-radius:6px;overflow:hidden;cursor:pointer}
+.blk{position:absolute;top:2px;bottom:2px;border-radius:5px;overflow:hidden;white-space:nowrap;font-size:11px;color:#fff;padding:2px 5px;cursor:pointer;box-sizing:border-box}
+.blk.wavebox{padding:0;background:#243447}.wave{width:100%;height:100%;fill:#6fb3ff;display:block}
+.blk.music{background:#4a5a3a}.blk.sfx{background:none;color:var(--warn);width:14px;padding:0;font-size:14px;text-align:center}.blk.cap{background:#454952}
+.pad{padding:0 8px;line-height:34px}
+.notice{background:#2b2417;border:1px solid var(--warn);border-radius:8px;padding:8px 12px}
+.editpanel{display:flex;flex-direction:column;gap:8px}.secs{display:inline-flex;align-items:center;gap:6px}.vol{display:inline-flex;align-items:center;gap:8px}
+.captext{min-width:260px;flex:1}.swap{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cockright{display:flex;flex-direction:column;gap:10px}.cockright .card{margin:0}
+.ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:conic-gradient(var(--ringc,var(--ok)) var(--pct,0%),#2b2e38 0)}
+.ring b{width:48px;height:48px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center}.ring.bad{--ringc:var(--warn)}
+.bar{height:6px;background:#2b2e38;border-radius:3px;margin:2px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:3px}.bar i.low{background:var(--warn)}
+.chips-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck{font-size:12px;border-radius:999px;padding:2px 9px;background:#26382c;color:#8fe0a0}
+.ck.bad{background:#40262a;color:#ff8d8d}.ck.warn{background:#3d3420;color:#f0c060}
+.gauge{position:relative;height:10px;background:linear-gradient(90deg,#40262a,#26382c 45%,#26382c 55%,#40262a);border-radius:5px;margin:10px 0 6px}
+.gauge i{position:absolute;top:-3px;bottom:-3px;width:3px}.gauge .goal{background:#fff;opacity:.6}.gauge .now{background:var(--brand);width:6px;border-radius:3px}
+.ok-text{color:var(--ok)}.warn-text{color:var(--warn)}
+.badge-who{font-size:11px;border-radius:6px;padding:1px 7px;background:var(--accent);color:#000}.badge-who.me{background:var(--brand-b);color:#fff}
+.more{margin-top:12px}
