@@ -360,9 +360,10 @@ program
   .option("--no-music", "no music")
   .option("--no-sfx", "no sound effects")
   .option("--title <text>", "hook text shown at the start (default: the hook in script.md)")
+  .option("--rough", "rough cut before the voice exists: silent scratch voice timed from the script")
   .action(async (id: string, o) => {
     const t = await withApi((api) =>
-      api.assemble(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
+      (o.rough ? api.assembleRough.bind(api) : api.assemble.bind(api))(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
     );
     print(t, () =>
       console.log(

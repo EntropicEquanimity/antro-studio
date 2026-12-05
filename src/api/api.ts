@@ -540,6 +540,20 @@ export class StudioApi {
     return this.s.production.assemble(id, { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style });
   }
 
+  /** The rough cut before the voice exists (silent scratch voice timed from script.md). Cuts, captions, music and the title are done; only the real voice is missing. */
+  async assembleRough(id: string, o: AssembleOptions = {}): Promise<Timeline> {
+    await this.guard(id);
+    const lines = await this.voiceScriptLines(id);
+    const text = await this.s.docs.read(id, "script");
+    const script = text ? parseScript(text) : undefined;
+    const pickedHook = await this.s.taste.picked(id, "hook");
+    return this.s.production.assembleRough(id, lines.map((l) => l.text), { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style });
+  }
+
+  isRough(id: string): Promise<boolean> {
+    return this.s.production.isRough(id);
+  }
+
   timelineGet(id: string): Promise<Timeline> {
     return this.s.production.timeline(id);
   }

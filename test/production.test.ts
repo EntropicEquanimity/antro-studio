@@ -83,3 +83,18 @@ test("hard checks pass a good timeline and block unlicensed assets and gaps", ()
   const loud = checkOutput({ loudnessLufs: -9, truePeakDb: 0, width: 540, height: 960, durationMs: 7000 }, f, "final");
   assert.deepEqual(blocking(loud).map((r) => r.id).sort(), ["loudness", "resolution", "true-peak"]);
 });
+
+test("scratchTiming gives every line a duration from the speaking rate", async () => {
+  const { scratchTiming } = await import("../src/production/rough.js");
+  const s = scratchTiming(["One two three four five six seven eight.", "Short."], "en");
+  assert.equal(s.lines.length, 2);
+  assert.ok(s.lines[0].endMs - s.lines[0].startMs >= 2900, "8 words at 2.7 words/s");
+  assert.equal(s.lines[1].endMs - s.lines[1].startMs, 1200, "short lines get the minimum");
+  assert.ok(s.lines[1].startMs > s.lines[0].endMs, "a gap between lines");
+  assert.equal(s.words.length, 9);
+  assert.ok(s.words.every((w) => w.endMs > w.startMs && w.text.startsWith(" ")));
+  assert.equal(s.totalMs, s.lines[1].endMs);
+  const zh = scratchTiming(["你好世界今天很好"], "zh-Hant");
+  assert.equal(zh.words.length, 4, "pairs of characters");
+  assert.equal(scratchTiming([], "en").totalMs, 0);
+});
