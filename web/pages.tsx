@@ -5,6 +5,7 @@ import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, VideoJudgeButton } from "./extras";
 import { VoiceRecorder } from "./voice";
+import { GoStrip } from "./go";
 import { NicheSettings } from "./niche";
 import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
@@ -220,6 +221,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
     <>
       <h1>{p.title}</h1>
       <div className="row"><span className="tag">Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span>{p.language && <span className="tag">{p.language}</span>}</div>
+      <GoStrip id={id} onChange={reload} />
       <Steps project={p} />
       <Actions d={data} reload={reload} />
       {data.antro && <p className="muted">Sent to antro: {(data.antro.posts ?? []).length} post(s). <a href="#/settings">Check status</a></p>}
