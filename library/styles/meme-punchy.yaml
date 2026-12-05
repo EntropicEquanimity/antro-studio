@@ -1,0 +1,34 @@
+# Style: meme edit for game dev shorts. Very fast cuts, huge impact captions, a stinger on most cuts.
+# Punch-in zooms and sticker overlays are not in the renderer yet; this style gets the pace and text feel.
+name: meme-punchy
+feel: chaotic, funny, fast, self-aware
+captions:
+  fontFamily: Anton          # Google font, loaded at render time
+  fontWeight: 400
+  sizePx: 112
+  color: "#FFFFFF"
+  highlight: "#FFE600"
+  stroke: "#000000"
+  y: 0.70
+  pageMs: 800
+  uppercase: true
+video:
+  fit: blur-fill
+  background: "#0B0B10"
+  maxClipMs: 1800
+music:
+  moods: [upbeat, funny, quirky, chill]
+  volume: 0.28
+  duckVolume: 0.1
+  fadeInMs: 200
+  fadeOutMs: 800
+sfx:
+  onCut: boom
+  volume: 0.6
+  maxPerVideo: 10
+title:
+  sizePx: 120
+  durationMs: 1400
+pacing:
+  silencePadMs: 80
+  minSilenceMs: 250
