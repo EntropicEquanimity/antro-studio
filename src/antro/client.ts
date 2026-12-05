@@ -11,18 +11,23 @@ export class HttpAntro implements Antro {
   private readonly base: string;
   private readonly f: typeof fetch;
 
-  constructor(o: { url: string; token?: string; fetch?: typeof fetch }, private readonly token = o.token) {
+  /** The token may be a function so a token saved while the studio runs takes effect without a restart. */
+  private readonly tokenOf: () => string | undefined;
+
+  constructor(o: { url: string; token?: string | (() => string | undefined); fetch?: typeof fetch }) {
+    this.tokenOf = typeof o.token === "function" ? o.token : () => o.token as string | undefined;
     this.base = `${o.url.replace(/\/$/, "")}/api/v1`;
     this.f = o.fetch ?? fetch;
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
-    if (!this.token) throw new AntroError("no_token", "no antro token: create one on antro's Agents page, then run `studio antro token <token>`");
+    const token = this.tokenOf();
+    if (!token) throw new AntroError("no_token", "no antro token: create one on antro's Agents page, then run `studio antro token <token>`");
     let res: Response;
     try {
       res = await this.f(this.base + path, {
         method,
-        headers: { Authorization: `Bearer ${this.token}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e: any) {

@@ -203,3 +203,17 @@ test("antro status maps studio brands to antro brands and says how to fix a miss
   const b = st.brands.find((x: any) => x.studioBrand === "B");
   assert.match(b.problem, /set brands\.B\.antro in studio\.local\.yaml to the antro brand's name \(Brand A, Topics\)/);
 });
+
+test("HttpAntro: a token saved after startup is used without a restart", async () => {
+  let token: string | undefined;
+  const seen: (string | null)[] = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    seen.push(new Headers(init.headers).get("authorization"));
+    return new Response(JSON.stringify({ version: "v0.2.0" }), { status: 200, headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  const a = new HttpAntro({ url: "http://127.0.0.1:7373", token: () => token, fetch: fetcher });
+  await assert.rejects(a.health(), /no antro token/);
+  token = "late";
+  assert.equal((await a.health()).version, "v0.2.0");
+  assert.deepEqual(seen, ["Bearer late"]);
+});

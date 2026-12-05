@@ -109,7 +109,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
   const antro = new AntroLink({
-    antro: o.antro ?? new HttpAntro({ url: config.antro.url, token: readAntroToken() }),
+    antro: o.antro ?? new HttpAntro({ url: config.antro.url, token: readAntroToken }),
     projects, docs, library, taste, config, clock,
     lastReview: async (id) => {
       const dir = path.join(projects.folder(id), "review");
