@@ -24,6 +24,7 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "style", folder: "styles", prefix: "sty" },
   { kind: "reference", folder: "references", prefix: "ref" },
   { kind: "rubric", folder: "rubrics", prefix: "rub" },
+  { kind: "research", folder: "research", prefix: "rsh" },
 ];
 
 export function kindInfo(kind: AssetKind): KindInfo {

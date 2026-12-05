@@ -11,6 +11,8 @@ import type { AddOptions } from "../library/library.js";
 import type { AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
 import type { AssembleOptions, MediaRole } from "../production/production.js";
 import { isPerson, ProjectError, type Project, type StageState } from "../projects/projects.js";
+import { normalizeReport, type ResearchInput, type ResearchReport } from "../research/research.js";
+import { slug } from "../util/ids.js";
 import { MAX_OPTIONS, MIN_OPTIONS, readOptions, summarize, writeOptions, type ScriptOption } from "../script/options.js";
 import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/script.js";
 import { gameActivity } from "../sources/gamedev.js";
@@ -220,6 +222,81 @@ export class StudioApi {
       "3. lib_search for the style group and hooks to use, then follow the studio-script skill.",
       "4. Write 3 really different versions (different hook, angle or pacing), each in script.md format with VO, SHOT and TEXT lines. Mark any footage I would have to film with NEW.",
       "5. Save them with script_options_set. Do not pick one and do not write script.md: I choose in the Script tab.",
+    ].join("\n");
+  }
+
+  // ------------------------------------------------------------ "What's working" research (S7d)
+
+  /** Save a dated report for a brand. The agent did the research; this checks it and files it. Same brand and day replaces. */
+  async researchSet(brand: string, input: ResearchInput) {
+    if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
+    const report = normalizeReport(input);
+    for (const h of report.hooks) {
+      if (h.hookAsset && (await this.s.library.get(h.hookAsset))?.kind !== "hook") throw new ProjectError("bad_report", `no library hook ${h.hookAsset}`);
+    }
+    for (const r of report.fromReferences) {
+      if ((await this.s.library.get(r))?.kind !== "reference") throw new ProjectError("bad_report", `no library reference ${r}`);
+    }
+    const date = this.s.clock.now().toISOString().slice(0, 10);
+    const prev = await this.s.library.get(`rsh_${slug(`${brand}-${date}`)}`);
+    // A re-run the same day keeps standouts already saved as references.
+    const saved = new Map(((prev?.data as { report?: ResearchReport } | undefined)?.report?.standouts ?? []).filter((x) => x.referenceId).map((x) => [x.url, x]));
+    report.standouts = report.standouts.map((x) => saved.get(x.url) ?? x);
+    const { asset } = await this.s.library.putDocument({
+      kind: "research", slug: `${brand}-${date}`, title: `What's working, Brand ${brand}, ${date}`,
+      description: report.summary, brands: [brand], tags: ["research", ...report.topics.slice(0, 5).map((t) => t.name.toLowerCase())],
+      data: { brand, date, report }, addedBy: this.actor,
+    });
+    return this.researchView(asset);
+  }
+
+  private researchView(a: { id: string; title: string; data?: unknown }) {
+    const d = a.data as { brand: string; date: string; report: ResearchReport };
+    return { id: a.id, title: a.title, brand: d.brand, date: d.date, ...d.report };
+  }
+
+  /** Reports newest first, optionally for one brand. */
+  async researchList(brand?: string) {
+    const hits = this.s.library.search({ kind: "research", limit: 200 });
+    const out = [];
+    for (const h of hits) {
+      const a = await this.s.library.get(h.id);
+      if (a?.data && (!brand || (a.data as any).brand === brand)) out.push(this.researchView(a));
+    }
+    return out.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : x.id.localeCompare(y.id)));
+  }
+
+  async researchGet(id: string) {
+    const a = await this.s.library.get(id);
+    if (!a || a.kind !== "research" || !a.data) throw new ProjectError("no_report", `no research report ${id}`);
+    return this.researchView(a);
+  }
+
+  /** Save one standout video as a reference through the existing downloader and breakdown flow, and remember which one it became. */
+  async researchStandoutSave(id: string, url: string) {
+    const a = await this.s.library.get(id);
+    if (!a || a.kind !== "research" || !a.data) throw new ProjectError("no_report", `no research report ${id}`);
+    const data = a.data as { report: ResearchReport };
+    const st = data.report.standouts.find((x) => x.url === url);
+    if (!st) throw new ProjectError("no_standout", `${url} is not a standout in ${id}`);
+    if (st.referenceId) return { reference: st.referenceId, already: true };
+    const ref = await this.refAddUrl(url, { title: st.title });
+    st.referenceId = ref.id;
+    st.savedAt = this.s.clock.now().toISOString();
+    await this.s.library.update(id, { data });
+    return { reference: ref.id, already: false };
+  }
+
+  /** The text the person pastes into their own Claude to get a fresh "What's working" report. */
+  researchPrompt(brand: string): string {
+    if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
+    return [
+      `Use the studio tools to research what is working right now for Brand ${brand}.`,
+      "1. niche_get to learn what the channel is about, and research_list to see what earlier reports already said.",
+      "2. ref_list to see the videos I saved and liked. Use them as the starting point.",
+      "3. Follow the studio-niche-research skill: search the web (no logging in to accounts) for trending topics, common hooks and formats in this niche.",
+      "4. Save one report with research_set. Every topic, hook and format must cite its sources by number.",
+      "5. Flag the few videos worth saving as standouts. I decide which become references. Do not start any videos.",
     ].join("\n");
   }
 
