@@ -25,6 +25,11 @@ import { InstagramExtractor } from "../downloaders/instagram.js";
 import { FfmpegAudioAnalyzer } from "../references/audio.js";
 import { References } from "../references/references.js";
 import { systemClock, type Clock } from "../util/clock.js";
+import { HttpAntro } from "../antro/client.js";
+import { AntroLink } from "../antro/link.js";
+import { readAntroToken } from "../antro/token.js";
+import type { Antro } from "../antro/types.js";
+import { promises as fsp } from "node:fs";
 
 export interface Studio {
   config: Config;
@@ -38,6 +43,8 @@ export interface Studio {
   taste: TasteSignals;
   /** Our own downloader, also used by `studio fetch` and its smoke test. */
   downloader: BuiltinDownloader;
+  /** The antro link (S4): hand off, sync. */
+  antro: AntroLink;
   clock: Clock;
   /** Rebuilds the search index from the sidecars when it was just created (fresh clone). Call once before use. */
   ready(): Promise<void>;
@@ -47,7 +54,7 @@ export interface Studio {
 /** remotion/index.ts in the repo (works from src/ under tsx and from dist/ after a build). */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-export function compose(config: Config = loadConfig(), clock: Clock = systemClock): Studio {
+export function compose(config: Config = loadConfig(), clock: Clock = systemClock, o: { antro?: Antro } = {}): Studio {
   const index = new SqliteIndex(config.indexFile);
   const prober = new FfmpegProber(config.ffprobe, config.ffmpeg);
   const library = new Library(config.libraryDir, new SidecarStore(config.libraryDir), index, prober, clock);
@@ -101,7 +108,16 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const ideas = new Ideas(config.ideasDir, clock);
   const docs = new ProjectDocs((id) => projects.folder(id), clock);
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
-  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, clock,
+  const antro = new AntroLink({
+    antro: o.antro ?? new HttpAntro({ url: config.antro.url, token: readAntroToken() }),
+    projects, docs, library, taste, config, clock,
+    lastReview: async (id) => {
+      const dir = path.join(projects.folder(id), "review");
+      const names = (await fsp.readdir(dir).catch(() => [] as string[])).filter((n) => /^\d+\.json$/.test(n)).sort();
+      return names.length ? JSON.parse(await fsp.readFile(path.join(dir, names.at(-1)!), "utf8")) : undefined;
+    },
+  });
+  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, antro, clock,
     ready: async () => {
       if (index.created) await library.reindex();
     },
