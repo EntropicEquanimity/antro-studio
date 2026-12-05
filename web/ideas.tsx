@@ -4,6 +4,7 @@ import { useLoad } from "./hooks";
 import { Err, Loading, useAction } from "./pages";
 import { Research } from "./research";
 
+
 /*
  * Ideas tab. Self-contained (own file, own idea-* styles, only the shared helpers) so it can move into
  * the full-width layout without changes. Every button calls the same API an agent uses.
@@ -33,10 +34,12 @@ function AgentPrompt({ brand }: { brand: string }) {
 function IdeaCard({ i, busy, run }: { i: any; busy: boolean; run: (f: () => Promise<unknown>) => void }) {
   const cards: { text: string; asset: { id: string; name: string } | null }[] = i.hookCards ?? [];
   return (
-    <article className={`card idea-card ${i.status}`}>
+    <article className={`card idea-card ${i.status} brand${i.brand}`}>
       <div className="row wrap">
-        <span className="tag">Brand {i.brand}</span>
+        <span className={`idea-frame ${i.format === "long" ? "wide" : ""}`} title={i.format}><i /></span>
+        <span className={`tag brand${i.brand}`}>Brand {i.brand}</span>
         <span className="tag">{i.format}</span>
+        <span className="grow" />
         {i.status === "kept" && <span className="pill ok">Kept</span>}
         {i.moreLikeThis && <span className="pill warn">More like this</span>}
         {i.status === "dropped" && <span className="pill off">Dropped</span>}
@@ -46,11 +49,11 @@ function IdeaCard({ i, busy, run }: { i: any; busy: boolean; run: (f: () => Prom
       {cards.length > 0 && (
         <ol className="idea-hooks">
           {cards.map((h, k) => (
-            <li key={k}><span className="idea-hook-n">{k + 1}</span><span>{h.text}{h.asset && <em className="idea-pattern" title="Hook style from your library">{h.asset.name}</em>}</span></li>
+            <li key={k} className={h.asset ? "styled" : ""}><span className="idea-hook-n">{k + 1}</span><span>{h.text}{h.asset && <em className="idea-pattern" title="Hook style from your library">{h.asset.name}</em>}</span></li>
           ))}
         </ol>
       )}
-      {i.why && <p className="idea-why"><strong>Why it should work</strong> {i.why}</p>}
+      {i.why && <details className="idea-why"><summary>Why it should work</summary><p>{i.why}</p></details>}
       {i.source && <p className="muted small">From {i.source}</p>}
       {i.status === "promoted" && i.project && <a href={`#/project/${i.project}`}>Open the video</a>}
       {(i.status === "new" || i.status === "kept") && (
@@ -82,7 +85,7 @@ export function Ideas({ section }: { section?: string }) {
         <h1 className="grow">Ideas</h1>
         {!research && <AgentPrompt brand={b} />}
       </div>
-      <div className="rs-sub">
+      <div className="rs-sub seg">
         <a className={`btn ${research ? "" : "primary"}`} href="#/ideas">Idea cards</a>
         <a className={`btn ${research ? "primary" : ""}`} href="#/ideas/research">What's working</a>
       </div>
@@ -96,7 +99,7 @@ export function Ideas({ section }: { section?: string }) {
         </>
       ) : <>
       <div className="row wrap">
-        {VIEWS.map(([k, label]) => <button key={k} className={`btn ${view === k ? "primary" : ""}`} onClick={() => setView(k)}>{label} ({data.filter((i) => inView(i.status, k) && (!brand || i.brand === brand)).length})</button>)}
+        {VIEWS.map(([k, label]) => <button key={k} className={`idea-tab ${view === k ? "on" : ""}`} onClick={() => setView(k)}>{label}<b>{data.filter((i) => inView(i.status, k) && (!brand || i.brand === brand)).length}</b></button>)}
         <span className="grow" />
         <select value={brand} onChange={(e) => setBrand(e.target.value)}>
           <option value="">All channels</option>
