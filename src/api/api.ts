@@ -17,6 +17,7 @@ import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { videoForJudge } from "../taste/judge-proxy.js";
 import { judgeWithVideo, type Runner } from "../taste/video-judge.js";
 import { dismissProposal, listProposals, saveRubric, type RubricPatch } from "../taste/rubric-edit.js";
 import { listRubrics, loadRubric, settleReview, type JudgeInput, type Review } from "../taste/rubric.js";
@@ -377,7 +378,8 @@ export class StudioApi {
     if (!video) throw new ProjectError("no_render", "render a preview first");
     let input: JudgeInput;
     try {
-      input = await judgeWithVideo({ bin: cfg.bin, model: cfg.model, timeoutMs: cfg.timeoutMinutes * 60_000 }, { packIndex: pack.index, video, rubricName: `${p.brand}-${p.format}`, cwd: folder }, this.videoRunner);
+      const shown = await videoForJudge(video, pack.dir, this.s.config.ffmpeg, this.s.config.ffprobe);
+      input = await judgeWithVideo({ bin: cfg.bin, model: cfg.model, timeoutMs: cfg.timeoutMinutes * 60_000 }, { packIndex: pack.index, video: shown, rubricName: `${p.brand}-${p.format}`, cwd: folder }, this.videoRunner);
     } catch (e) {
       throw new ProjectError("video_judge_failed", `${(e as Error).message}. The stills judge can still review this video.`);
     }
