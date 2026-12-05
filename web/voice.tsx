@@ -38,6 +38,7 @@ function useMeter() {
   return { level, start, stop: () => stop.current() };
 }
 
+const SILENT_HELP = "Nothing was heard, so this take was not saved. The wrong microphone is probably selected: pick your microphone in the list above, check it is not muted (also in Windows sound settings), then use Check my microphone.";
 const MIC_HELP = "The browser could not use your microphone. Allow microphone access for this page (the icon next to the address bar), then try again.";
 
 /**
@@ -51,6 +52,8 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
   const [rec, setRec] = useState<MediaRecorder>();
   const [msg, setMsg] = useState("");
   const [mic, setMic] = useState<string>();
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState(() => localStorage.getItem("studio-mic") ?? "");
   const [busy, err, run] = useAction();
   const meter = useMeter();
   const recording = useRef(false);
@@ -59,10 +62,19 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
   const whole = mode === "whole" || lines.length === 0;
   const line: Line | undefined = data ? (whole ? data.whole : lines[Math.min(cur, lines.length - 1)]) : undefined;
 
+  /** Opens the chosen microphone (or the system default) and refreshes the list of microphones. */
+  async function openMic() {
+    const audio: MediaTrackConstraints | boolean = deviceId ? { deviceId: { ideal: deviceId } } : true;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio });
+    void navigator.mediaDevices.enumerateDevices().then((d) => setDevices(d.filter((x) => x.kind === "audioinput"))).catch(() => undefined);
+    return stream;
+  }
+  const pickMic = (id: string) => { setDeviceId(id); localStorage.setItem("studio-mic", id); };
+
   async function micCheck() {
     setMic("Stay quiet for 3 seconds...");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await openMic();
       let peak = 0;
       meter.start(stream, (p) => { peak = Math.max(peak, p); });
       await new Promise((r) => setTimeout(r, 3000));
@@ -70,7 +82,7 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
       stream.getTracks().forEach((t) => t.stop());
       setMic(peak > 0.12 ? "The room is noisy. Close a window, turn off a fan, or move somewhere quieter." : peak < 0.0005 ? "Hearing nothing. Is the microphone muted or the wrong one chosen?" : "Quiet enough. Now say a sentence and watch the bar: it should reach about the middle.");
       // Keep the meter alive for a few seconds so the person can try their voice.
-      const s2 = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const s2 = await openMic();
       meter.start(s2);
       setTimeout(() => { meter.stop(); s2.getTracks().forEach((t) => t.stop()); }, 6000);
     } catch {
@@ -82,9 +94,10 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
     if (!line || recording.current) return;
     setMsg("");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await openMic();
       const mr = new MediaRecorder(stream);
       const chunks: Blob[] = [];
+      let heard = 0;
       const n = line.n;
       mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       mr.onstop = () => {
@@ -92,6 +105,7 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
         stream.getTracks().forEach((t) => t.stop());
         recording.current = false;
         setRec(undefined);
+        if (heard < 0.002) { setMsg(SILENT_HELP); return; } // the microphone gave nothing at all: do not save an empty take
         const blob = new Blob(chunks, { type: mr.mimeType });
         void run(async () => {
           setMsg("Saving your take...");
@@ -102,7 +116,7 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
           reload();
         });
       };
-      meter.start(stream);
+      meter.start(stream, (p) => { heard = Math.max(heard, p); });
       mr.start();
       recording.current = true;
       setRec(mr);
@@ -145,6 +159,12 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
         </div>
       )}
       {noScript && <p className="muted">There is no script yet, so there is nothing to read. You can still record freely.</p>}
+      {devices.length > 1 && (
+        <div className="row"><label className="muted">Microphone: <select value={deviceId} disabled={!!rec} onChange={(e) => pickMic(e.target.value)}>
+          <option value="">System default</option>
+          {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Microphone"}</option>)}
+        </select></label></div>
+      )}
       {mic && <p className="muted">{mic}</p>}
 
       {!whole && (
