@@ -51,3 +51,11 @@ audio{width:100%;margin:6px 0}
 .idea-pattern{display:block;font-size:12px;color:var(--muted);font-style:normal}
 .idea-actions{margin-top:auto}
 .idea-prompt pre{white-space:pre-wrap;background:#14151a;border-radius:8px;padding:10px;font-size:13px}
+.sopt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:12px 0}
+.sopt-card{margin:0;display:flex;flex-direction:column;gap:8px}.sopt-card.picked{border-color:var(--ok)}
+.sopt-n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#000;align-items:center;justify-content:center;font-weight:700}
+.sopt-pitch{margin:0;color:var(--accent)}.sopt-hook{margin:0;font-size:17px;font-weight:600}
+.sopt-beats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.sopt-beats li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-left:3px solid var(--ok);background:rgba(255,255,255,.04);border-radius:4px;font-size:13px}
+.sopt-beats li.new{border-left-color:#e0a030}.sopt-bt{font-weight:600}.sopt-tx{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.sopt-shot{color:var(--muted,#999);font-size:12px}.sopt-shot.new{color:#e0a030}
