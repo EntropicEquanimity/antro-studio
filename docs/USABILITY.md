@@ -44,3 +44,10 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "Which topic is hottest right now?" Success: reads the heat bars without help.
 - Task: "Where does this claim come from?" Success: presses a source number and lands on the source.
 - Task: "Keep one of the videos it found as a reference." Success: presses "Save as reference" and later finds it under References.
+
+## Home board and posters (V2)
+
+- Task: "Something is waiting for you. Approve it." Success: finds the card in "Needs you" and presses Approve without opening it.
+- Task: "That video needs a change. Send it back and say what." Success: presses Send back, types a note, sends.
+- Task: "Which video is your helper working on right now?" Success: reads the "Helper is working" label on the board.
+- Task: "Find last week's short." Success: recognises it from its poster in Videos, or switches to Table.
