@@ -1,8 +1,8 @@
 # Getting started
 
-Needs Node 22.13 or newer and FFmpeg (ffmpeg and ffprobe on PATH, or set their paths in `studio.local.yaml`).
+From a git clone you need Node 22.13 or newer. Everyone needs FFmpeg (ffmpeg and ffprobe on PATH, or set their paths in `studio.local.yaml`).
 
-To use the studio, install a release with `install.ps1` into `D:\antro-studio`; it then keeps itself up to date (see [UPDATES.md](UPDATES.md)), and you run `D:\antro-studio\studio.cmd <command>`. A git clone is for working on the studio itself:
+To use the studio, download and open `AntroStudioSetup.exe` from the newest release (no Node.js needed; see [UPDATES.md](UPDATES.md)); it then keeps itself up to date (see [UPDATES.md](UPDATES.md)), and you run `D:\antro-studio\studio.cmd <command>`. A git clone is for working on the studio itself:
 
     git clone https://github.com/EntropicEquanimity/antro-studio D:\antro-studio-dev
     cd D:\antro-studio-dev

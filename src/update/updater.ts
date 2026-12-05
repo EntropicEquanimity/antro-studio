@@ -465,7 +465,9 @@ export function setupHome(o: {
   const next = readJson<Manifest>(path.join(o.appRoot, "shipped-manifest.json"), {});
   const res = applyShipped({ home: o.home.dir, from: path.join(o.appRoot, "shipped"), next, version: o.version });
   writeJsonAtomic(o.home.manifestFile, next);
-  o.home.setCurrent({ version: o.version });
+  // Running an older installer over a newer install must not roll it back.
+  const cur = o.home.current();
+  if (!cur || compareVersions(cur.version, o.version) < 0) o.home.setCurrent({ version: o.version });
   o.home.writeLaunchers();
   const s: UpdateState = { ...emptyState(), ...readJson<Partial<UpdateState>>(o.home.stateFile, {}) };
   s.pending = res.pending;
