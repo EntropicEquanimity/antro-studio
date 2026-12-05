@@ -2,6 +2,7 @@ import { useState } from "react";
 import { post, get } from "./api";
 import { useLoad } from "./hooks";
 import { Err, Loading, useAction } from "./pages";
+import { Ring } from "./ring";
 
 /*
  * Script options: 3 drafts side by side, pick one. Self-contained (own file, own sopt-* styles) so it
@@ -25,19 +26,24 @@ function AskHelper({ id }: { id: string }) {
   );
 }
 
-function OptionCard({ o, picked, anyPicked, onPick, busy, onEdit }: { o: any; picked: boolean; anyPicked: boolean; onPick: () => void; busy: boolean; onEdit: () => void }) {
+function OptionCard({ o, picked, anyPicked, onPick, busy, onEdit, maxSec }: { maxSec: number; o: any; picked: boolean; anyPicked: boolean; onPick: () => void; busy: boolean; onEdit: () => void }) {
   const blocking = o.problems.filter((p: any) => p.severity === "block");
   return (
     <article className={`card sopt-card ${picked ? "picked" : ""}`}>
       <div className="row wrap">
         <span className="sopt-n">{o.id}</span>
         <strong>{o.title}</strong>
+        <span className="grow" />
         {picked && <span className="pill ok">Picked</span>}
+        <Ring value={blocking.length ? 0.25 : o.problems.length ? 0.7 : 1} tone={blocking.length ? "bad" : o.problems.length ? "warn" : "ok"} label={blocking.length ? "!" : o.problems.length ? "~" : "✓"} />
+      </div>
+      <div className="sopt-len" title={`${o.seconds} seconds`}><b style={{ width: `${Math.max(6, (o.seconds / maxSec) * 100)}%` }} /><em>{o.seconds} s</em></div>
+      <div className="sopt-strip" title="One block per beat. Orange = footage you still have to film.">
+        {o.beats.map((b: any, k: number) => <i key={k} className={b.shots.some((s: string) => /\bNEW\b/.test(s)) ? "new" : ""} title={b.title} />)}
       </div>
       {o.pitch && <p className="sopt-pitch">{o.pitch}</p>}
       <p className="sopt-hook">“{o.hook}”</p>
       <div className="row wrap sopt-facts">
-        <span className="tag">{o.seconds} s</span>
         <span className="tag">{o.beats.length} beats</span>
         <span className={`pill ${o.newShots ? "warn" : "ok"}`} title="Shots you would have to film">{o.newShots ? `${o.newShots} new shot${o.newShots > 1 ? "s" : ""} to film` : "All footage in hand"}</span>
         {blocking.length > 0 ? <span className="pill off" title={blocking.map((p: any) => p.message).join("\n")}>{blocking.length} problem{blocking.length > 1 ? "s" : ""}</span>
@@ -78,7 +84,7 @@ export function ScriptOptions({ id, onChosen }: { id: string; onChosen: () => vo
       </div>
       <div className="sopt-grid">
         {data.options.map((o: any) => (
-          <OptionCard key={o.id} o={o} picked={data.pickedId === o.id} anyPicked={Boolean(data.pickedId)} busy={busy}
+          <OptionCard key={o.id} maxSec={Math.max(1, ...data.options.map((x: any) => x.seconds))} o={o} picked={data.pickedId === o.id} anyPicked={Boolean(data.pickedId)} busy={busy}
             onPick={() => pick(o.id)} onEdit={() => setEditing({ id: o.id, text: o.markdown })} />
         ))}
       </div>
