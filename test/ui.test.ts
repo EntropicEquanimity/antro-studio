@@ -35,6 +35,12 @@ describe("web UI server", () => {
     assert.ok(js.length > 50_000, "react app bundled");
   });
 
+  it("refuses to be framed by other sites", async () => {
+    const r = await fetch(base() + "/");
+    assert.equal(r.headers.get("x-frame-options"), "DENY");
+    assert.match(r.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+  });
+
   it("rejects foreign hosts and origins, and changes without the token", async () => {
     const status = await new Promise<number>((resolve, reject) => {
       http.get(base() + "/api/meta", { headers: { host: "evil.example" } }, (r) => { r.resume(); resolve(r.statusCode ?? 0); }).on("error", reject);
@@ -120,7 +126,14 @@ describe("web UI server", () => {
     const bad = await call("PUT", "/api/rubrics/A-short", { passScore: 9 });
     assert.equal(bad.status, 409);
     assert.match((await bad.json()).message, /pass mark/);
-    assert.ok((await call("POST", "/api/rubrics/proposals/dismiss", { file: "x.md" })).status >= 400);
+    // an unknown file is refused, a real one is removed
+    assert.equal((await call("POST", "/api/rubrics/proposals/dismiss", { file: "x.md" })).status, 404);
+    const pdir = path.join(studio.config.libraryDir, "rubrics", "proposals");
+    mkdirSync(pdir, { recursive: true });
+    writeFileSync(path.join(pdir, "2026-12-05-a.md"), "# Weigh payoff more\n");
+    assert.equal((await (await call("GET", "/api/taste")).json()).proposals.length, 1);
+    assert.equal((await call("POST", "/api/rubrics/proposals/dismiss", { file: "2026-12-05-a.md" })).status, 200);
+    assert.equal((await (await call("GET", "/api/taste")).json()).proposals.length, 0);
   });
 
   it("status lists the setup checklist and the local model", async () => {
