@@ -2,6 +2,7 @@ import { useState } from "react";
 import { post } from "./api";
 import { useBrand } from "./brand";
 import { useLoad } from "./hooks";
+import { GoStart } from "./go";
 import { Err, Loading, useAction } from "./pages";
 import { askFor, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
@@ -111,10 +112,13 @@ export function PipelineBoard({ data, cards }: { data: BoardData; cards: Card[] 
 
 export function HomeBoard() {
   const { data, error, reload, cards } = useCards();
+  const meta = useLoad<{ brands: string[] }>("/meta");
+  const metaBrands = meta.data?.brands ?? ["A", "B"];
   if (!data) return <Loading error={error} />;
   const waiting = cards.filter((c) => c.needsPerson).length;
   return (
     <>
+      <GoStart brands={metaBrands} />
       <h1>Needs you <span className="muted small">{waiting ? `${waiting} waiting` : ""}</span></h1>
       <NeedsYou cards={cards} reload={reload} />
       <h2>Pipeline</h2>

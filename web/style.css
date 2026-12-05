@@ -185,3 +185,11 @@ a.card:hover{border-color:var(--brand)}.btn.primary{background:var(--brand);bord
 .voice-num { min-width: 28px; height: 28px; border-radius: 14px; display: inline-grid; place-items: center; background: rgba(255,255,255,.12); font-weight: 700; }
 .voice-card-text { font-size: 20px; line-height: 1.35; font-weight: 600; margin: 0; }
 .voice-card audio { height: 34px; max-width: 100%; }
+.go-start { display: grid; gap: 10px; margin-bottom: 18px; }
+.go-start input.grow, .go-check input.grow { flex: 1; min-width: 200px; }
+.go-brief textarea { width: 100%; font-size: 12px; }
+.go-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.go-step { padding: 4px 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); font-size: 13px; }
+.go-step.done { background: rgba(80,200,120,.2); border-color: rgba(80,200,120,.6); }
+.go-step.skipped { opacity: .5; }
+.go-check .player { max-height: 420px; }
