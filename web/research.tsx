@@ -48,8 +48,9 @@ function Report({ r, reload }: { r: any; reload: () => void }) {
   const [busy, err, run] = useAction(reload);
   const maxSec = Math.max(1, ...r.formats.map((f: any) => f.seconds ?? 0));
   return (
-    <div className="rs-report">
+    <div className="rs-report rs-cols">
       <p className="rs-summary">{r.summary}</p>
+      <div className="rs-stats"><span><b>{r.topics.length}</b> topics</span><span><b>{r.hooks.length}</b> hooks</span><span><b>{r.formats.length}</b> formats</span><span><b>{r.sources.length}</b> sources</span></div>
       <Err msg={err} />
       {r.topics.length > 0 && (
         <section className="card">
