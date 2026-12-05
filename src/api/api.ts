@@ -17,6 +17,7 @@ import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { judgeWithVideo, type Runner } from "../taste/video-judge.js";
 import { dismissProposal, listProposals, saveRubric, type RubricPatch } from "../taste/rubric-edit.js";
 import { listRubrics, loadRubric, settleReview, type JudgeInput, type Review } from "../taste/rubric.js";
 
@@ -356,6 +357,31 @@ export class StudioApi {
       await this.s.projects.requestPerson(id, by, `${head}. ${review.summary}`);
     }
     return { review, project: await this.projectStatus(id) };
+  }
+
+  /** Tests swap this for a fake agy. */
+  videoRunner?: Runner;
+
+  /**
+   * A judge that watches the real preview (and hears it) through the Antigravity CLI, then submits
+   * its review exactly like the stills judge. If it can't run, nothing changes and the stills judge
+   * (the studio-judge agent) can still review the project.
+   */
+  async reviewWatch(id: string): Promise<{ review: Review; project: ProjectView }> {
+    const cfg = this.s.config.videoJudge;
+    if (!cfg.enabled) throw new ProjectError("video_judge_off", "The video judge is switched off in studio.yaml (videoJudge.enabled).");
+    const pack = await this.reviewPack(id);
+    const p = await this.s.projects.get(id);
+    const folder = this.s.projects.folder(id);
+    const video = ["renders/preview.mp4", "renders/final.mp4"].map((f) => path.join(folder, f)).find((f) => existsSync(f));
+    if (!video) throw new ProjectError("no_render", "render a preview first");
+    let input: JudgeInput;
+    try {
+      input = await judgeWithVideo({ bin: cfg.bin, model: cfg.model, timeoutMs: cfg.timeoutMinutes * 60_000 }, { packIndex: pack.index, video, rubricName: `${p.brand}-${p.format}`, cwd: folder }, this.videoRunner);
+    } catch (e) {
+      throw new ProjectError("video_judge_failed", `${(e as Error).message}. The stills judge can still review this video.`);
+    }
+    return this.reviewSubmit(id, input, `agent:${cfg.model}`);
   }
 
   async reviews(id: string): Promise<Review[]> {
