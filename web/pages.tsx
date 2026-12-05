@@ -1,20 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
+import { RenderPanel, UploadBox } from "./extras";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 type View = { project: any; stage?: any; waitingForPerson: boolean; notes: string[]; files: string[] };
 
-function Err({ msg }: { msg?: string }) {
+export function Err({ msg }: { msg?: string }) {
   return msg ? <p className="error" role="alert">{msg}</p> : null;
 }
 
-function Loading({ error }: { error?: string }) {
+export function Loading({ error }: { error?: string }) {
   return error ? <p className="error" role="alert">{error}</p> : <p className="empty">Loading...</p>;
 }
 
 /** Run an action; show its error under the button; reload when done. */
-function useAction(after?: () => void): [boolean, string | undefined, (fn: () => Promise<unknown>) => Promise<void>] {
+export function useAction(after?: () => void): [boolean, string | undefined, (fn: () => Promise<unknown>) => Promise<void>] {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
   return [busy, err, async (fn) => {
@@ -214,7 +215,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <Actions d={data} reload={reload} />
       {data.antro && <p className="muted">Sent to antro: {(data.antro.posts ?? []).length} post(s). <a href="#/settings">Check status</a></p>}
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
-      {t === "review" ? <ReviewPanel id={id} d={data} />
+      {t === "review" ? <><RenderPanel id={id} onDone={reload} /><ReviewPanel id={id} d={data} /></> 
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className="muted">{ago(e.at)}</span> {e.actor === "person" ? "You" : e.actor} {e.verb}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""}</li>)}</ul>
         : <DocEditor id={id} doc={t} key={t} />}
     </>
@@ -294,6 +295,7 @@ export function Library() {
   return (
     <>
       <h1>Library</h1>
+      <UploadBox onDone={reload} />
       <div className="row wrap">
         <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, mood or tag" />
         {KINDS.map(([k, label]) => <button key={k} className={`btn ${kind === k ? "primary" : ""}`} onClick={() => setKind(k)}>{label}</button>)}
