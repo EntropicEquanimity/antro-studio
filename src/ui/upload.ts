@@ -26,15 +26,19 @@ export async function saveUpload(req: AsyncIterable<Buffer | Uint8Array>, dir: s
     }
   }
   const out = createWriteStream(file);
+  let writeError: Error | undefined;
+  out.on("error", (e) => { writeError = e; }); // an unhandled stream error would crash the studio
   let bytes = 0;
   try {
     for await (const chunk of req) {
+      if (writeError) throw new UploadError(500, `could not save the file: ${writeError.message}`);
       bytes += chunk.length;
       if (bytes > maxBytes) throw new UploadError(413, "file too large");
-      if (!out.write(chunk)) await once(out, "drain");
+      if (!out.write(chunk) && !writeError) await once(out, "drain").catch(() => undefined);
     }
     out.end();
-    await once(out, "finish");
+    if (!writeError) await once(out, "finish").catch(() => undefined);
+    if (writeError) throw new UploadError(500, `could not save the file: ${(writeError as Error).message}`);
   } catch (e) {
     out.destroy();
     await fs.rm(file, { force: true });

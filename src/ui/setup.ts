@@ -24,7 +24,7 @@ function runs(cmd: string, args: string[]): boolean {
 }
 
 /** The first-run checklist (and the Settings page): each item says in plain words what to do. */
-export async function setupChecks(config: Config, llm: LocalLlm, antroConnected: () => Promise<boolean>): Promise<SetupItem[]> {
+export async function setupChecks(config: Config, llm: LocalLlm, antroConnected: () => Promise<boolean>, antroError?: string): Promise<SetupItem[]> {
   const items: SetupItem[] = [];
   items.push({
     id: "ffmpeg", title: "Video tools (FFmpeg)", required: true,
@@ -42,7 +42,9 @@ export async function setupChecks(config: Config, llm: LocalLlm, antroConnected:
     id: "antro", title: "Link to antro (publishing)", required: false, ok: Boolean(token) && connected,
     help: !token
       ? "No antro token yet. In antro open Agents, add one named studio, and paste it under Settings here."
-      : "antro is not running. Start antro, then reload this page.",
+      : /token/i.test(antroError ?? "")
+        ? "antro is running but did not accept this token. In antro open Agents, make a new token named studio, and paste it under Settings here."
+        : "antro is not running. Start antro, then reload this page.",
   });
   const o = await llm.status();
   items.push({

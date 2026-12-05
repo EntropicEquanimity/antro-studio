@@ -303,30 +303,39 @@ export class AntroLink {
     const changes: SyncChange[] = [];
     const projects = only ? [await this.d.projects.get(only)] : await this.d.projects.list();
     for (const p of projects) {
-      const rec = await this.record(p.id);
-      if (!rec) continue;
-      const item = await this.d.antro.getContent(rec.contentId);
-      const edits: Partial<Record<Platform, { title?: string; caption?: string }>> = {};
-      for (const sent of rec.posts) {
-        const live = item.posts.find((x) => x.id === sent.id);
-        if (!live) continue;
-        if ((live.caption !== undefined && norm(live.caption) !== norm(sent.caption)) || (live.title !== undefined && sent.title !== undefined && norm(live.title) !== norm(sent.title))) {
-          if (isPlatform(sent.platform)) edits[sent.platform] = { title: live.title ?? sent.title, caption: live.caption ?? sent.caption };
-          sent.title = live.title ?? sent.title;
-          sent.caption = live.caption ?? sent.caption;
-          changes.push({ project: p.id, platform: sent.platform, handle: sent.handle, from: "sent", to: "edited by the person" });
-        }
-        if (live.state === sent.state) continue;
-        const from = sent.state;
-        Object.assign(sent, { state: live.state, permalink: live.permalink ?? sent.permalink, error: live.error, vetoNote: live.veto_note, autoApproveAt: live.auto_approve_at });
-        changes.push({ project: p.id, platform: sent.platform, handle: sent.handle, from, to: live.state, note: live.veto_note ?? live.error ?? live.permalink });
-        await this.onState(p, sent, live.state);
+      try {
+        await this.syncOne(p, changes);
+      } catch (e: any) {
+        if (only) throw e; // asked for one project: say what went wrong
+        changes.push({ project: p.id, platform: "", handle: "", from: "sync", to: "failed", note: e.message }); // one bad project must not stop the rest
       }
-      if (Object.keys(edits).length) await this.saveEdits(p.id, edits);
-      rec.syncedAt = this.d.clock.now().toISOString();
-      await this.saveRecord(p.id, rec);
     }
     return changes;
+  }
+
+  private async syncOne(p: Project, changes: SyncChange[]): Promise<void> {
+    const rec = await this.record(p.id);
+    if (!rec) return;
+    const item = await this.d.antro.getContent(rec.contentId);
+    const edits: Partial<Record<Platform, { title?: string; caption?: string }>> = {};
+    for (const sent of rec.posts) {
+      const live = item.posts.find((x) => x.id === sent.id);
+      if (!live) continue;
+      if ((live.caption !== undefined && norm(live.caption) !== norm(sent.caption)) || (live.title !== undefined && sent.title !== undefined && norm(live.title) !== norm(sent.title))) {
+        if (isPlatform(sent.platform)) edits[sent.platform] = { title: live.title ?? sent.title, caption: live.caption ?? sent.caption };
+        sent.title = live.title ?? sent.title;
+        sent.caption = live.caption ?? sent.caption;
+        changes.push({ project: p.id, platform: sent.platform, handle: sent.handle, from: "sent", to: "edited by the person" });
+      }
+      if (live.state === sent.state) continue;
+      const from = sent.state;
+      Object.assign(sent, { state: live.state, permalink: live.permalink ?? sent.permalink, error: live.error, vetoNote: live.veto_note, autoApproveAt: live.auto_approve_at });
+      changes.push({ project: p.id, platform: sent.platform, handle: sent.handle, from, to: live.state, note: live.veto_note ?? live.error ?? live.permalink });
+      await this.onState(p, sent, live.state);
+    }
+    if (Object.keys(edits).length) await this.saveEdits(p.id, edits);
+    rec.syncedAt = this.d.clock.now().toISOString();
+    await this.saveRecord(p.id, rec);
   }
 
   private async onState(p: Project, post: SentPost, state: PostState): Promise<void> {
