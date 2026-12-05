@@ -23,3 +23,10 @@ Setup: a fresh install (`install.ps1`), the "antro studio" desktop shortcut, a l
 ## Rules for fixes
 
 Fix labels and order first, then layout. Anything that needs a sentence of explanation gets a clearer name or an inline hint instead. Re-test the failed tasks with two new people.
+
+## Ideas tab (S7b)
+
+- Task: "Your helper added some ideas. Keep two you like and drop one." Success: uses Keep and Drop on cards without help.
+- Task: "You liked this idea and want more like it." Success: finds "More like this" on the card.
+- Task: "Ask your helper for new ideas." Success: opens "Ask my helper for ideas", copies the text, understands it goes into Claude.
+- Task: "Turn the idea you like best into a video." Success: presses "Make a video" and lands on the new video.

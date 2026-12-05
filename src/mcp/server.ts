@@ -51,12 +51,17 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   }, ({ brand: b, ...patch }) => api.nicheSet(b, patch));
 
   // ---------------------------------------------------------------- ideas
-  tool("idea_add", "Add an idea card to the backlog (stage 1). Give 3 hook options when you can.", {
-    title: z.string(), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),
+  tool("idea_add", "Add an idea card to the backlog (stage 1). Give an angle, why it should work, and 3 hook options (each tied to a different library hook asset) when you can: the person judges the card at a glance.", {
+    title: z.string(), angle: z.string().optional().describe("one line: the take that makes this different from the obvious video"),
+    why: z.string().optional().describe("one or two lines: why it should work for this audience"),
+    hookAssets: z.array(z.string()).optional().describe("library hook asset id behind each hook option, same order as hooks"), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),
     source: z.string().optional().describe('where it came from: "git:<repo>", "person", "research", ...'),
     notes: z.string().optional().describe("why it is worth making, key facts, links"),
   }, (a) => api.ideaAdd(a));
-  tool("idea_list", "List idea cards, newest first.", { status: z.enum(["new", "promoted", "dropped"]).optional() }, (a) => api.ideaList(a.status));
+  tool("idea_list", "List idea cards, newest first.", { status: z.enum(["new", "kept", "promoted", "dropped"]).optional() }, (a) => api.ideaList(a.status));
+  tool("idea_keep", "Mark an idea as wanted (also a taste signal). Normally the person does this; do it only when they ask.", { id: z.string() }, (a) => api.ideaKeep(a.id));
+  tool("idea_more_like", "Flag an idea as 'more like this' so the next brainstorm leans toward it. Normally the person does this.", { id: z.string(), note: z.string().optional() }, (a) => api.ideaMoreLike(a.id, a.note));
+  tool("idea_feedback", "What the person kept, dropped, asked more of and turned into videos, newest last. Read this before brainstorming and lean toward what they kept.", { brand: z.string().optional(), limit: z.number().optional() }, (a) => api.ideaFeedback(a.brand, a.limit));
   tool("idea_get", "Read one idea card.", { id: z.string() }, (a) => api.ideaGet(a.id));
   tool("idea_drop", "Mark an idea as dropped, with the reason.", { id: z.string(), note: z.string().optional() }, (a) => api.ideaDrop(a.id, a.note));
   tool("idea_promote", "Turn an idea into a project. The card becomes idea.md and the project moves to Brief.", {

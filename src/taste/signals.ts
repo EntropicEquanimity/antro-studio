@@ -51,6 +51,18 @@ export interface AgreementStats {
   flag: boolean;
 }
 
+export interface IdeaSignal {
+  at: string;
+  idea: string;
+  brand: string;
+  title: string;
+  angle?: string;
+  hooks: string[];
+  verdict: "keep" | "drop" | "more" | "make";
+  note?: string;
+  actor: string;
+}
+
 /**
  * Taste signals (spec 5.1 layers 4-5, 5.3): A/B picks, judge-person agreement, hand edits and
  * the lessons file. Logs are JSON lines in library/lessons/, versioned with the library.
@@ -144,6 +156,19 @@ export class TasteSignals {
 
   disagreements(brand?: string, limit = 10): Promise<AgreementRecord[]> {
     return this.read<AgreementRecord>("agreement.jsonl").then((xs) => xs.filter((x) => !x.agreed && (!brand || x.brand === brand)).slice(-limit));
+  }
+
+  // ------------------------------------------------------------ idea verdicts
+
+  /** Keep, drop, more-like-this and make-a-video on idea cards: raw material for the lessons. */
+  async ideaSignal(r: Omit<IdeaSignal, "at">): Promise<IdeaSignal> {
+    const rec = { at: this.clock.now().toISOString(), ...r };
+    await this.append("ideas.jsonl", rec);
+    return rec;
+  }
+
+  ideaSignals(brand?: string, limit = 50): Promise<IdeaSignal[]> {
+    return this.read<IdeaSignal>("ideas.jsonl").then((xs) => xs.filter((x) => !brand || x.brand === brand).slice(-limit));
   }
 
   // ------------------------------------------------------------ lessons and rubric proposals
