@@ -158,6 +158,9 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
       case "GET /projects/:id/media": return api.mediaList(id);
+      case "GET /projects/:id/cockpit": return api.cockpit(id);
+      case "POST /projects/:id/edit": return editAndRender(id, b);
+      case "POST /projects/:id/edit/undo": return editAndRender(id, undefined);
       case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
       case "POST /projects/:id/video-judge": return api.reviewWatch(id);
       case "GET /projects/:id/render": return renders.get(id);
@@ -177,6 +180,14 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /meta": return { brands: Object.keys(cfg.brands), formats: ["short", "long", "carousel"], stages: cfg.stages, styles: api.styles() };
       default: throw new HttpError(404, `no such call: ${method} ${url.pathname}`, "not_found");
     }
+  }
+
+  /** One edit (or undo), then a quick preview render so the person sees it. A render already running is not interrupted: the page asks again when it ends. */
+  async function editAndRender(id: string, op: any) {
+    const r = op ? await api.timelineEdit(id, op) : await api.timelineUndo(id);
+    let render: unknown = null;
+    try { render = renders.start(id, "preview"); } catch { render = renders.get(id); }
+    return { label: r.label, render };
   }
 
   /** Add one dropped file to the library: the body is the raw file, its name is in ?name=. */
@@ -284,7 +295,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (decoded.startsWith("project/")) {
       const [, pid, ...rest] = decoded.split("/");
       sub = rest.join("/");
-      if (!/^[\w-]+$/.test(pid) || !/^(renders\/|review\/pack\/|media\/raw\/|poster\.jpg$)/.test(sub)) throw new HttpError(404, "not found", "not_found");
+      if (!/^[\w-]+$/.test(pid) || !/^(renders\/|review\/pack\/|media\/raw\/|cache\/frames\/|poster\.jpg$)/.test(sub)) throw new HttpError(404, "not found", "not_found");
       root = studio.projects.folder(pid);
     } else if (decoded.startsWith("library/")) {
       root = cfg.libraryDir;
