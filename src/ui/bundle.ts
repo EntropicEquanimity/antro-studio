@@ -8,7 +8,7 @@ export async function buildWeb(root: string, outdir?: string): Promise<WebAssets
   const web = path.join(root, "web");
   const r = await build({
     entryPoints: { app: path.join(web, "main.tsx") },
-    bundle: true, minify: Boolean(outdir), format: "esm", target: "es2022", jsx: "automatic",
+    bundle: true, minify: Boolean(outdir), format: "esm", target: "es2022", jsx: "automatic", loader: { ".svg": "dataurl", ".png": "dataurl" },
     outdir: outdir ?? path.join(root, ".cache", "web"), write: Boolean(outdir),
     define: { "process.env.NODE_ENV": '"production"' }, logLevel: "silent",
   });

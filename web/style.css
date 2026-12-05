@@ -8,7 +8,7 @@ a{color:var(--accent);text-decoration:none}
 .top nav a,.tabs a{padding:6px 12px;border-radius:8px;color:var(--muted)}
 .top nav a.on,.tabs a.on{background:#2a2e38;color:var(--text)}
 .grow{flex:1}
-main{max-width:920px;margin:24px auto;padding:0 20px 80px}
+main{min-width:0;padding:16px 28px 80px}
 h1{font-size:24px;margin:8px 0 14px}h2{font-size:17px;margin:26px 0 8px;color:var(--muted)}
 .card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;color:var(--text)}
 a.card:hover{border-color:var(--accent)}
@@ -67,3 +67,26 @@ audio{width:100%;margin:6px 0}
 .rs-cites{display:inline-flex;gap:4px}.rs-cites a{background:#2b2e38;border-radius:10px;min-width:20px;text-align:center;font-size:12px;padding:1px 6px;text-decoration:none}
 .rs-standout{align-items:center}.rs-sources{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
 .rs-sub{display:flex;gap:6px;margin:6px 0}
+
+/* V1 shell: sidebar, fluid main, optional right rail. Brand colours: A orange, B purple. */
+:root{--brand-a:#ff8a3d;--brand-b:#a86bff}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;--brand:var(--accent)}
+.shell.withrail{grid-template-columns:220px minmax(0,1fr) 320px}
+.shell.slim{grid-template-columns:64px minmax(0,1fr)}.shell.slim.withrail{grid-template-columns:64px minmax(0,1fr) 320px}
+.shell.brand-A{--brand:var(--brand-a)}.shell.brand-B{--brand:var(--brand-b)}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:10px;padding:14px 10px;background:var(--panel);border-right:1px solid var(--line);border-top:3px solid var(--brand)}
+.side .logo{font-weight:700;color:var(--text);padding:2px 8px}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--muted)}
+.side nav a.on{background:#2a2e38;color:var(--text);box-shadow:inset 3px 0 0 var(--brand)}
+.side nav a:hover{color:var(--text)}.ico{width:18px;text-align:center}
+.newvideo{text-align:center;background:var(--brand);border-color:var(--brand)}
+.brandchips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px}
+.chip{background:#262932;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer}
+.chip.on{color:#0b0c0f;font-weight:600;background:var(--text)}.chip.on.brand-A{background:var(--brand-a)}.chip.on.brand-B{background:var(--brand-b)}
+.rail{position:sticky;top:0;height:100vh;overflow:auto;padding:16px;background:var(--panel);border-left:1px solid var(--line)}
+.rail h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 6px}
+a.card:hover{border-color:var(--brand)}.btn.primary{background:var(--brand);border-color:var(--brand)}
+.tag.brandA,.tag.brandB{color:#0b0c0f}.tag.brandA{background:var(--brand-a)}.tag.brandB{background:var(--brand-b)}
+@media (min-width:1500px){.idea-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}
+.side .logo{display:flex;align-items:center;gap:8px}.side .logo img{width:28px;height:28px}
