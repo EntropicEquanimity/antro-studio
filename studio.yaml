@@ -54,3 +54,7 @@ update:                    # self-update (docs/UPDATES.md); only for an installe
   mode: tell               # tell: show "Update ready" | auto: install when idle | off
   checkHours: 6            # also checks at start
   prerelease: false
+
+ollama:                    # local LLM for cheap jobs (tagging, summaries); the studio works without it
+  url: http://127.0.0.1:11434
+  model: gemma2:9b

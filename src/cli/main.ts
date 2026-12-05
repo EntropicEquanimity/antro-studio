@@ -1055,6 +1055,42 @@ program
     print(k, () => console.log(`Add these in the studio repo: Settings -> Secrets and variables -> Actions.\n\nSecret   SIGNING_KEY     ${k.seed}\nVariable RELEASE_PUBKEY  ${k.publicKey}\n\nKeep SIGNING_KEY private. It is not stored anywhere else.`));
   });
 
+program
+  .command("ui")
+  .description("open the studio in your browser (also what running `studio` with no command does)")
+  .option("--no-open", "do not open the browser")
+  .option("--port <n>", "port (default: port in studio.yaml, 7374)")
+  .action(async (o: { open: boolean; port?: string }) => {
+    personOnly("use the web UI");
+    const s = compose();
+    const api = new StudioApi(s, actor);
+    const { startUi } = await import("../ui/server.js");
+    const { openBrowser } = await import("../ui/open.js");
+    const port = o.port ? Number(o.port) : s.config.port;
+    let ui;
+    try {
+      ui = await startUi(s, api, { port });
+    } catch (e: any) {
+      s.close();
+      if (e.code === "EADDRINUSE") {
+        console.log(`The studio is already open at http://127.0.0.1:${port}`);
+        if (o.open) openBrowser(`http://127.0.0.1:${port}`);
+        return;
+      }
+      throw e;
+    }
+    console.log(`antro studio is open at ${ui.url}\nLeave this window open while you work. Press Ctrl+C to close it.`);
+    if (o.open) openBrowser(ui.url);
+    // Keep antro in step: publish results come back while the studio is open.
+    const timer = setInterval(() => void s.antro.sync().catch(() => undefined), s.config.antro.syncMinutes * 60_000);
+    const stop = () => { clearInterval(timer); void ui.close().then(() => { s.close(); process.exit(0); }); };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+  });
+
+// Double-clicking the launcher runs `studio` with nothing else: that opens the UI.
+if (process.argv.length <= 2) process.argv.push("ui");
+
 program.parseAsync().catch((e: Error & { code?: string; report?: { results: any[] } }) => {
   if (e.report && !json()) printChecks(e.report.results);
   if (json()) console.error(JSON.stringify({ error: e.code ?? "error", message: e.message }));
