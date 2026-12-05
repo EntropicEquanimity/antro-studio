@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
-import { RenderPanel, UploadBox, VideoJudgeButton } from "./extras";
+import { MediaPanel, RenderPanel, UploadBox, VideoJudgeButton } from "./extras";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 type View = { project: any; stage?: any; waitingForPerson: boolean; notes: string[]; files: string[] };
@@ -215,9 +215,9 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <Actions d={data} reload={reload} />
       {data.antro && <p className="muted">Sent to antro: {(data.antro.posts ?? []).length} post(s). <a href="#/settings">Check status</a></p>}
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
-      {t === "review" ? <><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} /></> 
+      {t === "review" ? <><MediaPanel id={id} onDone={reload} /><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} /></> 
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className="muted">{ago(e.at)}</span> {e.actor === "person" ? "You" : e.actor} {e.verb}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""}</li>)}</ul>
-        : <DocEditor id={id} doc={t} key={t} />}
+        : <><DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
     </>
   );
 }
