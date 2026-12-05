@@ -57,3 +57,7 @@ test("takes are trimmed, picked, retaken and joined", { skip: !hasFfmpeg }, asyn
   assert.equal((await v.state("p", edited)).lines[0].changed, true);
   await assert.rejects(new VoiceTakes({ ffmpeg: "ffmpeg", folder: () => path.join(dir, "empty") }).build("q", lines, out), /no takes/);
 });
+
+test("an all-silent take is flagged as nothing heard", () => {
+  assert.match(takeWarning({ durationMs: 2000, meanDb: null, peakDb: null })!, /Nothing was heard/);
+});
