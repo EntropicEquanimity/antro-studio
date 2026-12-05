@@ -67,7 +67,7 @@ export class StudioApi {
 
   // ------------------------------------------------------------ ideas (stage 1)
 
-  async ideaAdd(i: { title: string; brand: string; format: Format; language?: string; hooks?: string[]; source?: string; notes?: string }): Promise<Idea> {
+  async ideaAdd(i: { title: string; brand: string; format: Format; language?: string; hooks?: string[]; hookAssets?: string[]; angle?: string; why?: string; source?: string; notes?: string }): Promise<Idea> {
     const brand = this.s.config.brands[i.brand];
     if (!brand) throw new ProjectError("unknown_brand", `unknown brand ${i.brand}`);
     return this.s.ideas.add({ ...i, language: parseLanguage(i.language, brand.language), actor: this.actor });
@@ -81,10 +81,51 @@ export class StudioApi {
     return this.s.ideas.get(id);
   }
 
+  private async ideaVerdict(idea: Idea, verdict: "keep" | "drop" | "more" | "make", note?: string): Promise<void> {
+    await this.s.taste.ideaSignal({ idea: idea.id, brand: idea.brand, title: idea.title, angle: idea.angle, hooks: idea.hooks, verdict, ...(note ? { note } : {}), actor: this.actor });
+  }
+
+  /** Keep: the idea is good, leave it in the backlog marked as wanted. Counts as a taste signal. */
+  async ideaKeep(id: string): Promise<Idea> {
+    const idea = await this.s.ideas.get(id);
+    if (idea.status === "promoted") throw new ProjectError("promoted", `idea ${id} is already project ${idea.project}`);
+    await this.ideaVerdict(idea, "keep");
+    return this.s.ideas.update(id, { status: "kept" });
+  }
+
   async ideaDrop(id: string, note?: string): Promise<Idea> {
     const idea = await this.s.ideas.get(id);
     const notes = note ? `${idea.notes}\n\nDropped by ${this.actor}: ${note}`.trim() : idea.notes;
+    await this.ideaVerdict(idea, "drop", note);
     return this.s.ideas.update(id, { status: "dropped", notes });
+  }
+
+  /** "More like this": flags the card so the next brainstorm leans toward it. Keeps it too. */
+  async ideaMoreLike(id: string, note?: string): Promise<Idea> {
+    const idea = await this.s.ideas.get(id);
+    await this.ideaVerdict(idea, "more", note);
+    return this.s.ideas.update(id, { moreLikeThis: true, status: idea.status === "new" ? "kept" : idea.status });
+  }
+
+  /** What the person kept, dropped and asked more of, newest last. Read before brainstorming. */
+  ideaFeedback(brand?: string, limit = 50) {
+    return this.s.taste.ideaSignals(brand, limit);
+  }
+
+  /**
+   * The text the person pastes into their own Claude (the studio cannot call it). It says what to do
+   * and which tools to use, and carries nothing the agent cannot fetch itself.
+   */
+  async ideaPrompt(brand: string, count = 5): Promise<string> {
+    if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
+    return [
+      `Use the studio tools to brainstorm ${count} new video ideas for Brand ${brand}.`,
+      "1. niche_get to learn what the channel is about.",
+      `2. idea_feedback for brand ${brand} to see what I kept, dropped and asked for more of. Lean toward the kept and "more" ones, away from the dropped.`,
+      "3. idea_list so you do not repeat an idea.",
+      "4. Follow the studio-ideate skill: for each idea call idea_add with a title, an angle, why it should work, and three hook options, each tied to a different library hook (hookAssets).",
+      "Do not make videos yet. Tell me when the cards are ready in the Ideas tab.",
+    ].join("\n");
   }
 
   /** Turn an idea into a project: the card becomes idea.md and Ideate is done. */
@@ -95,9 +136,11 @@ export class StudioApi {
       title: o.title ?? idea.title, brand: idea.brand, format: idea.format, language: idea.language, style: o.style, actor: this.actor,
     });
     const card = [`# ${idea.title}`, "", `Brand ${idea.brand}, ${idea.format}. Source: ${idea.source ?? "unknown"}.`, "",
+      ...(idea.angle ? ["## Angle", "", idea.angle, ""] : []), ...(idea.why ? ["## Why it should work", "", idea.why, ""] : []),
       "## Hooks", "", ...(idea.hooks.length ? idea.hooks.map((h) => `- ${h}`) : ["(none yet)"]), "", "## Notes", "", idea.notes || "(none)", ""];
     await this.s.docs.write(p.id, "idea", card.join("\n"), this.actor);
     if (this.s.projects.current(p)?.name === "ideate") await this.s.projects.advance(p.id, this.actor, `from idea ${id}`);
+    await this.ideaVerdict(idea, "make");
     await this.s.ideas.update(id, { status: "promoted", project: p.id });
     return this.projectStatus(p.id);
   }
