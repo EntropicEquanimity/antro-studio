@@ -61,3 +61,15 @@ $setup = @((Join-Path $app "dist\cli\main.js"), "update", "setup", "--home", $St
 if ($Adopt) { $setup += @("--adopt", $Adopt) }
 & node @setup
 if ($LASTEXITCODE -ne 0) { throw "Setup failed" }
+
+# A desktop shortcut so nobody needs a terminal: it opens the studio in the browser.
+try {
+  $shell = New-Object -ComObject WScript.Shell
+  $lnk = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "antro studio.lnk"))
+  $lnk.TargetPath = Join-Path $StudioHome "studio-ui.cmd"
+  $lnk.WorkingDirectory = $StudioHome
+  $lnk.WindowStyle = 7
+  $lnk.Description = "Open antro studio"
+  $lnk.Save()
+  Write-Host "Added an 'antro studio' shortcut to your desktop."
+} catch { Write-Host "Could not add the desktop shortcut ($($_.Exception.Message)). Open $StudioHome\studio-ui.cmd instead." }

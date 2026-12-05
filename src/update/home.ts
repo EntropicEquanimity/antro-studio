@@ -9,7 +9,7 @@ import path from "node:path";
  *   app\0.3.0\  app\0.4.0\  app\current.json      installed versions, and which one runs
  *   backups\                                      text backups taken before each update
  *   .studio\update-state.json  shipped-manifest.json  busy\  downloads\
- *   studio.mjs  studio.cmd  .mcp.json              launchers (always start the current version)
+ *   studio.mjs  studio.cmd  studio-ui.cmd  .mcp.json   launchers (studio-ui.cmd opens the web UI) (always start the current version)
  */
 export class StudioHome {
   constructor(readonly dir: string) {}
@@ -46,6 +46,7 @@ export class StudioHome {
     mkdirSync(this.dir, { recursive: true });
     writeFileSync(this.launcher, LAUNCHER_JS);
     writeFileSync(path.join(this.dir, "studio.cmd"), `@echo off\r\nnode "%~dp0studio.mjs" %*\r\n`);
+    writeFileSync(path.join(this.dir, "studio-ui.cmd"), `@echo off\r\ntitle antro studio\r\nnode "%~dp0studio.mjs" ui\r\nif errorlevel 1 pause\r\n`);
     const mcpFile = path.join(this.dir, ".mcp.json");
     let mcp: any = {};
     if (existsSync(mcpFile)) {

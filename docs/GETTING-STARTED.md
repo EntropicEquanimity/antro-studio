@@ -11,6 +11,18 @@ To use the studio, install a release with `install.ps1` into `D:\antro-studio`; 
 
 Run commands with `npm run studio -- <command>`, or `npm run build` then `npm link` to get a global `studio` command.
 
+## The web UI (S5)
+
+Double-click the **antro studio** desktop shortcut (or `studio-ui.cmd` in the studio home, or run `studio` with no command). It opens http://127.0.0.1:7374 in your browser. Leave the window open while you work.
+
+- **Home**: what needs you now (a script to approve, a video to review, a recording to make).
+- **Videos**: every video with its steps; open one to edit its documents, watch the render, read the quality check, pick A/B options, send it back with a note, or take it over.
+- **Ideas**, **Library** (search, preview, tag with the local assistant) and **Settings** (setup checklist, antro token, updates).
+
+It only accepts connections from your own computer. The CLI and agents stay available; they use the same rules. Usability testing: [USABILITY.md](USABILITY.md). In a clone, `npm run studio` bundles the UI on the fly; `npm run build` prepares it for releases.
+
+The local assistant (Ollama, model in `studio.yaml` under `ollama`) is used only for small jobs such as suggesting tags. Nothing needs it.
+
 ## Library
 
     studio lib add "D:\Music\Flow" --tag synthwave --mood driving --license ok --license-type generated-by-owner --source google-flow
