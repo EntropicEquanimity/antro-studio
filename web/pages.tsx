@@ -310,6 +310,26 @@ export function Settings() {
   const { data, error, reload } = useLoad<any>("/status");
   const [token, setToken] = useState("");
   const [busy, err, run] = useAction(reload);
+  const [job, setJob] = useState<any>();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Start an update step and follow it until it ends. An install or rollback restarts the studio. */
+  async function runUpdate(kind: "check" | "install" | "rollback") {
+    await post(`/update/${kind}`);
+    let j: any = { state: "running", phase: "Starting" };
+    setJob(j);
+    while (j.state === "running") {
+      await sleep(1000);
+      try { j = await get("/update/job"); } catch { if (kind === "check") throw new Error("lost contact with the studio"); j = { state: "done" }; }
+      setJob(j);
+    }
+    if (j.state === "failed") throw new Error(j.error);
+    if (kind !== "check") {
+      document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>The studio is restarting on the new version. This page reloads by itself.</p>";
+      await sleep(3000);
+      for (let i = 0; i < 60; i++) { try { await fetch("/"); break; } catch { await sleep(1000); } }
+      location.reload();
+    }
+  }
   if (!data) return <Loading error={error} />;
   const u = data.update;
   return (
@@ -344,10 +364,11 @@ export function Settings() {
         <p>{u?.error ? `Could not check (${u.error})` : u?.ready ? `Version ${u.version} is installed. Version ${u.ready.version} is ready to install.` : `Version ${u?.version ?? "?"}. You are up to date.`}</p>
         {u?.lastCheck && <p className="muted">Last checked {new Date(u.lastCheck).toLocaleString()}.</p>}
         {u?.lastError && <p className="muted">Last problem: {u.lastError}</p>}
+        {job && job.state === "running" && <p><strong>{job.phase ?? "Working"}...</strong> <span className="muted">This can take a few minutes. You can keep using the studio.</span></p>}
         <div className="row">
-          <button className="btn" disabled={busy} onClick={() => run(() => post("/update/check"))}>Check now</button>
-          {u?.ready && <button className="btn primary" disabled={busy} onClick={() => run(async () => { await post("/update/install"); document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>Updating the studio. This page reloads by itself.</p>"; setTimeout(() => location.reload(), 6000); })}>Install {u.ready.version}</button>}
-          {u?.rollback && <button className="btn" disabled={busy} onClick={() => run(async () => { await post("/update/rollback"); document.body.innerHTML = "<p style='padding:2em;font-family:sans-serif'>Going back to the previous version. This page reloads by itself.</p>"; setTimeout(() => location.reload(), 6000); })}>Go back to {u.rollback.to}</button>}
+          <button className="btn" disabled={busy} onClick={() => run(() => runUpdate("check"))}>Check now</button>
+          {u?.ready && <button className="btn primary" disabled={busy} onClick={() => run(() => runUpdate("install"))}>Install {u.ready.version}</button>}
+          {u?.rollback && <button className="btn" disabled={busy} onClick={() => run(() => runUpdate("rollback"))}>Go back to {u.rollback.to}</button>}
         </div>
         <label className="muted">When an update is found: </label>
         <select value={u?.mode ?? "tell"} disabled={busy} onChange={(e) => run(() => post("/update/mode", { mode: e.target.value }))}>

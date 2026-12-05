@@ -106,10 +106,11 @@ test("shipped files: new copied, untouched updated, edited kept with the new cop
 // ---------------------------------------------------------------- full updater against a fake GitHub
 
 /** Build a release folder like tools/release.ts does: tarball, SHA256SUMS, signature. */
-function makeRelease(root: string, version: string, shipped: Record<string, string>, o: { sign?: "good" | "bad" | "none"; corrupt?: boolean; reports?: string } = {}): Release {
+function makeRelease(root: string, version: string, shipped: Record<string, string>, o: { sign?: "good" | "bad" | "none"; corrupt?: boolean; reports?: string; lock?: unknown } = {}): Release {
   const stage = path.join(root, `stage-${version}`);
   write(path.join(stage, "release.json"), JSON.stringify({ app: "antro-studio", version: o.reports ?? version, publicKey: KEY.publicKey }));
   write(path.join(stage, "dist/cli/main.js"), "// fake build\n");
+  if (o.lock) write(path.join(stage, "package-lock.json"), JSON.stringify({ version, ...(o.lock as object) }));
   for (const [rel, text] of Object.entries(shipped)) write(path.join(stage, "shipped", rel), text);
   write(path.join(stage, "shipped-manifest.json"), JSON.stringify(buildManifest(path.join(stage, "shipped"))));
   const out = path.join(root, `out-${version}`);
@@ -346,4 +347,19 @@ test("running an older installer does not roll an install back", () => {
   setupHome({ ...o, version: "0.3.0", appRoot: home.appDir("0.3.0") });
   setupHome({ ...o, version: "0.1.0", appRoot: home.appDir("0.1.0") });
   assert.equal(home.current()?.version, "0.3.0");
+});
+
+test("an update with the same package list reuses the installed packages instead of running npm ci", async () => {
+  const t = setup();
+  const lock = { packages: { "": { version: "x", dependencies: { zod: "1" } }, "node_modules/zod": { version: "1.0.0" } } };
+  write(path.join(t.home.appDir("0.1.0"), "package-lock.json"), JSON.stringify({ version: "0.1.0", ...lock }));
+  write(path.join(t.home.appDir("0.1.0"), "node_modules/zod/index.js"), "z");
+  t.source.releases.push(makeRelease(t.root, "0.2.0", {}, { lock }));
+  await t.make("0.1.0").check();
+  assert.deepEqual(t.log.filter((l) => l.startsWith("npm")), []);
+  assert.equal(read(path.join(t.home.appDir("0.2.0"), "node_modules/zod/index.js")), "z");
+  // A different package list still installs.
+  t.source.releases.push(makeRelease(t.root, "0.3.0", {}, { lock: { packages: { "": { dependencies: { zod: "2" } } } } }));
+  await t.make("0.1.0").check();
+  assert.equal(t.log.filter((l) => l.startsWith("npm")).length, 1);
 });
