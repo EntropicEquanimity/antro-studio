@@ -96,6 +96,19 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   }, (a) => api.scriptOptionsSet(a.id, a));
   tool("script_options_get", "Read the saved script options with their checks, and which one was picked.", { id: projectId }, (a) => api.scriptOptionsGet(a.id));
   tool("script_feedback", "Which script options the person picked before (and whether they edited them), newest last. Read before writing new options.", { brand: z.string().optional(), limit: z.number().optional() }, (a) => api.scriptFeedback(a.brand, a.limit));
+  // ---------------------------------------------------------------- "What's working" research
+  const srcNums = z.array(z.number()).describe("numbers of the sources (1 = the first in `sources`) that back this up");
+  tool("research_set", "Save a dated 'What's working' report for a brand: trending topics, common hooks, formats, with sources. Do the research first with your own web search (no logging in, no scraping) and the reference library (ref_list). Every topic, hook and format must cite sources by number. Flag a few standout videos; the person decides which become references. Same brand and day replaces. Follow the studio-niche-research skill.", {
+    brand, summary: z.string().describe("two or three sentences: what matters most right now"),
+    topics: z.array(z.object({ name: z.string(), why: z.string().describe("one line"), heat: z.number().min(1).max(5).optional().describe("1 faint to 5 everywhere"), sources: srcNums })).optional(),
+    hooks: z.array(z.object({ pattern: z.string().describe("short name of the hook pattern"), example: z.string().describe("a real or typical line"), hookAsset: z.string().optional().describe("library hook (hok_...) it resembles"), sources: srcNums })).optional(),
+    formats: z.array(z.object({ name: z.string(), note: z.string(), seconds: z.number().optional().describe("typical length"), sources: srcNums })).optional(),
+    standouts: z.array(z.object({ url: z.string(), title: z.string(), why: z.string() })).optional(),
+    sources: z.array(z.object({ title: z.string(), url: z.string(), note: z.string().optional() })),
+    fromReferences: z.array(z.string()).optional().describe("ref_ ids from the library you drew on"),
+  }, (a) => api.researchSet(a.brand, a));
+  tool("research_list", "List 'What's working' reports, newest first. Read the latest before brainstorming ideas or choosing hooks.", { brand: brand.optional() }, (a) => api.researchList(a.brand));
+  tool("research_get", "Read one research report by id (rsh_...).", { id: z.string() }, (a) => api.researchGet(a.id));
   tool("script_check", "Hard checks on script.md: hook, variants, beats, estimated spoken length vs the format.", { id: projectId }, (a) => api.scriptCheck(a.id));
   tool("recording_sheet", "Make recording.md (voiceover and shot list) and recording.html (teleprompter) from script.md for the person.", {
     id: projectId,

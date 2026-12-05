@@ -49,7 +49,7 @@ function App() {
     case "projects": page = <Projects />; break;
     case "project": page = <ProjectPage id={route[1]} tab={route[2]} key={route[1]} />; break;
     case "new": page = <NewVideo />; break;
-    case "ideas": page = <Ideas />; break;
+    case "ideas": page = <Ideas section={route[1]} />; break;
     case "library": page = <Library />; break;
     case "taste": page = <Taste />; break;
     case "references": page = <References />; break;
