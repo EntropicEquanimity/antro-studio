@@ -80,6 +80,8 @@ export interface Config {
   antro: { url: string; aiMusicNote: string; syncMinutes: number };
   /** Local LLM (Ollama) for cheap jobs: tagging, summaries. Empty model = off. */
   ollama: { url: string; model: string };
+  /** A judge that watches the real video through the Antigravity CLI (agy). The stills judge stays as the fallback. */
+  videoJudge: { enabled: boolean; bin: string; model: string; timeoutMinutes: number };
   /** Self-update from the shared public releases repo (docs/UPDATES.md). */
   update: {
     repo: string;
@@ -171,6 +173,12 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     ollama: {
       url: String(raw.ollama?.url ?? "http://127.0.0.1:11434"),
       model: String(raw.ollama?.model ?? "gemma2:9b"),
+    },
+    videoJudge: {
+      enabled: raw.videoJudge?.enabled === undefined ? true : Boolean(raw.videoJudge.enabled),
+      bin: String(raw.videoJudge?.bin ?? "agy"),
+      model: String(raw.videoJudge?.model ?? "gemini-4-neon-high"),
+      timeoutMinutes: Number(raw.videoJudge?.timeoutMinutes ?? 10),
     },
     update: {
       repo: String(raw.update?.repo ?? "EntropicEquanimity/antro-releases"),
