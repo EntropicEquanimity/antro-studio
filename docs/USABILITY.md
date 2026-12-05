@@ -51,3 +51,13 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "That video needs a change. Send it back and say what." Success: presses Send back, types a note, sends.
 - Task: "Which video is your helper working on right now?" Success: reads the "Helper is working" label on the board.
 - Task: "Find last week's short." Success: recognises it from its poster in Videos, or switches to Table.
+
+## Video page and simple edits (V3)
+
+- Task: "Is this video good?" Success: reads the score ring, check chips and loudness marker without opening anything.
+- Task: "The second scene is boring. Remove it." Success: finds Drop on the shot card, sees the preview update, notices Undo.
+- Task: "Swap two scenes." Success: uses the up or down arrow on a shot card.
+- Task: "A caption has a typo and shows too late." Success: clicks the caption on the timeline, fixes the text, nudges the time.
+- Task: "The music is too loud over your voice." Success: clicks the Music bar and lowers the slider.
+- Task: "That whoosh sound is in the wrong place." Success: clicks the diamond, nudges it or deletes it.
+- Task: "You want to edit without helpers interfering." Success: understands the banner and presses "I'll do it myself".

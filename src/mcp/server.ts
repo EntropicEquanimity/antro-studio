@@ -145,6 +145,15 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     });
     return res;
   });
+  tool("timeline_edit", "One simple, undoable edit of the cut (logged under your name). op: trim {shot,startMs?,durationMs?}, drop {shot}, move {shot,to}, caption {from,to,text?,startMs?,endMs?} (caption word indexes; see cockpit), volume {lane: voice|music|sfx,index,volume 0..1}, sfxMove {index,atMs}, sfxDelete {index}, musicSwap {index,assetId}. Shots play back to back: drop/move/trim close gaps but do not move voice or captions. Render a preview afterwards.", {
+    id: projectId,
+    op: z.enum(["trim", "drop", "move", "caption", "volume", "sfxMove", "sfxDelete", "musicSwap"]),
+    shot: z.number().int().optional(), to: z.number().int().optional(), startMs: z.number().optional(), endMs: z.number().optional(), durationMs: z.number().optional(),
+    from: z.number().int().optional(), text: z.string().optional(), lane: z.enum(["voice", "music", "sfx"]).optional(),
+    index: z.number().int().optional(), volume: z.number().optional(), atMs: z.number().optional(), assetId: z.string().optional(),
+  }, (a) => { const { id, ...op } = a; return api.timelineEdit(id, op as any).then((r) => ({ label: r.label })); });
+  tool("timeline_undo", "Take back the newest hand edit of the cut.", { id: projectId }, (a) => api.timelineUndo(a.id).then((r) => ({ label: r.label })));
+  tool("cockpit", "What the video page shows: shots (with frame stills), voice peaks, music/SFX lanes, caption lines with word indexes for timeline_edit, checks, loudness, edit history.", { id: projectId }, (a) => api.cockpit(a.id));
   tool("poster", "Make (or reuse) a real frame of the project's video, saved as poster.jpg in the project folder. Returns the file, the source video and the duration. No video yet means no file.", { id: projectId }, (a) => api.poster(a.id));
   tool("board", "Every video by pipeline stage, with who holds it (agent, person, person_editing), poster, score and what the person is asked. Optionally one brand.", { brand: brand.optional() }, (a) => api.board({ brand: a.brand }));
   tool("check", "Re-run the hard checks on the timeline and the latest render.", { id: projectId }, (a) => api.check(a.id));
