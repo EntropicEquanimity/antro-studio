@@ -151,6 +151,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /ideas/:id/drop": return api.ideaDrop(id, b.note);
       case "GET /library": return library(url);
       case "GET /library/:id": return api.libShow(id);
+      case "GET /library/:id/visual": return api.libVisual(id);
+      case "GET /style-groups": return api.styleGroups();
       case "POST /library/:id/suggest": return suggest(id);
       case "POST /library/:id/tags": return api.libTag(id, { tags: Array.isArray(b.tags) ? b.tags.map(String) : [] });
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
@@ -223,8 +225,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
   /** How well the judge and the person agree, the person's recent picks, and changes agents suggested. */
   async function taste() {
-    const picks = await Promise.all(Object.keys(cfg.brands).map((b) => studio.taste.picks(b, 10)));
-    return { agreement: await api.tasteStats(), picks: picks.flat().sort((x, y) => y.at.localeCompare(x.at)).slice(0, 10), proposals: api.rubricProposals() };
+    return { ...(await api.tasteOverview()), proposals: api.rubricProposals() };
   }
 
   /** The landing page: what needs the person, in the order to do it. */

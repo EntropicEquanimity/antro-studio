@@ -61,3 +61,11 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "The music is too loud over your voice." Success: clicks the Music bar and lowers the slider.
 - Task: "That whoosh sound is in the wrong place." Success: clicks the diamond, nudges it or deletes it.
 - Task: "You want to edit without helpers interfering." Success: understands the banner and presses "I'll do it myself".
+
+## Library, references and taste pictures (V4)
+
+- Task: "Find a calm track for a cozy video." Success: filters by a mood chip in Library, hovers the waveform tiles to hear them, opens one.
+- Task: "Which footage clip is the one with the blue sky?" Success: recognises it from its thumbnail without opening files.
+- Task: "What kinds of videos do you like?" Success: scans the style groups on References by their frame strips and opens one video.
+- Task: "Is the judge doing a good job for you?" Success: reads the ring and the trend line on Taste and understands amber means "worth reviewing".
+- Task: "What did you choose last time and what did you pass over?" Success: reads the Passed over / You chose pair.

@@ -224,6 +224,9 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     kind: a.kind as any, text: a.text, tags: a.tags, mood: a.mood, publishable: a.publishable, account: a.account, limit: a.limit ?? 20, facets: a.facets,
     minDurationMs: a.minSeconds != null ? a.minSeconds * 1000 : undefined, maxDurationMs: a.maxSeconds != null ? a.maxSeconds * 1000 : undefined,
   }));
+  tool("lib_visual", "Thumbnail (path inside the library) and waveform peaks 0..1 of one asset, made once and cached. The studio's pages show the same pictures.", { id: z.string() }, (a) => api.libVisual(a.id));
+  tool("ref_groups", "Style groups: each style with its member references, a strip of frames, shared facets and average rating.", {}, () => api.styleGroups());
+  tool("taste_overview", "Taste as numbers: per brand judge-person agreement with a trend, average score per rubric criterion, recent scores, recent A/B picks. Optionally one brand.", { brand: brand.optional() }, (a) => api.tasteOverview(a.brand));
   tool("lib_show", "All metadata of one asset, including licence and where it was used.", { id: z.string() }, (a) => api.libShow(a.id));
   tool("lib_add", "Add files or folders to the library. Licence starts as unknown unless given; only the person can change it later.", {
     paths: z.array(z.string()).min(1), kind: z.enum(KINDS.map((k) => k.kind) as [string, ...string[]]).optional(),
