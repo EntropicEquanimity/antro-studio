@@ -59,6 +59,7 @@ export function voiceLines(s: Script): VoiceLine[] {
 const wavMs = (bytes: number) => Math.max(0, Math.round(((bytes - 44) / 96000) * 1000)); // 48 kHz, mono, 16 bit
 
 export function takeWarning(t: { durationMs: number; meanDb: number | null; peakDb: number | null }): string | undefined {
+  if (t.durationMs >= 300 && (t.peakDb === null || t.peakDb < -70)) return "Nothing was heard in this take. The wrong microphone may be selected or it may be muted.";
   if (t.durationMs < 300) return "This take is almost empty. Did the microphone pick you up?";
   if (t.peakDb !== null && t.peakDb > -1) return "This take is too loud and may sound distorted. Move back from the microphone and record it again.";
   if (t.meanDb !== null && t.meanDb < -38) return "This take is very quiet. Move closer to the microphone or turn up its volume.";
