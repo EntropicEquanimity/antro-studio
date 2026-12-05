@@ -13,6 +13,6 @@ export async function buildWeb(root: string, outdir?: string): Promise<WebAssets
     define: { "process.env.NODE_ENV": '"production"' }, logLevel: "silent",
   });
   const js = r.outputFiles?.find((f) => f.path.endsWith(".js"))?.text ?? (outdir ? readFileSync(path.join(outdir, "app.js"), "utf8") : "");
-  const css = readFileSync(path.join(web, "style.css"), "utf8");
+  const css = ["style.css", "visuals.css"].map((f) => readFileSync(path.join(web, f), "utf8")).join("\n");
   return { html: readFileSync(path.join(web, "index.html"), "utf8"), js, css };
 }
