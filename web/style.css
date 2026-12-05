@@ -68,8 +68,8 @@ audio{width:100%;margin:6px 0}
 .rs-standout{align-items:center}.rs-sources{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
 .rs-sub{display:flex;gap:6px;margin:6px 0}
 
-/* V1 shell: sidebar, fluid main, optional right rail. Brand colours: A orange, B purple. */
-:root{--brand-a:#ff8a3d;--brand-b:#a86bff}
+/* V1 shell: sidebar, fluid main, optional right rail. Brand colours: A logo red, B purple. */
+:root{--brand-a:#e8452c;--brand-b:#a86bff}
 .shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;--brand:var(--accent)}
 .shell.withrail{grid-template-columns:220px minmax(0,1fr) 320px}
 .shell.slim{grid-template-columns:64px minmax(0,1fr)}.shell.slim.withrail{grid-template-columns:64px minmax(0,1fr) 320px}
