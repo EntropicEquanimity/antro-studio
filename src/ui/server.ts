@@ -130,6 +130,9 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/hand-back": return api.handBack(id, b.note);
       case "GET /projects/:id/docs/:doc": return api.docRead(id, parts[3]);
       case "PUT /projects/:id/docs/:doc": return api.docWrite(id, parts[3], String(b.text ?? ""));
+      case "GET /projects/:id/script-options": return (await api.scriptOptionsGet(id)) ?? null;
+      case "GET /projects/:id/script-options/prompt": return { text: await api.scriptOptionsPrompt(id) };
+      case "POST /projects/:id/script-options/pick": return api.scriptOptionPick(id, need(b, "option"), { markdown: b.markdown, note: b.note });
       case "POST /projects/:id/ab": return api.abPick(id, Number(b.n), need(b, "key"), b.reason);
       case "POST /projects/:id/handoff": return api.handoff(id);
       case "GET /niche": return api.nicheGet();

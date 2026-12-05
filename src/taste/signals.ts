@@ -51,6 +51,21 @@ export interface AgreementStats {
   flag: boolean;
 }
 
+export interface ScriptSignal {
+  at: string;
+  project: string;
+  brand: string;
+  /** Titles of the options on offer and the one picked, so "which kind of script wins" can be learned. */
+  options: string[];
+  picked: string;
+  hook?: string;
+  style?: string;
+  /** True when the person changed the text before using it. */
+  edited: boolean;
+  note?: string;
+  actor: string;
+}
+
 export interface IdeaSignal {
   at: string;
   idea: string;
@@ -165,6 +180,16 @@ export class TasteSignals {
     const rec = { at: this.clock.now().toISOString(), ...r };
     await this.append("ideas.jsonl", rec);
     return rec;
+  }
+
+  async scriptSignal(r: Omit<ScriptSignal, "at">): Promise<ScriptSignal> {
+    const rec = { at: this.clock.now().toISOString(), ...r };
+    await this.append("scripts.jsonl", rec);
+    return rec;
+  }
+
+  scriptSignals(brand?: string, limit = 50): Promise<ScriptSignal[]> {
+    return this.read<ScriptSignal>("scripts.jsonl").then((xs) => xs.filter((x) => !brand || x.brand === brand).slice(-limit));
   }
 
   ideaSignals(brand?: string, limit = 50): Promise<IdeaSignal[]> {
