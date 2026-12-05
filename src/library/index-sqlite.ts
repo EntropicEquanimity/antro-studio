@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import type { DatabaseSync } from "node:sqlite";
@@ -11,7 +11,11 @@ import type { Asset, FacetGroup, Facets, LibraryIndex, SearchHit, SearchQuery } 
 export class SqliteIndex implements LibraryIndex {
   private db: DatabaseSync;
 
+  /** True when this opened a brand-new index (fresh clone): the library should be reindexed. */
+  readonly created: boolean;
+
   constructor(file: string) {
+    this.created = file === ":memory:" || !existsSync(file);
     if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });
     // Loaded lazily so the CLI can hide Node's "experimental" notice first (src/cli/quiet.ts).
     const { DatabaseSync: Db } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");

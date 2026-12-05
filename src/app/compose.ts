@@ -46,6 +46,8 @@ export interface Studio {
   /** The antro link (S4): hand off, sync. */
   antro: AntroLink;
   clock: Clock;
+  /** Rebuilds the search index from the sidecars when it was just created (fresh clone). Call once before use. */
+  ready(): Promise<void>;
   close(): void;
 }
 
@@ -115,5 +117,9 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
       return names.length ? JSON.parse(await fsp.readFile(path.join(dir, names.at(-1)!), "utf8")) : undefined;
     },
   });
-  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, antro, clock, close: () => index.close() };
+  return { config, library, projects, references, taxonomy, production, ideas, docs, taste, downloader: builtin, antro, clock,
+    ready: async () => {
+      if (index.created) await library.reindex();
+    },
+    close: () => index.close() };
 }
