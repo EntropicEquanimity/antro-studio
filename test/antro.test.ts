@@ -101,7 +101,7 @@ test("hand off creates one draft, submits it under the brand's rule, and finishe
   assert.equal(t.antro.content.size, 1);
   const item = [...t.antro.content.values()][0];
   assert.equal(item.source_ref, `studio:${t.id}`);
-  assert.deepEqual(item.media.map((m) => [path.relative(t.folder, m.path), m.role]), [["renders/final.mp4", "main"]]);
+  assert.deepEqual(item.media.map((m) => [path.relative(t.folder, m.path).split(path.sep).join("/"), m.role]), [["renders/final.mp4", "main"]]);
   assert.deepEqual(r.posts.map((p) => [p.platform, p.state]), [["youtube", "awaiting_approval"], ["instagram", "awaiting_approval"], ["x", "awaiting_approval"]]);
   const p = await t.s.projects.get(t.id);
   assert.equal(p.antroDraftId, item.id);
