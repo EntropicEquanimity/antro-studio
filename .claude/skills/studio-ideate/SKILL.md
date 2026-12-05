@@ -14,7 +14,8 @@ Goal: a few strong idea cards, not many weak ones. Each card is one video someon
 3. Call `niche_get` for the brand and keep ideas inside its niche, audience, tone and language. If `saved` is false, tell the person to fill in Settings > "What is each channel about?" and carry on with the starting point.
 3. Group related commits into one idea. One short is one moment.
 4. Run `idea_feedback` for the brand: lean toward ideas the person kept or asked "more like this" for, and away from what they dropped (their notes say why).
-5. Run `idea_list` first so you don't repeat an idea that already exists, was promoted, or was dropped.
+5. Run `research_list` for the brand and read the newest "What's working" report: lean on its topics, hooks and formats, and set `source` to `research` on ideas that came from it. If there is none and the person wants fresh trends, use the studio-niche-research skill first.
+6. Run `idea_list` first so you don't repeat an idea that already exists, was promoted, or was dropped.
 
 ## Brand B: interesting topics
 
