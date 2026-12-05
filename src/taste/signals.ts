@@ -169,6 +169,11 @@ export class TasteSignals {
     });
   }
 
+  /** Every judge-versus-person decision, oldest first (for trend pictures). */
+  agreementLog(brand?: string): Promise<AgreementRecord[]> {
+    return this.read<AgreementRecord>("agreement.jsonl").then((xs) => xs.filter((x) => !brand || x.brand === brand));
+  }
+
   disagreements(brand?: string, limit = 10): Promise<AgreementRecord[]> {
     return this.read<AgreementRecord>("agreement.jsonl").then((xs) => xs.filter((x) => !x.agreed && (!brand || x.brand === brand)).slice(-limit));
   }

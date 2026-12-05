@@ -7,7 +7,8 @@ import { Taste } from "./taste";
 import { References, ReferencePage } from "./extras";
 import { Ideas } from "./ideas";
 import { HomeBoard, VideosPage } from "./board";
-import { Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
+import { Library } from "./library";
+import { NewVideo, ProjectPage, Projects, Settings } from "./pages";
 
 function useRoute(): [string[], (h: string) => void] {
   const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);

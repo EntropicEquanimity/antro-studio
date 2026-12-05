@@ -51,3 +51,11 @@ Fix labels and order first, then layout. Anything that needs a sentence of expla
 - Task: "That video needs a change. Send it back and say what." Success: presses Send back, types a note, sends.
 - Task: "Which video is your helper working on right now?" Success: reads the "Helper is working" label on the board.
 - Task: "Find last week's short." Success: recognises it from its poster in Videos, or switches to Table.
+
+## Library, references and taste pictures (V4)
+
+- Task: "Find a calm track for a cozy video." Success: filters by a mood chip in Library, hovers the waveform tiles to hear them, opens one.
+- Task: "Which footage clip is the one with the blue sky?" Success: recognises it from its thumbnail without opening files.
+- Task: "What kinds of videos do you like?" Success: scans the style groups on References by their frame strips and opens one video.
+- Task: "Is the judge doing a good job for you?" Success: reads the ring and the trend line on Taste and understands amber means "worth reviewing".
+- Task: "What did you choose last time and what did you pass over?" Success: reads the Passed over / You chose pair.
