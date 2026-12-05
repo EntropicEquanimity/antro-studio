@@ -70,8 +70,6 @@ export interface Config {
   };
   /** Downloaded tools (whisper.cpp, models). Git-ignored. */
   toolsDir: string;
-  /** Chrome for rendering; empty = Remotion downloads its own headless shell. */
-  browserExecutable?: string;
   /** Idea cards (stage 1 backlog), one markdown file each. */
   ideasDir: string;
   /** One niche profile per brand (src/niche). */
@@ -162,7 +160,6 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
       },
     },
     toolsDir: rel(raw.toolsDir ?? ".tools"),
-    browserExecutable: raw.browserExecutable || process.env.STUDIO_BROWSER || undefined,
     ideasDir: rel(raw.ideasDir ?? "ideas"),
     nicheDir: rel(raw.nicheDir ?? "niche"),
     gameDirs: (raw.gameDirs ?? []).map((g: any) =>

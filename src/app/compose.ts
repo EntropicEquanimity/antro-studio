@@ -2,7 +2,6 @@
 // Swap the renderer, transcriber, index, prober or metadata format here without touching services.
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { loadConfig, type Config } from "../config/config.js";
 import { SqliteIndex } from "../library/index-sqlite.js";
 import { Library } from "../library/library.js";
@@ -14,7 +13,7 @@ import { Niche } from "../niche/niche.js";
 import { TasteSignals } from "../taste/signals.js";
 import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
-import { RemotionRenderer } from "../render/remotion-renderer.js";
+import { FfmpegRenderer } from "../render/ffmpeg-renderer.js";
 import { WhisperCppTranscriber } from "../transcribe/transcriber.js";
 import { Taxonomy } from "../library/taxonomy.js";
 import { FfmpegAnalyzer } from "../references/analyzer.js";
@@ -52,9 +51,6 @@ export interface Studio {
   ready(): Promise<void>;
   close(): void;
 }
-
-/** remotion/index.ts in the repo (works from src/ under tsx and from dist/ after a build). */
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export function compose(config: Config = loadConfig(), clock: Clock = systemClock, o: { antro?: Antro } = {}): Studio {
   const index = new SqliteIndex(config.indexFile);
@@ -96,11 +92,9 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
       ffmpeg: config.ffmpeg,
     }),
   );
-  const renderer = new RemotionRenderer({
+  const renderer = new FfmpegRenderer({
     mounts: { library: config.libraryDir, projects: config.projectsDir },
-    entryPoint: path.join(repoRoot, "remotion", "index.ts"),
     ffmpeg: config.ffmpeg,
-    browserExecutable: config.browserExecutable,
     loudnessLufs: -14,
     truePeakDb: -1.5,
   });
