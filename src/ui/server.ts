@@ -89,6 +89,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return void res.end(assets.html.replace("__TOKEN__", token));
     }
+    if (method === "GET" && url.pathname === "/version") return json(res, { version: (await import("../update/build.js")).buildInfo().version });
     if (method === "GET" && url.pathname === "/app.js") return send(res, 200, "text/javascript; charset=utf-8", assets.js);
     if (method === "GET" && url.pathname === "/app.css") return send(res, 200, "text/css; charset=utf-8", assets.css);
     if (method === "GET" && url.pathname.startsWith("/file/")) return serveFile(req, res, url.pathname.slice(6));
