@@ -40,6 +40,8 @@ export interface Project {
   stages: StageState[];
   events: ProjectEvent[];
   antroDraftId?: string;
+  /** Made with Go: a helper runs the whole job (src/jobs); the preview check replaces the script gate. */
+  go?: boolean;
 }
 
 export function isPerson(actor: string): boolean {
@@ -68,7 +70,7 @@ export class Projects {
     return path.join(this.dir, id);
   }
 
-  async create(input: { title: string; brand: string; format: Format; language?: Language; style?: string; parent?: string; actor: string }): Promise<Project> {
+  async create(input: { title: string; brand: string; format: Format; language?: Language; style?: string; parent?: string; go?: boolean; actor: string }): Promise<Project> {
     if (!this.brands[input.brand]) {
       throw new ProjectError("unknown_brand", `unknown brand ${input.brand}; known: ${Object.keys(this.brands).join(", ")}`);
     }
@@ -87,6 +89,7 @@ export class Projects {
       language: input.language ?? this.brands[input.brand].language ?? "en",
       ...(input.style ? { style: input.style } : {}),
       ...(input.parent ? { parent: input.parent } : {}),
+      ...(input.go ? { go: true } : {}),
       createdAt: now,
       createdBy: input.actor,
       stages,
@@ -153,7 +156,7 @@ export class Projects {
         await this.save(p);
         return p;
       }
-      if (this.brands[p.brand]?.gates[cur.name] === "pause") {
+      if (this.brands[p.brand]?.gates[cur.name] === "pause" && !(p.go && cur.name === "script")) {
         cur.status = "awaiting_person";
         p.events.push({ at: now, actor, verb: "gate_paused", stage: cur.name, note });
         await this.save(p);
@@ -171,6 +174,14 @@ export class Projects {
   }
 
   /** Add an event (and optionally set fields like antroDraftId) without changing stages. */
+  /** Mark a project as run by Go (a helper does the whole job; the preview check replaces the script gate). */
+  async markGo(id: string): Promise<void> {
+    const p = await this.get(id);
+    if (p.go) return;
+    p.go = true;
+    await this.save(p);
+  }
+
   async recordEvent(id: string, ev: Omit<ProjectEvent, "at">, patch: Partial<Pick<Project, "antroDraftId">> = {}): Promise<Project> {
     const p = await this.get(id);
     Object.assign(p, patch);

@@ -10,6 +10,7 @@ import type { Idea, IdeaStatus } from "../ideas/ideas.js";
 import type { AddOptions } from "../library/library.js";
 import type { Asset, AssetKind, LicenseStatus, SearchQuery } from "../library/types.js";
 import type { AssembleOptions, MediaRole } from "../production/production.js";
+import { decide, jobPrompt, markStep, newJob, nextStep, readJob, requestCheck, sweepAutoPass, waitingOn, writeJob, type Job, type PreviewPolicy, type StepKey, type StepStatus } from "../jobs/job.js";
 import { isPerson, ProjectError, type Project, type StageState } from "../projects/projects.js";
 import { normalizeReport, type ResearchInput, type ResearchReport } from "../research/research.js";
 import { slug } from "../util/ids.js";
@@ -320,6 +321,94 @@ export class StudioApi {
     ].join("\n");
   }
 
+  // ------------------------------------------------------------ Go: the agent-driven job
+
+  private policy(brand: string): PreviewPolicy {
+    return this.s.config.brands[brand]?.preview ?? { pass: "ask", vetoHours: 12 };
+  }
+
+  /** Auto-pass a preview whose veto window ran out, then return the job. Called whenever the job is read. */
+  private async jobLoad(id: string): Promise<Job | undefined> {
+    const folder = this.s.projects.folder(id);
+    const j = await readJob(folder);
+    if (j && sweepAutoPass(j, this.s.clock.now())) {
+      await writeJob(folder, j);
+      await this.s.projects.recordEvent(id, { actor: "studio", verb: "preview passed", note: "no veto in the window" });
+    }
+    return j;
+  }
+
+  /** The one Go button: make a project (or use `project`) and its job. A helper then runs it; `prompt` is what to hand it. */
+  async goStart(i: { topic: string; brand: string; project?: string; format?: Format; language?: string; style?: string; research?: boolean }) {
+    let id = i.project;
+    if (!id) {
+      const brand = this.s.config.brands[i.brand];
+      const p = await this.s.projects.create({ title: i.topic, brand: i.brand, format: i.format ?? "short", language: i.language ? parseLanguage(i.language) : brand?.language, style: i.style && i.style !== "default" ? i.style : undefined, go: true, actor: this.actor });
+      id = p.id;
+    } else {
+      await this.guard(id);
+    }
+    const p = await this.s.projects.get(id);
+    await this.s.projects.markGo(id);
+    const job = newJob({ topic: i.topic, style: i.style, research: i.research }, this.s.clock.now());
+    await writeJob(this.s.projects.folder(id), job);
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: "go", note: `style ${job.style}${job.research ? ", with research" : ""}` });
+    return { id, job, prompt: jobPrompt(id, job, p.brand) };
+  }
+
+  async goGet(id: string) {
+    const p = await this.s.projects.get(id);
+    const job = await this.jobLoad(id);
+    if (!job) return { id, job: null as Job | null };
+    return { id, job, policy: this.policy(p.brand), waitingOn: waitingOn(job), next: nextStep(job)?.key ?? null, rough: await this.s.production.isRough(id) };
+  }
+
+  async goPrompt(id: string): Promise<string> {
+    const p = await this.s.projects.get(id);
+    const job = await this.jobLoad(id);
+    if (!job) throw new ProjectError("no_job", "this project has no Go job; start one with go_start");
+    return jobPrompt(id, job, p.brand);
+  }
+
+  /** Tick a step off. Steps after the preview check cannot be touched until the check is approved. */
+  async goStep(id: string, key: StepKey, status: StepStatus, note?: string) {
+    await this.guard(id);
+    const job = await this.jobLoad(id);
+    if (!job) throw new ProjectError("no_job", "this project has no Go job");
+    if (!this.person && ["voice", "final", "handoff"].includes(key) && job.check.status !== "approved") {
+      throw new ProjectError("check_pending", "the rough preview has not been approved yet; nothing after it can be done");
+    }
+    if (!this.person && key === "check") throw new ProjectError("person_only", "only the person (or the veto window) passes the preview check");
+    markStep(job, key, status, this.s.clock.now(), note);
+    await writeJob(this.s.projects.folder(id), job);
+    return this.goGet(id);
+  }
+
+  /** The helper says the rough preview is rendered: the check starts (and the veto clock, for auto brands). */
+  async goReadyForCheck(id: string) {
+    await this.guard(id);
+    const p = await this.s.projects.get(id);
+    const job = await this.jobLoad(id);
+    if (!job) throw new ProjectError("no_job", "this project has no Go job");
+    if (!(await this.s.production.isRough(id))) throw new ProjectError("no_rough", "build the rough preview first (assemble_rough, then render preview)");
+    requestCheck(job, this.policy(p.brand), this.s.clock.now());
+    await writeJob(this.s.projects.folder(id), job);
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: "preview ready", note: job.check.autoPassAt ? `passes at ${job.check.autoPassAt} unless vetoed` : "waiting for the person" });
+    return this.goGet(id);
+  }
+
+  /** The person's decision on the rough preview. A veto sends the rough step back to the helper with the note. */
+  async goDecide(id: string, verdict: "approve" | "veto", note?: string) {
+    this.personOnly("approve or veto the preview");
+    const job = await this.jobLoad(id);
+    if (!job) throw new ProjectError("no_job", "this project has no Go job");
+    if (verdict === "veto" && !note?.trim()) throw new ProjectError("note_needed", "say what to change so the helper can fix it");
+    decide(job, verdict, "person", this.s.clock.now(), note);
+    await writeJob(this.s.projects.folder(id), job);
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: verdict === "approve" ? "preview approved" : "preview vetoed", note });
+    return this.goGet(id);
+  }
+
   // ------------------------------------------------------------ projects
 
   async projectNew(i: { title: string; brand: string; format: Format; language?: string; style?: string; parent?: string }): Promise<ProjectView> {
@@ -516,6 +605,8 @@ export class StudioApi {
       const built = await this.s.voice.build(id, await this.voiceScriptLines(id), path.join(dir, "voice.wav"));
       await this.s.production.addMedia(id, [built.file], "voice");
       await this.s.projects.recordEvent(id, { actor: this.actor, verb: "recorded voiceover", note: `${Math.round(built.durationMs / 1000)} s` });
+      const job = await readJob(this.s.projects.folder(id));
+      if (job) { markStep(job, "voice", "done", this.s.clock.now()); await writeJob(this.s.projects.folder(id), job); }
       return { durationMs: built.durationMs };
     } catch (e: any) {
       if (/no takes picked|take is missing/.test(String(e?.message))) throw new ProjectError("no_takes", e.message);
@@ -1081,7 +1172,8 @@ export class StudioApi {
     if (this.person) return p;
     if (p.lockedBy) throw new ProjectError("locked", "the person has taken over this project");
     const cur = this.s.projects.current(p);
-    if (cur?.status === "awaiting_person") {
+    // A Go project waits at "record" for the person's voice, but the helper still builds the rough preview meanwhile.
+    if (cur?.status === "awaiting_person" && !(p.go && cur.name === "record")) {
       throw new ProjectError("awaiting_person", `project is waiting for the person at ${cur.name}; nothing changes until they act`);
     }
     return p;
