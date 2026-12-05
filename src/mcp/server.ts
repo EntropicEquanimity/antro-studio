@@ -90,6 +90,12 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("doc_write", "Write a stage document (whole text). Earlier versions and the person's hand edits are kept in history/.", {
     id: projectId, doc, text: z.string(),
   }, (a) => api.docWrite(a.id, a.doc, a.text));
+  tool("script_options_set", "Save 2-4 (usually 3) script options for the Script stage, side by side for the person to compare and pick. Each option is a full script.md text (front matter with hook, hooks, targetSeconds, style; ## beats with VO:/SHOT:/TEXT: lines). Mark footage the person would have to film with NEW in the SHOT line. Make the options really different (hook, angle, pacing), not three rewordings. Do NOT write script.md yourself and do not pick: the person picks. Replaces earlier options.", {
+    id: projectId, style: z.string().optional().describe("library style group id (sty_...) the options were written for"),
+    options: z.array(z.object({ title: z.string().describe("3-6 words, shown on the card"), pitch: z.string().optional().describe("one line: why this version"), markdown: z.string() })),
+  }, (a) => api.scriptOptionsSet(a.id, a));
+  tool("script_options_get", "Read the saved script options with their checks, and which one was picked.", { id: projectId }, (a) => api.scriptOptionsGet(a.id));
+  tool("script_feedback", "Which script options the person picked before (and whether they edited them), newest last. Read before writing new options.", { brand: z.string().optional(), limit: z.number().optional() }, (a) => api.scriptFeedback(a.brand, a.limit));
   tool("script_check", "Hard checks on script.md: hook, variants, beats, estimated spoken length vs the format.", { id: projectId }, (a) => api.scriptCheck(a.id));
   tool("recording_sheet", "Make recording.md (voiceover and shot list) and recording.html (teleprompter) from script.md for the person.", {
     id: projectId,
