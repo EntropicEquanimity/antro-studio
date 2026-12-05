@@ -248,3 +248,58 @@ test("script options: an agent saves drafts, the person compares and picks one, 
   assert.deepEqual([fb[0].picked, fb[0].edited, fb[0].options.length], ["Friend ruins it", true, 3]);
   s.close();
 });
+
+test("research: an agent files a sourced report, the person saves a standout as a reference", async () => {
+  const s = studio();
+  const person = new StudioApi(s, "person");
+  const agent = new StudioApi(s, "agent:test");
+  const src = [{ title: "A post", url: "https://example.com/a" }, { title: "Another", url: "https://example.com/b", note: "comments" }];
+  const base = { summary: "Cozy builders are everywhere.", sources: src };
+  await assert.rejects(agent.researchSet("A", { ...base, sources: [] }), /needs sources/);
+  await assert.rejects(agent.researchSet("Z", base), /unknown brand/);
+  await assert.rejects(agent.researchSet("A", base), /at least one topic/);
+  await assert.rejects(agent.researchSet("A", { ...base, topics: [{ name: "x", why: "y", sources: [] }] }), /needs at least one source/);
+  await assert.rejects(agent.researchSet("A", { ...base, topics: [{ name: "x", why: "y", sources: [3] }] }), /only 2/);
+  await assert.rejects(agent.researchSet("A", { ...base, hooks: [{ pattern: "p", example: "e", hookAsset: "hok_nope", sources: [1] }] }), /no library hook/);
+  const full = {
+    ...base,
+    topics: [{ name: "Co-op city builders", why: "many clips", heat: 5, sources: [1, 2] }],
+    hooks: [{ pattern: "Big claim", example: "This game has no rules", sources: [1] }],
+    formats: [{ name: "Vertical meme cut", note: "fast", seconds: 20, sources: [2] }],
+    standouts: [{ url: "https://www.instagram.com/p/AAA/", title: "Cozy clip", why: "tight edit" }],
+  };
+  const r = await agent.researchSet("A", full);
+  assert.equal(r.id, "rsh_a-2026-12-04");
+  assert.equal(r.topics[0].heat, 5);
+  assert.equal((await person.researchList("A")).length, 1);
+  assert.equal((await person.researchList("B")).length, 0);
+  assert.match(person.researchPrompt("A"), /research_set/);
+  // The standout goes through the existing reference flow (stubbed: no network in tests).
+  let calls = 0;
+  (s.references as any).addUrl = async (url: string) => { calls++; return { id: "ref_cozy" }; };
+  assert.deepEqual(await person.researchStandoutSave(r.id, "https://www.instagram.com/p/AAA/"), { reference: "ref_cozy", already: false });
+  assert.deepEqual(await person.researchStandoutSave(r.id, "https://www.instagram.com/p/AAA/"), { reference: "ref_cozy", already: true });
+  assert.equal(calls, 1);
+  await assert.rejects(person.researchStandoutSave(r.id, "https://nope.example/x"), /not a standout/);
+  // A re-run the same day replaces the report but keeps what was already saved.
+  const again = await agent.researchSet("A", { ...full, summary: "Updated." });
+  assert.equal(again.summary, "Updated.");
+  assert.equal(again.standouts[0].referenceId, "ref_cozy");
+  assert.equal((await person.researchList()).length, 1);
+  s.close();
+});
+
+test("research: MCP tools save and read a report", async () => {
+  const s = studio();
+  const server = createMcpServer(s, "agent:test");
+  const client = new Client({ name: "t", version: "0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const call = async (name: string, args: any) => JSON.parse(((await client.callTool({ name, arguments: args })) as any).content[0].text);
+  const saved = await call("research_set", { brand: "A", summary: "s", topics: [{ name: "t", why: "w", sources: [1] }], sources: [{ title: "x", url: "https://example.com" }] });
+  assert.equal(saved.brand, "A");
+  assert.equal((await call("research_list", { brand: "A" })).length, 1);
+  assert.equal((await call("research_get", { id: saved.id })).summary, "s");
+  assert.equal((await call("research_get", { id: "rsh_nope" })).error, "no_report");
+  s.close();
+});
