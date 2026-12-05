@@ -1069,35 +1069,66 @@ program
 
 program
   .command("ui")
-  .description("open the studio in your browser (also what running `studio` with no command does)")
+  .description("open the studio in your browser (also what running `studio` with no command does). It runs in the background.")
   .option("--no-open", "do not open the browser")
   .option("--port <n>", "port (default: port in studio.yaml, 7374)")
-  .action(async (o: { open: boolean; port?: string }) => {
+  .option("--foreground", "stay in this window instead of running in the background (for developers)")
+  .action(async (o: { open: boolean; port?: string; foreground?: boolean }) => {
     personOnly("use the web UI");
+    if (!o.foreground) {
+      // Run the server in a hidden background process so closing a window cannot stop it.
+      const { startUiInBackground } = await import("../ui/background.js");
+      const cfg = loadConfig();
+      const port = o.port ? Number(o.port) : cfg.port;
+      const url = await startUiInBackground({ home: cfg.home, port, entry: process.argv[1] });
+      console.log(`antro studio is open at ${url}`);
+      if (o.open) (await import("../ui/open.js")).openBrowser(url);
+      return;
+    }
     const s = compose();
     const api = new StudioApi(s, actor);
     const { startUi } = await import("../ui/server.js");
     const { openBrowser } = await import("../ui/open.js");
     const port = o.port ? Number(o.port) : s.config.port;
-    let ui;
+    let ui: Awaited<ReturnType<typeof startUi>> | undefined;
+    let sync: NodeJS.Timeout | undefined;
+    const stop = () => { if (sync) clearInterval(sync); void (ui?.close() ?? Promise.resolve()).then(() => { s.close(); process.exit(0); }); };
+    // After an update: free the port, then start the new version in the background.
+    const restart = () => {
+      if (sync) clearInterval(sync);
+      void (ui?.close() ?? Promise.resolve()).then(async () => {
+        s.close();
+        const { spawnBackgroundUi } = await import("../ui/background.js");
+        spawnBackgroundUi({ home: s.config.home, port, entry: process.argv[1] });
+        process.exit(0);
+      });
+    };
     try {
-      ui = await startUi(s, api, { port });
+      ui = await startUi(s, api, { port, onQuit: stop, onRestart: restart });
     } catch (e: any) {
       s.close();
       if (e.code === "EADDRINUSE") {
         console.log(`The studio is already open at http://127.0.0.1:${port}`);
-        if (o.open) openBrowser(`http://127.0.0.1:${port}`);
         return;
       }
       throw e;
     }
-    console.log(`antro studio is open at ${ui.url}\nLeave this window open while you work. Press Ctrl+C to close it.`);
+    console.log(`antro studio is running at ${ui.url}`);
     if (o.open) openBrowser(ui.url);
     // Keep antro in step: publish results come back while the studio is open.
-    const timer = setInterval(() => void s.antro.sync().catch(() => undefined), s.config.antro.syncMinutes * 60_000);
-    const stop = () => { clearInterval(timer); void ui.close().then(() => { s.close(); process.exit(0); }); };
+    sync = setInterval(() => void s.antro.sync().catch(() => undefined), s.config.antro.syncMinutes * 60_000);
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
+  });
+
+program
+  .command("stop")
+  .description("stop the studio that runs in the background")
+  .action(async () => {
+    personOnly("stop the studio");
+    const { stopBackgroundUi } = await import("../ui/background.js");
+    const stopped = stopBackgroundUi(loadConfig().home);
+    console.log(stopped ? "The studio is stopped." : "The studio was not running.");
   });
 
 // Double-clicking the launcher runs `studio` with nothing else: that opens the UI.
