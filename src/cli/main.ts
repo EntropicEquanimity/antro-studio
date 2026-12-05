@@ -1161,7 +1161,8 @@ program
       const { startUiInBackground } = await import("../ui/background.js");
       const cfg = loadConfig();
       const port = o.port ? Number(o.port) : cfg.port;
-      const url = await startUiInBackground({ home: cfg.home, port, entry: process.argv[1] });
+      const { buildInfo } = await import("../update/index.js");
+      const url = await startUiInBackground({ home: cfg.home, port, entry: process.argv[1], version: buildInfo().version });
       console.log(`antro studio is open at ${url}`);
       if (o.open) (await import("../ui/open.js")).openBrowser(url);
       return;

@@ -35,6 +35,19 @@ describe("web UI server", () => {
     assert.ok(js.length > 50_000, "react app bundled");
   });
 
+  it("says which version it runs, and an older or silent studio on the port counts as stale", async () => {
+    const { probe, isStale } = await import("../src/ui/background.js");
+    const port = Number(new URL(base()).port);
+    const found = await probe(port);
+    assert.equal(found.up, true);
+    assert.equal(found.version, "dev");
+    assert.equal(isStale(found, "dev"), false, "a git clone never restarts");
+    assert.equal(isStale({ up: true, version: "0.2.3" }, "0.2.5"), true);
+    assert.equal(isStale({ up: true, version: "" }, "0.2.5"), true, "a studio that predates /version");
+    assert.equal(isStale({ up: true, version: "0.2.5" }, "0.2.5"), false);
+    assert.equal(isStale({ up: false, version: "" }, "0.2.5"), false);
+  });
+
   it("refuses to be framed by other sites", async () => {
     const r = await fetch(base() + "/");
     assert.equal(r.headers.get("x-frame-options"), "DENY");
