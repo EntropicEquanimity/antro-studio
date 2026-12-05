@@ -165,6 +165,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/voice/pick": return api.voicePick(id, Number(b.line), Number(b.take));
       case "POST /projects/:id/voice/discard": return api.voiceDiscard(id, Number(b.line), Number(b.take));
       case "POST /projects/:id/voice/build": return api.voiceBuild(id);
+      case "POST /go": return api.goStart({ topic: need(b, "topic"), brand: need(b, "brand"), research: !!b.research, style: b.style ? String(b.style) : undefined, format: b.format });
+      case "GET /projects/:id/go": return api.goGet(id);
+      case "GET /projects/:id/go/prompt": return { prompt: await api.goPrompt(id) };
+      case "POST /projects/:id/go/decide": return api.goDecide(id, b.verdict === "approve" ? "approve" : "veto", b.note ? String(b.note) : undefined);
       case "GET /projects/:id/cockpit": return api.cockpit(id);
       case "POST /projects/:id/edit": return editAndRender(id, b);
       case "POST /projects/:id/edit/undo": return editAndRender(id, undefined);

@@ -18,6 +18,8 @@ export interface StageDef {
 export interface BrandConfig {
   /** Gate after each stage. Stages not listed continue. */
   gates: Record<string, Gate>;
+  /** Whether the rough preview waits for the person ("ask") or passes by itself after `vetoHours` unless vetoed ("auto"). */
+  preview: { pass: "ask" | "auto"; vetoHours: number };
   /** Default language of the brand's projects; each project can override it. */
   language: Language;
   /** The antro brand (name or id) this brand hands off to; default: the brand's own name. */
@@ -122,6 +124,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
   for (const [name, b] of Object.entries<any>(rawBrands)) {
     brands[name] = {
       gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) },
+      preview: { pass: (b?.preview?.pass ?? (name === "B" ? "auto" : "ask")) === "auto" ? "auto" : "ask", vetoHours: Math.max(1, Number(b?.preview?.vetoHours ?? 12)) },
       language: parseLanguage(b?.language),
       antro: b?.antro ? String(b.antro) : undefined,
       accounts: Array.isArray(b?.accounts) ? b.accounts.map(String) : undefined,

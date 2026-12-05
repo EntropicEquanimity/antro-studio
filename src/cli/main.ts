@@ -351,6 +351,40 @@ program
     print(r, () => console.log(`${r.words} words in ${r.file}`));
   });
 
+const go = program.command("go").description("the agent-driven job: one button from topic to finished video");
+go
+  .command("start")
+  .description("start a video: makes the project and its job, then prints the brief to hand to your helper")
+  .argument("<topic...>")
+  .requiredOption("--brand <brand>", "brand, e.g. A or B")
+  .option("--research", "research the niche first")
+  .option("--style <name>", "style name or group (default: the helper chooses)")
+  .option("--project <id>", "use an existing project")
+  .action(async (topic: string[], o) => {
+    const r = await withApi((api) => api.goStart({ topic: topic.join(" "), brand: o.brand, research: !!o.research, style: o.style, project: o.project }));
+    print(r, () => { console.log(`project ${r.id}\n`); console.log(r.prompt); });
+  });
+go
+  .command("status")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.goGet(id));
+    print(r, () => {
+      if (!r.job) return console.log("no Go job on this project");
+      for (const s of r.job.steps) console.log(`${s.status === "done" ? "x" : s.status === "skipped" ? "-" : " "} ${s.title}`);
+      console.log(`waiting on: ${(r as any).waitingOn}`);
+    });
+  });
+go
+  .command("approve")
+  .argument("<project>")
+  .action(async (id: string) => print(await withApi((api) => api.goDecide(id, "approve")), () => console.log("preview approved")));
+go
+  .command("veto")
+  .argument("<project>")
+  .argument("<note...>")
+  .action(async (id: string, note: string[]) => print(await withApi((api) => api.goDecide(id, "veto", note.join(" "))), () => console.log("preview sent back")));
+
 program
   .command("assemble")
   .description("build timeline.json: cut silences, captions, capture clips, music, SFX, hook title")
@@ -360,9 +394,10 @@ program
   .option("--no-music", "no music")
   .option("--no-sfx", "no sound effects")
   .option("--title <text>", "hook text shown at the start (default: the hook in script.md)")
+  .option("--rough", "rough cut before the voice exists: silent scratch voice timed from the script")
   .action(async (id: string, o) => {
     const t = await withApi((api) =>
-      api.assemble(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
+      (o.rough ? api.assembleRough.bind(api) : api.assemble.bind(api))(id, { style: o.style, music: o.music, noMusic: o.music === false, noSfx: o.sfx === false, title: o.title }),
     );
     print(t, () =>
       console.log(

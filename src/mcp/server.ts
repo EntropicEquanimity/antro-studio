@@ -128,6 +128,19 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     const t = await api.assemble(a.id, a);
     return { durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null };
   });
+  tool("assemble_rough", "Build the ROUGH timeline before the voiceover exists: a silent scratch voice timed from script.md, with clip cuts, captions, music, SFX and the hook title all done. Needs capture footage added. Do this right after the script so the person previews a nearly finished video; once they record the voice, run `assemble` to replace it.", {
+    id: projectId, style: z.string().optional(), music: z.string().optional().describe("music asset id"),
+    noMusic: z.boolean().optional(), noSfx: z.boolean().optional(), title: z.string().optional(),
+  }, async (a) => {
+    const t = await api.assembleRough(a.id, a);
+    return { rough: true, durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null };
+  });
+  tool("go_get", "The Go job for a video: its checklist, what it is waiting on (agent, person-check, person-voice, done) and the next step. Read this first when asked to run a video.", { id: projectId }, (a) => api.goGet(a.id));
+  tool("go_prompt", "The full brief for running this video's Go job from start to finish.", { id: projectId }, async (a) => ({ prompt: await api.goPrompt(a.id) }));
+  tool("go_step", "Tick off a Go step (research, script, clips, rough, voice, final, handoff). Steps after the preview check are refused until the person approves it.", {
+    id: projectId, key: z.enum(["research", "script", "clips", "rough", "voice", "final", "handoff"]), status: z.enum(["done", "skipped", "pending"]), note: z.string().optional(),
+  }, (a) => api.goStep(a.id, a.key, a.status, a.note));
+  tool("go_ready_for_check", "The rough preview (everything but the voice) is built and rendered: ask the person to check it. Starts the veto window for auto-pass brands. Then STOP and read go_get later; never approve it yourself.", { id: projectId }, (a) => api.goReadyForCheck(a.id));
   tool("timeline_get", "Read timeline.json.", { id: projectId }, (a) => api.timelineGet(a.id));
   tool("timeline_put", "Replace timeline.json with an edited version (same shape as timeline_get).", {
     id: projectId, timeline: z.record(z.string(), z.unknown()),

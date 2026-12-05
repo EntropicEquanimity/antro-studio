@@ -11,6 +11,11 @@ import { loadFormat, loadStyle } from "../styles/styles.js";
 import type { CaptionWord, FormatName, Timeline } from "../timeline/types.js";
 import type { Transcriber } from "../transcribe/transcriber.js";
 import { slug } from "../util/ids.js";
+import { scratchTiming } from "./rough.js";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const exec = promisify(execFile);
 
 export type MediaRole = "voice" | "capture";
 
@@ -133,7 +138,45 @@ export class Production {
       language: p.language,
     });
     await writeJson(path.join(this.dir(id), "timeline.json"), timeline);
+    await fs.rm(path.join(this.dir(id), "rough.json"), { force: true });
     return timeline;
+  }
+
+  /**
+   * The rough cut before any voice exists: a silent scratch voice with line timing estimated from the script,
+   * so cuts, captions, music and the hook title are all in place. Recording the real voice and running
+   * `assemble` replaces it. Writes timeline.json and rough.json (the marker that this is not the real cut).
+   */
+  async assembleRough(id: string, lines: string[], o: AssembleOptions = {}): Promise<Timeline> {
+    const p = await this.projects.get(id);
+    if (p.format === "carousel") throw new Error("carousels are not video");
+    if (!lines.length) throw new Error("the script has no voiceover lines to time");
+    const format = loadFormat(this.libraryDir, p.format as FormatName);
+    const style = loadStyle(this.libraryDir, o.style ?? p.style ?? "devlog-punchy");
+    const { captures } = await this.rawMedia(id);
+    if (!captures.length) throw new Error("no capture footage; add some with `studio media add <id> <files> --role capture`");
+    const scratch = scratchTiming(lines, p.language);
+    const dir = path.join(this.dir(id), "media", "scratch");
+    await fs.mkdir(dir, { recursive: true });
+    const voice = path.join(dir, "voice.wav");
+    await exec(this.ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", String(scratch.totalMs / 1000), "-c:a", "pcm_s16le", voice]);
+    const captureProbes = await Promise.all(captures.map((c) => this.prober.probe(c)));
+    const music = o.noMusic ? undefined : await this.pickMusic(o.music, style.music.moods);
+    const sfx = o.noSfx || !style.sfx.onCut ? [] : this.pickSfx(style.sfx.onCut);
+    const timeline = assemble({
+      project: id, format, style,
+      voice: { src: this.rel(voice), durationMs: scratch.totalMs },
+      captures: captures.map((c, k) => ({ src: this.rel(c), durationMs: captureProbes[k].durationMs ?? 0 })),
+      words: scratch.words, silences: [], music, sfx, title: o.title, language: p.language,
+    });
+    await writeJson(path.join(this.dir(id), "timeline.json"), timeline);
+    await writeJson(path.join(this.dir(id), "rough.json"), { at: new Date().toISOString(), lines: lines.length, scratchMs: scratch.totalMs });
+    return timeline;
+  }
+
+  /** True while timeline.json is the rough cut from a scratch voice. */
+  async isRough(id: string): Promise<boolean> {
+    return !!(await readJson(path.join(this.dir(id), "rough.json")));
   }
 
   async timeline(id: string): Promise<Timeline> {
