@@ -10,3 +10,7 @@ The creative side of the Full Stack: library, projects, editing and rendering of
 - Install and updates (studio home, signed releases, rollback): [docs/UPDATES.md](docs/UPDATES.md)
 
 Status: S0 (library, projects), S1 (first short end to end: transcribe, silence cuts, captions, music, SFX, render, hard checks), S2 (agents: idea backlog, stage documents, script checks, recording sheet, MCP server, stage skills, gates) S3 (taste: rubric v1, review pack, judge agent, revise loop, A/B picks, agreement, lessons), languages (English, Spanish, Chinese per project) self-update from the shared antro-releases repo, and S4 (the antro link: package, hand off, sync of published, vetoed and edited posts).
+
+## License
+
+Copyright © 2026 Entropy. All rights reserved. Not licensed for commercial or public use and not open source; see [LICENSE](LICENSE). Third-party dependencies, including Remotion (its own source-available licence), keep their own terms.
