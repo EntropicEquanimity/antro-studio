@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { useLoad } from "./hooks";
 import { Taste } from "./taste";
 import { References, ReferencePage } from "./extras";
-import { Home, Ideas, Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
+import { Ideas } from "./ideas";
+import { Home, Library, NewVideo, ProjectPage, Projects, Settings } from "./pages";
 
 function useRoute(): [string[], (h: string) => void] {
   const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);

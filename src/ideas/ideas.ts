@@ -7,7 +7,7 @@ import { parseFrontMatter, withFrontMatter } from "../util/frontmatter.js";
 import { slug } from "../util/ids.js";
 import type { Language } from "../i18n/language.js";
 
-export type IdeaStatus = "new" | "promoted" | "dropped";
+export type IdeaStatus = "new" | "kept" | "promoted" | "dropped";
 
 /** Stage 1 output: one card in ideas/<id>.md. Front matter is the data, the body is free notes. */
 export interface Idea {
@@ -18,6 +18,14 @@ export interface Idea {
   language?: Language;
   /** Hook options; the brief or script picks one. */
   hooks: string[];
+  /** Library hook asset behind each hook option, same order as `hooks` ("" when none). */
+  hookAssets?: string[];
+  /** The angle: the one-line take that makes this video different from the obvious one. */
+  angle?: string;
+  /** Why it should work for this audience. */
+  why?: string;
+  /** The person asked for more ideas like this one. */
+  moreLikeThis?: boolean;
   /** Where it came from: "person", "git:<repo>", "research", "antro-stats", ... */
   source?: string;
   status: IdeaStatus;
@@ -33,6 +41,9 @@ export interface NewIdea {
   format: Format;
   language?: Language;
   hooks?: string[];
+  hookAssets?: string[];
+  angle?: string;
+  why?: string;
   source?: string;
   notes?: string;
   actor: string;
@@ -51,6 +62,9 @@ export class Ideas {
       format: i.format,
       language: i.language,
       hooks: i.hooks ?? [],
+      ...(i.hookAssets?.some(Boolean) ? { hookAssets: (i.hooks ?? []).map((_, k) => i.hookAssets![k] ?? "") } : {}),
+      ...(i.angle ? { angle: i.angle } : {}),
+      ...(i.why ? { why: i.why } : {}),
       source: i.source,
       status: "new",
       createdAt: now.toISOString(),

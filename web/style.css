@@ -40,3 +40,14 @@ textarea.doc{width:100%;min-height:360px;font:14px/1.5 ui-monospace,Consolas,mon
 .suggest{background:#14161a;border-radius:8px;padding:8px 12px;margin:8px 0}
 table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-top:1px solid var(--line);vertical-align:top}
 audio{width:100%;margin:6px 0}
+/* Ideas tab (self-contained so it can move into the full-width layout) */
+.idea-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:14px 0}
+.idea-card{margin:0;display:flex;flex-direction:column;gap:6px}.idea-card h3{margin:2px 0 0;font-size:18px}
+.idea-card.dropped{opacity:.6}.idea-card.kept{border-color:var(--ok)}
+.idea-angle{margin:0;color:var(--accent)}.idea-why{margin:0;font-size:14px}.small{font-size:12px;margin:0}
+.idea-hooks{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.idea-hooks li{display:flex;gap:8px;background:#262932;border-radius:8px;padding:6px 10px;align-items:flex-start}
+.idea-hook-n{background:var(--accent);color:#0b0c0f;border-radius:50%;min-width:20px;height:20px;text-align:center;font-size:12px;font-weight:700;line-height:20px}
+.idea-pattern{display:block;font-size:12px;color:var(--muted);font-style:normal}
+.idea-actions{margin-top:auto}
+.idea-prompt pre{white-space:pre-wrap;background:#14151a;border-radius:8px;padding:10px;font-size:13px}
