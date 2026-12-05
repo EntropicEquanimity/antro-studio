@@ -93,7 +93,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
 
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
-    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library", "references"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const key = `${method} /${parts.map((p, i) => (i === 1 && ["projects", "ideas", "library", "references", "rubrics"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
@@ -120,6 +120,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
       case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
       case "GET /projects/:id/render": return renders.get(id);
+      case "GET /rubrics": return rubrics();
+      case "PUT /rubrics/:id": return api.rubricSave(id, { passScore: b.passScore === undefined ? undefined : Number(b.passScore), criteria: Array.isArray(b.criteria) ? b.criteria : undefined });
+      case "POST /rubrics/proposals/dismiss": return void api.rubricProposalDismiss(need(b, "file"));
+      case "GET /taste": return taste();
       case "GET /status": return status();
       case "POST /antro/sync": return api.antroSync();
       case "POST /antro/token": writeAntroToken(String(b.token ?? "").trim() || undefined); return status();
@@ -138,6 +142,20 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  }
+
+  /** Every rubric with its numbers, so the person can see and change what the judge looks for. */
+  function rubrics() {
+    return api.rubricList().map((name) => {
+      const [brand, format] = name.split("-");
+      return api.rubricGet(brand, format);
+    });
+  }
+
+  /** How well the judge and the person agree, the person's recent picks, and changes agents suggested. */
+  async function taste() {
+    const picks = await Promise.all(Object.keys(cfg.brands).map((b) => studio.taste.picks(b, 10)));
+    return { agreement: await api.tasteStats(), picks: picks.flat().sort((x, y) => y.at.localeCompare(x.at)).slice(0, 10), proposals: api.rubricProposals() };
   }
 
   /** The landing page: what needs the person, in the order to do it. */
