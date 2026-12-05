@@ -26,10 +26,14 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     env:
       RELEASES_REPO: ${{ vars.RELEASES_REPO || 'EntropicEquanimity/antro-releases' }}
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+      pre: ${{ steps.v.outputs.pre }}
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -63,19 +67,64 @@ jobs:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           RELEASE_PUBKEY: ${{ vars.RELEASE_PUBKEY }}
         run: npx tsx tools/release.ts --version "${{ steps.v.outputs.version }}" --out release --pubkey "$RELEASE_PUBKEY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+          retention-days: 7
+
+  # The one file non-technical people download: Node, the studio and its packages in a Windows installer.
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - run: choco install innosetup -y --no-progress
+      - run: ./tools/installer/build-installer.ps1 -ReleaseDir release -Version "${{ needs.build.outputs.version }}" -Out installer
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: installer
+          retention-days: 7
+
+  publish:
+    needs: [build, installer]
+    runs-on: ubuntu-latest
+    env:
+      RELEASES_REPO: ${{ vars.RELEASES_REPO || 'EntropicEquanimity/antro-releases' }}
+      TAG: ${{ needs.build.outputs.tag }}
+      PRE: ${{ needs.build.outputs.pre }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: release
       - name: Tag (Run workflow only)
         if: github.event_name == 'workflow_dispatch'
         run: |
-          git tag "${{ steps.v.outputs.tag }}"
-          git push origin "${{ steps.v.outputs.tag }}"
+          git tag "$TAG"
+          git push origin "$TAG"
+      # The setup exe is listed first, and the notes start with plain "how to install" steps.
       - name: Publish here (private)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${{ steps.v.outputs.tag }}"
-          gh release create "$tag" release/antro-studio.tar.gz release/install.ps1 release/SHA256SUMS release/SHA256SUMS.sig \
-            --verify-tag --generate-notes ${{ steps.v.outputs.pre }}
-          gh release view "$tag" --json body --jq .body > release/notes.md
+          gh release create "$TAG" release/AntroStudioSetup.exe release/antro-studio.tar.gz release/install.ps1 release/SHA256SUMS release/SHA256SUMS.sig \
+            --verify-tag --notes-file tools/installer/RELEASE-HEADER.md --generate-notes $PRE
+          gh release view "$TAG" --json body --jq .body > release/notes.md
       - name: Publish to the public releases repo
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
@@ -84,5 +133,5 @@ jobs:
           # Private PR links would 404 there; keep the text.
           sed -E 's#https://github.com/[^ )]+##g' release/notes.md > release/public-notes.md
           # Shared repo: tags carry the app, and no app claims the "Latest" badge.
-          gh release create "studio-${{ steps.v.outputs.tag }}" release/antro-studio.tar.gz release/install.ps1 release/SHA256SUMS release/SHA256SUMS.sig \
-            --repo "$RELEASES_REPO" --title "antro-studio ${{ steps.v.outputs.tag }}" --notes-file release/public-notes.md --latest=false ${{ steps.v.outputs.pre }}
+          gh release create "studio-$TAG" release/AntroStudioSetup.exe release/antro-studio.tar.gz release/install.ps1 release/SHA256SUMS release/SHA256SUMS.sig \
+            --repo "$RELEASES_REPO" --title "antro-studio $TAG" --notes-file release/public-notes.md --latest=false $PRE
