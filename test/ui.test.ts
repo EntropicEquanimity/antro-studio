@@ -66,6 +66,17 @@ describe("web UI server", () => {
     assert.equal((await call("POST", `/api/projects/${id}/send-back`, { stage: "brief" })).status, 400);
   });
 
+  it("saves and returns the niche profile", async () => {
+    const before = await (await call("GET", "/api/niche")).json();
+    assert.equal(before.length, 2);
+    const r = await call("PUT", "/api/niche/B", { niche: "Space history", languages: ["en", "es"], exampleChannels: ["Kurzgesagt"] });
+    assert.equal(r.status, 200);
+    const b = (await (await call("GET", "/api/niche")).json()).find((x: any) => x.brand === "B");
+    assert.equal(b.niche, "Space history");
+    assert.equal(b.updatedBy, "person");
+    assert.equal((await call("PUT", "/api/niche/Z", { niche: "x" })).status >= 400, true);
+  });
+
   it("returns plain errors for unknown things", async () => {
     const r = await call("GET", "/api/projects/nope");
     assert.ok(r.status >= 400 && (await r.json()).message);
