@@ -104,9 +104,20 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     res.end(JSON.stringify(data ?? null));
   }
 
+  /** Idea cards with the library hook behind each option, so the page can show what the hook looks like. */
+  async function ideaCards() {
+    const ideas = await api.ideaList();
+    const hooks = new Map<string, { id: string; name: string } | null>();
+    const find = async (id: string) => {
+      if (!hooks.has(id)) hooks.set(id, await api.libShow(id).then((a: any) => ({ id: a.id, name: String(a.title ?? a.id) }), () => null));
+      return hooks.get(id)!;
+    };
+    return Promise.all(ideas.map(async (i) => ({ ...i, hookCards: await Promise.all(i.hooks.map(async (text, k) => ({ text, asset: i.hookAssets?.[k] ? await find(i.hookAssets[k]) : null }))) })));
+  }
+
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
-    const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && ["projects", "ideas", "library", "references", "rubrics", "niche"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
+    const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && p !== "prompt" && ["projects", "ideas", "library", "references", "rubrics", "niche"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
     const id = parts[1];
     switch (key) {
       case "GET /inbox": return inbox();
@@ -119,12 +130,18 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/hand-back": return api.handBack(id, b.note);
       case "GET /projects/:id/docs/:doc": return api.docRead(id, parts[3]);
       case "PUT /projects/:id/docs/:doc": return api.docWrite(id, parts[3], String(b.text ?? ""));
+      case "GET /projects/:id/script-options": return (await api.scriptOptionsGet(id)) ?? null;
+      case "GET /projects/:id/script-options/prompt": return { text: await api.scriptOptionsPrompt(id) };
+      case "POST /projects/:id/script-options/pick": return api.scriptOptionPick(id, need(b, "option"), { markdown: b.markdown, note: b.note });
       case "POST /projects/:id/ab": return api.abPick(id, Number(b.n), need(b, "key"), b.reason);
       case "POST /projects/:id/handoff": return api.handoff(id);
       case "GET /niche": return api.nicheGet();
       case "PUT /niche/:id": return api.nicheSet(id, { niche: b.niche, audience: b.audience, tone: b.tone, languages: b.languages, exampleChannels: b.exampleChannels, topics: b.topics, notes: b.notes });
-      case "GET /ideas": return api.ideaList();
-      case "POST /ideas": return api.ideaAdd({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), hooks: b.hooks, notes: b.notes, source: "person" });
+      case "GET /ideas": return ideaCards();
+      case "GET /ideas/prompt": return { text: await api.ideaPrompt(url.searchParams.get("brand") || need({}, "brand")) };
+      case "POST /ideas": return api.ideaAdd({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), hooks: b.hooks, angle: b.angle, why: b.why, notes: b.notes, source: "person" });
+      case "POST /ideas/:id/keep": return api.ideaKeep(id);
+      case "POST /ideas/:id/more": return api.ideaMoreLike(id, b.note);
       case "POST /ideas/:id/promote": return api.ideaPromote(id, { title: b.title, style: b.style });
       case "POST /ideas/:id/drop": return api.ideaDrop(id, b.note);
       case "GET /library": return library(url);

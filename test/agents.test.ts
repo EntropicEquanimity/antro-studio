@@ -196,3 +196,55 @@ test("niche profile: starting point, set, partial update, MCP and brand check", 
   const r: any = await client.callTool({ name: "niche_get", arguments: { brand: "B" } });
   assert.equal(JSON.parse(r.content[0].text).niche, "Retro tech stories");
 });
+
+test("ideas: keep, drop, more-like-this and make-a-video log taste signals the agent can read", async () => {
+  const s = studio();
+  const person = new StudioApi(s, "person");
+  const a = await person.ideaAdd({ title: "Wall jump fixed", brand: "A", format: "short", hooks: ["a", "b", "c"], hookAssets: ["hok_x", "", "hok_z"], angle: "the bug was the fun part", why: "relatable" });
+  const b = await person.ideaAdd({ title: "Chores", brand: "A", format: "short" });
+  const c = await person.ideaAdd({ title: "Roof builder", brand: "A", format: "short" });
+  const got = await person.ideaGet(a.id);
+  assert.deepEqual([got.angle, got.why, got.hookAssets], ["the bug was the fun part", "relatable", ["hok_x", "", "hok_z"]]);
+  assert.equal((await person.ideaKeep(a.id)).status, "kept");
+  const more = await person.ideaMoreLike(c.id, "I like the cozy ones");
+  assert.deepEqual([more.status, more.moreLikeThis], ["kept", true]);
+  assert.equal((await person.ideaDrop(b.id, "boring")).status, "dropped");
+  const v = await person.ideaPromote(a.id); // promoting a kept idea works
+  assert.equal(v.stage?.name, "brief");
+  assert.match(await person.docRead(v.project.id, "idea").then((d: any) => d.text ?? String(d)), /the bug was the fun part/);
+  await assert.rejects(person.ideaKeep(a.id), /already project/);
+  const log = await new StudioApi(s, "agent:test").ideaFeedback("A");
+  assert.deepEqual(log.map((x) => [x.title, x.verdict, x.note]), [["Wall jump fixed", "keep", undefined], ["Roof builder", "more", "I like the cozy ones"], ["Chores", "drop", "boring"], ["Wall jump fixed", "make", undefined]]);
+  assert.deepEqual((await person.ideaFeedback("B")), []);
+  assert.match(await person.ideaPrompt("A"), /idea_feedback for brand A/);
+  await assert.rejects(person.ideaPrompt("Z"), /unknown brand/);
+  s.close();
+});
+
+test("script options: an agent saves drafts, the person compares and picks one, which becomes script.md", async () => {
+  const s = studio();
+  const person = new StudioApi(s, "person");
+  const agent = new StudioApi(s, "agent:test");
+  const v = await person.projectNew({ title: "Amateur Town", brand: "A", format: "short" });
+  const id = v.project.id;
+  const mk = (hook: string, shot: string) => `---\nhook: ${hook}\nhooks: [${hook}]\ntargetSeconds: 20\nstyle: devlog-punchy\n---\n## Hook\nVO: ${hook}.\nTEXT: BIG\nSHOT: ${shot}\n`;
+  assert.equal(await agent.scriptOptionsGet(id), undefined);
+  await assert.rejects(agent.scriptOptionsSet(id, { options: [{ title: "only one", markdown: mk("a", "x") }] }), /2 to 4/);
+  await assert.rejects(agent.scriptOptionsSet(id, { options: [{ title: "a", markdown: "no beats" }, { title: "b", markdown: "x" }] }), /script.md format/);
+  const set = await agent.scriptOptionsSet(id, { options: [
+    { title: "Well boss", pitch: "funny", markdown: mk("The well is my boss", "well clip") },
+    { title: "Friend ruins it", markdown: mk("My friend ruined my town", "NEW two players on one island") },
+    { title: "Satisfying", markdown: mk("Watch this snap", "wall snap") },
+  ] });
+  assert.equal(set!.options.length, 3);
+  assert.deepEqual(set!.options.map((o) => [o.newShots, o.haveShots]), [[0, 1], [1, 0], [0, 1]]);
+  assert.match(await person.scriptOptionsPrompt(id), /script_options_set/);
+  const checked = await person.scriptOptionPick(id, "2", { markdown: mk("My friend ruined my town twice", "NEW edited") });
+  assert.ok(checked.estimatedSeconds >= 0);
+  assert.match((await person.docRead(id, "script")).text ?? "", /twice/);
+  assert.equal((await person.scriptOptionsGet(id))!.pickedId, "2");
+  await assert.rejects(person.scriptOptionPick(id, "9"), /no script option/);
+  const fb = await agent.scriptFeedback("A");
+  assert.deepEqual([fb[0].picked, fb[0].edited, fb[0].options.length], ["Friend ruins it", true, 3]);
+  s.close();
+});

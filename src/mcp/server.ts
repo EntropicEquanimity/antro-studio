@@ -51,12 +51,17 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   }, ({ brand: b, ...patch }) => api.nicheSet(b, patch));
 
   // ---------------------------------------------------------------- ideas
-  tool("idea_add", "Add an idea card to the backlog (stage 1). Give 3 hook options when you can.", {
-    title: z.string(), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),
+  tool("idea_add", "Add an idea card to the backlog (stage 1). Give an angle, why it should work, and 3 hook options (each tied to a different library hook asset) when you can: the person judges the card at a glance.", {
+    title: z.string(), angle: z.string().optional().describe("one line: the take that makes this different from the obvious video"),
+    why: z.string().optional().describe("one or two lines: why it should work for this audience"),
+    hookAssets: z.array(z.string()).optional().describe("library hook asset id behind each hook option, same order as hooks"), brand, format, language: z.string().optional().describe("en, es, zh (Traditional) or zh-Hans; default: the brand's language"), hooks: z.array(z.string()).optional(),
     source: z.string().optional().describe('where it came from: "git:<repo>", "person", "research", ...'),
     notes: z.string().optional().describe("why it is worth making, key facts, links"),
   }, (a) => api.ideaAdd(a));
-  tool("idea_list", "List idea cards, newest first.", { status: z.enum(["new", "promoted", "dropped"]).optional() }, (a) => api.ideaList(a.status));
+  tool("idea_list", "List idea cards, newest first.", { status: z.enum(["new", "kept", "promoted", "dropped"]).optional() }, (a) => api.ideaList(a.status));
+  tool("idea_keep", "Mark an idea as wanted (also a taste signal). Normally the person does this; do it only when they ask.", { id: z.string() }, (a) => api.ideaKeep(a.id));
+  tool("idea_more_like", "Flag an idea as 'more like this' so the next brainstorm leans toward it. Normally the person does this.", { id: z.string(), note: z.string().optional() }, (a) => api.ideaMoreLike(a.id, a.note));
+  tool("idea_feedback", "What the person kept, dropped, asked more of and turned into videos, newest last. Read this before brainstorming and lean toward what they kept.", { brand: z.string().optional(), limit: z.number().optional() }, (a) => api.ideaFeedback(a.brand, a.limit));
   tool("idea_get", "Read one idea card.", { id: z.string() }, (a) => api.ideaGet(a.id));
   tool("idea_drop", "Mark an idea as dropped, with the reason.", { id: z.string(), note: z.string().optional() }, (a) => api.ideaDrop(a.id, a.note));
   tool("idea_promote", "Turn an idea into a project. The card becomes idea.md and the project moves to Brief.", {
@@ -85,6 +90,12 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("doc_write", "Write a stage document (whole text). Earlier versions and the person's hand edits are kept in history/.", {
     id: projectId, doc, text: z.string(),
   }, (a) => api.docWrite(a.id, a.doc, a.text));
+  tool("script_options_set", "Save 2-4 (usually 3) script options for the Script stage, side by side for the person to compare and pick. Each option is a full script.md text (front matter with hook, hooks, targetSeconds, style; ## beats with VO:/SHOT:/TEXT: lines). Mark footage the person would have to film with NEW in the SHOT line. Make the options really different (hook, angle, pacing), not three rewordings. Do NOT write script.md yourself and do not pick: the person picks. Replaces earlier options.", {
+    id: projectId, style: z.string().optional().describe("library style group id (sty_...) the options were written for"),
+    options: z.array(z.object({ title: z.string().describe("3-6 words, shown on the card"), pitch: z.string().optional().describe("one line: why this version"), markdown: z.string() })),
+  }, (a) => api.scriptOptionsSet(a.id, a));
+  tool("script_options_get", "Read the saved script options with their checks, and which one was picked.", { id: projectId }, (a) => api.scriptOptionsGet(a.id));
+  tool("script_feedback", "Which script options the person picked before (and whether they edited them), newest last. Read before writing new options.", { brand: z.string().optional(), limit: z.number().optional() }, (a) => api.scriptFeedback(a.brand, a.limit));
   tool("script_check", "Hard checks on script.md: hook, variants, beats, estimated spoken length vs the format.", { id: projectId }, (a) => api.scriptCheck(a.id));
   tool("recording_sheet", "Make recording.md (voiceover and shot list) and recording.html (teleprompter) from script.md for the person.", {
     id: projectId,

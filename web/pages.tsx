@@ -1,3 +1,4 @@
+import { ScriptOptions } from "./script-options";
 import { useEffect, useState, type ReactNode } from "react";
 import { get, post, put } from "./api";
 import { useLoad } from "./hooks";
@@ -218,41 +219,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
       {t === "review" ? <><MediaPanel id={id} onDone={reload} /><RenderPanel id={id} onDone={reload} />{data.stage?.name === "review" && <VideoJudgeButton id={id} onDone={reload} />}<ReviewPanel id={id} d={data} /></> 
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className="muted">{ago(e.at)}</span> {e.actor === "person" ? "You" : e.actor} {e.verb}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""}</li>)}</ul>
-        : <><DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
-    </>
-  );
-}
-
-export function Ideas() {
-  const { data, error, reload } = useLoad<any[]>("/ideas");
-  const { data: meta } = useLoad<any>("/meta");
-  const [title, setTitle] = useState("");
-  const [brand, setBrand] = useState("");
-  const [busy, err, run] = useAction(reload);
-  if (!data || !meta) return <Loading error={error} />;
-  const b = brand || meta.brands[0];
-  return (
-    <>
-      <h1>Ideas</h1>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { await post("/ideas", { title, brand: b, format: "short" }); setTitle(""); }); }}>
-        <input className="grow" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add an idea" />
-        <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>Brand {x}</option>)}</select>
-        <button className="btn" disabled={busy || !title.trim()}>Add</button>
-      </form>
-      <Err msg={err} />
-      {data.filter((i) => i.status !== "dropped").map((i) => (
-        <div className="card" key={i.id}>
-          <div className="row"><strong>{i.title}</strong><span className="tag">Brand {i.brand}</span>{i.status === "promoted" && <span className="pill ok">Video started</span>}</div>
-          {i.hooks.length > 0 && <ul className="muted">{i.hooks.map((h: string) => <li key={h}>{h}</li>)}</ul>}
-          {i.status === "new" && (
-            <div className="row">
-              <button className="btn primary" disabled={busy} onClick={() => run(async () => { const v = await post(`/ideas/${i.id}/promote`); location.hash = `#/project/${v.project.id}`; })}>Make this a video</button>
-              <button className="btn" disabled={busy} onClick={() => run(() => post(`/ideas/${i.id}/drop`))}>Not for me</button>
-            </div>
-          )}
-          {i.project && <a href={`#/project/${i.project}`}>Open the video</a>}
-        </div>
-      ))}
+        : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <MediaPanel id={id} onDone={reload} />}</>}
     </>
   );
 }
