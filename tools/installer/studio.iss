@@ -67,6 +67,16 @@ begin
     Result := ExpandConstant('{%USERPROFILE}\antro-studio');
 end;
 
+{ A studio from an earlier install keeps running hidden and would go on serving the old screens: stop it first. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{app}\studio.cmd')) then
+    Exec(ExpandConstant('{cmd}'), '/S /C ""' + ExpandConstant('{app}\studio.cmd') + '" stop"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
