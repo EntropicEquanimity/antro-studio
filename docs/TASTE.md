@@ -27,6 +27,10 @@ A video passes at a weighted 3.6 out of 5, with every must-pass criterion met an
 - After **3 rounds** (`maxReviseRounds`) it stops and asks you. A pass moves on to the Review gate, which pauses for you.
 - `studio review show <id> --all` shows every round's scores, evidence and fixes. Each one is saved in `projects/<id>/review/` and the latest in `review.json`.
 
+### The video judge (Gemini through Antigravity)
+
+`studio review watch <id>` (or "Ask the video judge to watch it" on the video page) builds the same review pack, then has Gemini watch and hear the real preview through the Antigravity CLI (`agy`). Its review goes through the same checks as any other (scores, must-pass, hard checks, rounds), so the verdict rules don't change. If `agy` is missing, signed out, too slow or answers badly, nothing changes and the stills judge above can still review the video. Settings in `studio.yaml`: `videoJudge: { enabled, bin, model, timeoutMinutes }` (defaults: on, `agy`, `gemini-4-neon-high`, 10 minutes).
+
 ## How it learns from you
 
 - **A/B picks**: for the hook (and later music and thumbnails), the agent offers options. `studio ab list <id>`, then `studio ab pick <id> 1 B --reason "shows the result"`. A picked hook becomes the title text. Every pick is logged in `library/lessons/picks.jsonl` and shown to the judge.
@@ -40,4 +44,4 @@ The **Taste** page shows how often the judge agreed with you, lets you change th
 ## Not yet
 
 - Antro's vetoes, retention and views feed in at S4.
-- A judge that watches real video (for example Gemini) can be added behind the same `review_submit` contract later.
+- A/B picks for music and thumbnails.
