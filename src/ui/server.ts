@@ -96,6 +96,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (!url.pathname.startsWith("/api/")) throw new HttpError(404, "not found", "not_found");
     if (method !== "GET" && req.headers["x-studio-token"] !== token) throw new HttpError(403, "missing token; reload the page", "forbidden");
     if (method === "POST" && url.pathname === "/api/library/upload") return json(res, await upload(req, url));
+    const mediaUp = method === "POST" ? url.pathname.match(/^\/api\/projects\/([\w-]+)\/media$/) : null;
+    if (mediaUp) return json(res, await mediaUpload(req, url, mediaUp[1]));
     const body = method === "GET" ? {} : await readBody(req);
     const data = await route(method, url, body);
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
@@ -129,6 +131,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /library/:id/tags": return api.libTag(id, { tags: Array.isArray(b.tags) ? b.tags.map(String) : [] });
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
+      case "GET /projects/:id/media": return api.mediaList(id);
       case "POST /projects/:id/render": return renders.start(id, b.quality === "final" ? "final" : "preview");
       case "POST /projects/:id/video-judge": return api.reviewWatch(id);
       case "GET /projects/:id/render": return renders.get(id);
@@ -164,6 +167,19 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       const file = await saveUpload(req, dir, url.searchParams.get("name") ?? "", 2_000_000_000);
       const [outcome] = await api.libAdd([file], {});
       return outcome;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /** Add the person's voice recording or a game clip to a project: raw body, ?role=voice|capture&name=. */
+  async function mediaUpload(req: http.IncomingMessage, url: URL, id: string) {
+    const role = url.searchParams.get("role") === "voice" ? "voice" : "capture";
+    const dir = await mkdtemp(path.join(tmpdir(), "studio-media-"));
+    try {
+      const file = await saveUpload(req, dir, url.searchParams.get("name") ?? "", 20_000_000_000);
+      await api.mediaAdd(id, [file], role);
+      return api.mediaList(id);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

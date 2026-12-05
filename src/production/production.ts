@@ -57,6 +57,9 @@ export class Production {
     await this.projects.get(id);
     const raw = path.join(this.dir(id), "media", "raw");
     await fs.mkdir(raw, { recursive: true });
+    // New media makes the old transcript (voice) and cut (either) out of date.
+    if (role === "voice") await fs.rm(path.join(this.dir(id), "transcript.json"), { force: true });
+    await fs.rm(path.join(this.dir(id), "timeline.json"), { force: true });
     const out: string[] = [];
     const existing = await fs.readdir(raw);
     let n = existing.filter((f) => f.startsWith("capture-")).length;
