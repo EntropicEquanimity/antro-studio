@@ -17,6 +17,7 @@ import { listStyles, loadFormat } from "../styles/styles.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { dismissProposal, listProposals, saveRubric, type RubricPatch } from "../taste/rubric-edit.js";
 import { listRubrics, loadRubric, settleReview, type JudgeInput, type Review } from "../taste/rubric.js";
 
 export interface ProjectView {
@@ -401,6 +402,30 @@ export class StudioApi {
   lessonsWrite(brand: string, text: string) {
     if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
     return this.s.taste.writeLessons(brand, text);
+  }
+
+  /** The person's rubric edit: weights, must-reach scores, pass mark, wording. Bumps the version, keeps the old file. */
+  rubricSave(name: string, patch: RubricPatch) {
+    this.personOnly("edit a rubric");
+    if (!this.rubricList().includes(name)) throw new ProjectError("unknown_rubric", `no rubric ${name}`);
+    try {
+      return saveRubric(this.s.config.libraryDir, name, patch);
+    } catch (e) {
+      throw new ProjectError("bad_rubric", (e as Error).message);
+    }
+  }
+
+  rubricProposals() {
+    return listProposals(this.s.config.libraryDir);
+  }
+
+  rubricProposalDismiss(file: string) {
+    this.personOnly("remove a rubric proposal");
+    try {
+      dismissProposal(this.s.config.libraryDir, file);
+    } catch (e) {
+      throw new ProjectError("not_found", (e as Error).message);
+    }
   }
 
   async rubricPropose(rubric: string, title: string, body: string) {
