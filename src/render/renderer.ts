@@ -7,7 +7,7 @@ export interface RenderOptions {
   onProgress?: (fraction: number) => void;
 }
 
-/** Turns a timeline into a video file. Swappable (spec 8.2): Remotion today. */
+/** Turns a timeline into a video file. Swappable (spec 8.2): ffmpeg today. */
 export interface Renderer {
   readonly name: string;
   render(timeline: Timeline, opts: RenderOptions): Promise<void>;

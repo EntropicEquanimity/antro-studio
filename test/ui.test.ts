@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import http from "node:http";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -114,6 +114,24 @@ describe("web UI server", () => {
     assert.equal(r.voice, "voice.webm");
     assert.equal(r.captures.length, 1);
     assert.deepEqual(await (await call("GET", `/api/projects/${made.project.id}/media`)).json(), r);
+  });
+
+  it("records voiceover takes, picks one and joins them into the voice file", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const made = await (await call("POST", "/api/projects", { title: "Spoken", brand: "A", format: "short" })).json();
+    const id = made.project.id;
+    const wav = path.join(tmpdir(), `take-${Date.now()}.wav`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=1", wav]);
+    const send = async (line: number) => fetch(base() + `/api/projects/${id}/voice/take?line=${line}&name=take.wav`, { method: "POST", headers: { "x-studio-token": TOKEN }, body: readFileSync(wav) });
+    assert.equal((await send(1)).status >= 400, true, "no script, so no line 1");
+    const first = await send(0);
+    assert.equal(first.status, 200);
+    const { take, state } = await first.json();
+    assert.equal(take.k, 1);
+    assert.equal(state.source, "whole");
+    assert.equal((await fetch(base() + `/file/project/${id}/media/takes/0/take-1.wav`)).status, 200);
+    assert.equal((await call("POST", `/api/projects/${id}/voice/build`, {})).status, 200);
+    assert.match((await (await call("GET", `/api/projects/${id}/media`)).json()).voice, /^voice\.wav$/);
   });
 
   it("lists references and rejects a verdict for a missing one", async () => {

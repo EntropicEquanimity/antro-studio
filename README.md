@@ -13,4 +13,4 @@ Status: S0 (library, projects), S1 (first short end to end: transcribe, silence 
 
 ## License
 
-Copyright © 2026 Entropy. All rights reserved. Not licensed for commercial or public use and not open source; see [LICENSE](LICENSE). Third-party dependencies, including Remotion (its own source-available licence), keep their own terms.
+Copyright © 2026 Entropy. All rights reserved. Not licensed for commercial or public use and not open source; see [LICENSE](LICENSE). Fonts in assets/fonts are under the SIL Open Font Licence (licence files alongside).
