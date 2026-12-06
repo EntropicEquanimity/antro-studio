@@ -30,6 +30,38 @@ function Tile({ hit, open, onOpen }: { hit: any; open: boolean; onOpen: () => vo
   );
 }
 
+const LICENCES: [string, string][] = [
+  ["ok", "OK to publish (I made it, or it is free for any use)"],
+  ["attribution", "OK, but I must credit the author"],
+  ["restricted", "Not allowed in published videos"],
+  ["unknown", "Not sure yet"],
+];
+
+/** Only the person can set this: it decides whether a track may go into a published video. */
+function License({ hit, onChange }: { hit: any; onChange: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<string>(hit.licenseStatus);
+  const [type, setType] = useState("");
+  const [proof, setProof] = useState("");
+  const [busy, err, run] = useAction();
+  if (!open) return <button className="btn small" onClick={() => setOpen(true)}>Licence: {hit.licenseStatus}. Change</button>;
+  return (
+    <div className="form">
+      <label>Can this be used in a published video?
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>{LICENCES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+      <label>Where is it from? <span className="muted">(optional, e.g. made in Google Flow, YouTube Audio Library)</span>
+        <input value={type} onChange={(e) => setType(e.target.value)} /></label>
+      <label>Proof <span className="muted">(optional: a link or a note)</span>
+        <input value={proof} onChange={(e) => setProof(e.target.value)} /></label>
+      <div className="row">
+        <button className="btn primary" disabled={busy} onClick={() => run(async () => { await post(`/library/${hit.id}/license`, { status, type: type || undefined, proof: proof || undefined }); setOpen(false); onChange(); })}>Save licence</button>
+        <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      <Err msg={err} />
+    </div>
+  );
+}
+
 function Detail({ hit, onChange, onClose }: { hit: any; onChange: () => void; onClose: () => void }) {
   const [v, ref] = useVisual(hit.id);
   const [sug, setSug] = useState<{ tags: string[]; description: string }>();
@@ -55,6 +87,7 @@ function Detail({ hit, onChange, onClose }: { hit: any; onChange: () => void; on
       ) : (
         <button className="btn small" disabled={busy} onClick={() => run(async () => setSug(await post(`/library/${hit.id}/suggest`)))} title="Uses the assistant running on this computer">Suggest tags</button>
       )}
+      <License hit={hit} onChange={onChange} />
       <Err msg={err} />
     </div>
   );

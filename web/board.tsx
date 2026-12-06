@@ -8,13 +8,13 @@ import { askFor, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 export interface Card {
   id: string; title: string; brand: string; format: string; stage: string;
-  holder: "agent" | "person" | "person_editing" | "done"; needsPerson: boolean;
+  holder: "agent" | "idle" | "person" | "person_editing" | "done"; needsPerson: boolean;
   poster?: string; durationMs?: number; score?: number; verdict?: string; notes: string[]; updatedAt?: string;
 }
 interface BoardData { columns: { name: string; title: string }[]; cards: Card[] }
 
 const HOLDER: Record<Card["holder"], string> = {
-  agent: "Helper is working", person: "Waiting for you", person_editing: "You are editing", done: "All done",
+  agent: "Helper is working", idle: "Waiting for a helper", person: "Waiting for you", person_editing: "You are editing", done: "All done",
 };
 
 /** A real frame of the video; a colour made from the id until there is one. */
@@ -52,7 +52,7 @@ function NeedCard({ c, done }: { c: Card; done: () => void }) {
     <div className="needc">
       <a href={`#/project/${c.id}`} className="needposter"><Poster c={c} /></a>
       <div className="needbody">
-        <a href={`#/project/${c.id}`}><strong>{c.title}</strong></a>
+        <a href={`#/project/${c.id}`}><strong>{c.title}</strong></a> <small className="muted">#{c.id.slice(-4)}</small>
         <p className="muted">{ask.title}.{c.score != null && ` Quality score ${c.score.toFixed(1)} of 5.`}</p>
         {c.notes.length > 0 && <p className="muted small">Last note: {c.notes.at(-1)}</p>}
         {back ? (
@@ -65,7 +65,7 @@ function NeedCard({ c, done }: { c: Card; done: () => void }) {
           </div>
         ) : (
           <div className="row wrap">
-            <button className="btn primary" disabled={busy} onClick={() => run(() => post(`/projects/${c.id}/advance`))}>Approve</button>
+            <button className="btn primary" disabled={busy} onClick={() => run(() => post(`/projects/${c.id}/advance`))} title={`Approves "${c.title}" (${c.id}) at ${stageLabel(c.stage)}`}>Approve {stageLabel(c.stage)}</button>
             <button className="btn" disabled={busy} onClick={() => setBack(true)}>Send back</button>
             <a className="btn small" href={`#/project/${c.id}`}>Open</a>
           </div>

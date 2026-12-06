@@ -6,6 +6,7 @@ import { Err, useAction } from "./pages";
 type Step = { key: string; title: string; status: "pending" | "done" | "skipped"; note?: string };
 type GoState = {
   id: string;
+  title?: string; warnings?: string[];
   job: { topic: string; style: string; research: boolean; steps: Step[]; check: { status: "none" | "waiting" | "approved" | "vetoed"; autoPassAt?: string; note?: string; by?: string } } | null;
   policy?: { pass: "ask" | "auto"; vetoHours: number };
   waitingOn?: "person-check" | "person-voice" | "agent" | "done";
@@ -83,15 +84,17 @@ export function GoStrip({ id, onChange }: { id: string; onChange: () => void }) 
       <div className="go-steps">
         {j.steps.map((s) => <span key={s.key} className={`go-step ${s.status}`} title={s.note}>{s.status === "done" ? "✓ " : s.status === "skipped" ? "– " : ""}{s.title}</span>)}
       </div>
-      <p className="muted">{WAIT_TEXT[data.waitingOn ?? "agent"]}</p>
+      <p className="muted"><strong>{data.title ?? j.topic}</strong> <small>(#{id.slice(-4)})</small>. {WAIT_TEXT[data.waitingOn ?? "agent"]}</p>
+      {(data.warnings ?? []).map((w) => <p key={w} className="error">{w}</p>)}
       {j.check.status === "vetoed" && <p className="error">Sent back: {j.check.note}. Your helper is fixing it.</p>}
       {j.check.status === "waiting" && (
         <div className="go-check">
           <video className="player" controls src={`/file/project/${id}/renders/preview.mp4`} />
+          <p><strong>Preview check for “{data.title ?? j.topic}”</strong> <small className="muted">(#{id.slice(-4)})</small></p>
           <p>This is a rough cut with a placeholder voice. Captions, cuts and music are the real thing.</p>
           {j.check.autoPassAt && <p className="muted">It goes ahead by itself in {until(j.check.autoPassAt)} unless you send it back.</p>}
           <div className="row">
-            <button className="btn primary" disabled={busy} onClick={() => void decide("approve")}>Looks good, go on</button>
+            <button className="btn primary" disabled={busy} onClick={() => void decide("approve")}>Approve the rough preview</button>
             <button className="btn" disabled={busy} onClick={() => setAsking(!asking)}>Send it back</button>
           </div>
           {asking && (
