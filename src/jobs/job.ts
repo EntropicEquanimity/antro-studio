@@ -142,7 +142,7 @@ export function jobPrompt(projectId: string, j: Job, brand: string): string {
     j.research ? "1. Research: follow the studio-niche-research skill, save the report with research_set." : "1. Research: skipped.",
     "2. Script: follow studio-script. Write script.md, run the checks, make the recording sheet.",
     "3. Clips: add the game clips with media_add (role capture); the person's clip folder is in the brief or idea.",
-    "4. Rough preview: run assemble_rough, then render preview. Captions, cuts, music, SFX and the hook title must all be done; only the voice is missing. Then call go_ready_for_check.",
+    "4. Rough preview: run assemble_rough, then render preview. Captions, cuts, music, SFX and the hook title must all be done; only the voice is missing. If assemble_rough returns a warning (for example no music because no track is publishable), do not hide it: tell me in plain words. Then call go_ready_for_check.",
     "5. STOP. The person checks the rough preview (or it passes by itself if they allowed that). Read go_get: continue only when check is approved. If vetoed, read the note, fix it, and call go_ready_for_check again.",
     "6. Voice: the person records the lines as clip cards. When voice.wav exists, run transcribe and assemble, render final, run studio-review, then studio-package and handoff.",
     "",

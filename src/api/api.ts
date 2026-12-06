@@ -38,7 +38,7 @@ export interface BoardCard {
   id: string; title: string; brand: string; format: string; language?: string;
   /** Stage name, or "done" once every stage is finished. */
   stage: string;
-  holder: "agent" | "person" | "person_editing" | "done";
+  holder: "agent" | "idle" | "person" | "person_editing" | "done";
   needsPerson: boolean;
   /** File inside the project folder, served at /file/project/<id>/poster.jpg. */
   poster?: string;
@@ -342,11 +342,22 @@ export class StudioApi {
   async goStart(i: { topic: string; brand: string; project?: string; format?: Format; language?: string; style?: string; research?: boolean }) {
     let id = i.project;
     if (!id) {
+      // Never make a second project for a draft that is already there: same title and brand, no Go job yet.
+      const same = (await this.s.projects.list()).filter((x) => x.brand === i.brand && x.title.trim().toLowerCase() === i.topic.trim().toLowerCase() && this.s.projects.current(x));
+      for (const x of same) {
+        if (!(await readJob(this.s.projects.folder(x.id)))) id = x.id;
+        else throw new ProjectError("already_go", `"${i.topic}" is already running as project ${x.id}; open that one instead of starting it again`);
+      }
+    }
+    if (!id) {
       const brand = this.s.config.brands[i.brand];
       const p = await this.s.projects.create({ title: i.topic, brand: i.brand, format: i.format ?? "short", language: i.language ? parseLanguage(i.language) : brand?.language, style: i.style && i.style !== "default" ? i.style : undefined, go: true, actor: this.actor });
       id = p.id;
     } else {
-      await this.guard(id);
+      // An existing draft may be waiting at a gate (for example the script gate): Go replaces that gate, so it is allowed in.
+      const cur = await this.s.projects.get(id);
+      if (!this.person && cur.lockedBy) throw new ProjectError("locked", "the person has taken over this project");
+      if (await readJob(this.s.projects.folder(id))) throw new ProjectError("already_go", `project ${id} already has a Go job; read it with go_get instead of starting another`);
     }
     const p = await this.s.projects.get(id);
     await this.s.projects.markGo(id);
@@ -360,7 +371,9 @@ export class StudioApi {
     const p = await this.s.projects.get(id);
     const job = await this.jobLoad(id);
     if (!job) return { id, job: null as Job | null };
-    return { id, job, policy: this.policy(p.brand), waitingOn: waitingOn(job), next: nextStep(job)?.key ?? null, rough: await this.s.production.isRough(id) };
+    const tl = await this.s.production.timeline(id).catch(() => undefined);
+    const warnings = tl ? [this.musicWarning(tl, {})].filter((w): w is string => !!w) : [];
+    return { id, title: p.title, job, warnings, policy: this.policy(p.brand), waitingOn: waitingOn(job), next: nextStep(job)?.key ?? null, rough: await this.s.production.isRough(id) };
   }
 
   async goPrompt(id: string): Promise<string> {
@@ -443,7 +456,7 @@ export class StudioApi {
       const poster = await this.poster(p.id).catch((): PosterInfo => ({}));
       const last = (await this.reviews(p.id).catch(() => [])).at(-1);
       const finished = !v.stage;
-      const holder: BoardCard["holder"] = finished ? "done" : p.lockedBy ? "person_editing" : v.waitingForPerson || this.s.config.stages.find((d) => d.name === v.stage!.name)?.doneBy === "person" ? "person" : "agent";
+      const holder: BoardCard["holder"] = finished ? "done" : p.lockedBy ? "person_editing" : v.waitingForPerson || this.s.config.stages.find((d) => d.name === v.stage!.name)?.doneBy === "person" ? "person" : this.stale(p) ? "idle" : "agent";
       cards.push({
         id: p.id, title: p.title, brand: p.brand, format: p.format, language: p.language,
         stage: v.stage?.name ?? "done", holder, needsPerson: v.waitingForPerson,
@@ -454,6 +467,12 @@ export class StudioApi {
     }
     const columns = this.s.config.stages.map((st) => ({ name: st.name, title: st.title }));
     return { columns, cards };
+  }
+
+  /** No helper activity for an hour: do not claim a helper is working. */
+  private stale(p: Project): boolean {
+    const last = p.events.at(-1)?.at ?? p.createdAt;
+    return this.s.clock.now().getTime() - new Date(last).getTime() > 3_600_000;
   }
 
   async projectStatus(id: string): Promise<ProjectView> {
@@ -623,22 +642,34 @@ export class StudioApi {
   }
 
   /** Defaults come from script.md: its hook becomes the title text, its style the style. */
-  async assemble(id: string, o: AssembleOptions = {}): Promise<Timeline> {
+  /** The words to show when a timeline has no music, or undefined when it is fine (or the person chose no music). */
+  private musicWarning(t: Timeline, o: AssembleOptions): string | undefined {
+    if (o.noMusic || t.music.length > 0) return undefined;
+    return "No music was added: the library has no track with a publishable licence. Set a track's licence in Library (Licence), then build again.";
+  }
+
+  private async withWarnings(id: string, t: Timeline, o: AssembleOptions): Promise<Timeline & { warnings: string[] }> {
+    const w = this.musicWarning(t, o);
+    if (w) await this.s.projects.recordEvent(id, { actor: this.actor, verb: "warning", note: w });
+    return Object.assign(t, { warnings: w ? [w] : [] });
+  }
+
+  async assemble(id: string, o: AssembleOptions = {}): Promise<Timeline & { warnings: string[] }> {
     await this.guard(id);
     const text = await this.s.docs.read(id, "script");
     const script = text ? parseScript(text) : undefined;
     const pickedHook = await this.s.taste.picked(id, "hook");
-    return this.s.production.assemble(id, { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style });
+    return this.withWarnings(id, await this.s.production.assemble(id, { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style }), o);
   }
 
   /** The rough cut before the voice exists (silent scratch voice timed from script.md). Cuts, captions, music and the title are done; only the real voice is missing. */
-  async assembleRough(id: string, o: AssembleOptions = {}): Promise<Timeline> {
+  async assembleRough(id: string, o: AssembleOptions = {}): Promise<Timeline & { warnings: string[] }> {
     await this.guard(id);
     const lines = await this.voiceScriptLines(id);
     const text = await this.s.docs.read(id, "script");
     const script = text ? parseScript(text) : undefined;
     const pickedHook = await this.s.taste.picked(id, "hook");
-    return this.s.production.assembleRough(id, lines.map((l) => l.text), { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style });
+    return this.withWarnings(id, await this.s.production.assembleRough(id, lines.map((l) => l.text), { ...o, title: o.title ?? pickedHook ?? script?.hook, style: o.style ?? script?.style }), o);
   }
 
   isRough(id: string): Promise<boolean> {
@@ -1180,7 +1211,7 @@ export class StudioApi {
   }
 
   private personOnly(what: string): void {
-    if (!this.person) throw new ProjectError("person_only", `only the person can ${what}`);
+    if (!this.person) throw new ProjectError("person_only", `only the person can ${what}. Do it in the studio web page, or in a normal PowerShell window (not inside Claude's terminal, which counts as a helper)`);
   }
 
   private docName(doc: string): DocName {

@@ -7,6 +7,7 @@ import type { StudioApi } from "../api/api.js";
 import type { Studio } from "../app/compose.js";
 import { Ollama, suggestTags, type LocalLlm } from "../ai/ollama.js";
 import { writeAntroToken } from "../antro/token.js";
+import type { LicenseStatus } from "../library/types.js";
 import { ProjectError } from "../projects/projects.js";
 import { loadWebAssets, type WebAssets } from "./assets.js";
 import { setupChecks } from "./setup.js";
@@ -158,6 +159,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /style-groups": return api.styleGroups();
       case "POST /library/:id/suggest": return suggest(id);
       case "POST /library/:id/tags": return api.libTag(id, { tags: Array.isArray(b.tags) ? b.tags.map(String) : [] });
+      case "POST /library/:id/license": {
+        if (!["ok", "attribution", "restricted", "unknown"].includes(String(b.status))) throw new Error("status must be ok, attribution, restricted or unknown");
+        return api.libTag(id, { license: { status: b.status as LicenseStatus, type: b.type ? String(b.type) : undefined, proof: b.proof ? String(b.proof) : undefined } });
+      }
       case "GET /references": return api.refList({ text: url.searchParams.get("q") || undefined });
       case "POST /references/:id/verdict": return api.refVerdict(id, { rating: b.rating === undefined ? undefined : Number(b.rating), why: b.why, copy: b.copy, avoid: b.avoid });
       case "GET /projects/:id/media": return api.mediaList(id);

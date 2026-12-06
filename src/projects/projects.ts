@@ -177,8 +177,15 @@ export class Projects {
   /** Mark a project as run by Go (a helper does the whole job; the preview check replaces the script gate). */
   async markGo(id: string): Promise<void> {
     const p = await this.get(id);
-    if (p.go) return;
+    const cur = this.current(p);
+    // A draft already waiting at the script gate is let through: the preview check replaces that gate.
+    const release = cur?.name === "script" && cur.status === "awaiting_person";
+    if (p.go && !release) return;
     p.go = true;
+    if (release) {
+      cur!.status = "active";
+      p.events.push({ at: this.clock.now().toISOString(), actor: "studio", verb: "gate_released", stage: "script", note: "Go replaces the script gate with the preview check" });
+    }
     await this.save(p);
   }
 
