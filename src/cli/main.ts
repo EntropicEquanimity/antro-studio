@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { STEP_KEYS, type StepKey, type StepStatus } from "../jobs/job.js";
 import "./quiet.js";
 import { Command, Option } from "commander";
 import YAML from "yaml";
@@ -376,6 +377,26 @@ go
     });
   });
 go
+  .command("step")
+  .description("tick a step off: research, script, clips, rough, voice, final or handoff")
+  .argument("<project>")
+  .argument("<key>")
+  .option("--status <status>", "done, skipped or pending", "done")
+  .option("--note <text>")
+  .action(async (id: string, key: string, o) => {
+    if (!STEP_KEYS.includes(key as StepKey)) throw new Error(`unknown step ${key}; one of ${STEP_KEYS.join(", ")}`);
+    const r = await withApi((api) => api.goStep(id, key as StepKey, o.status as StepStatus, o.note));
+    print(r, () => console.log(`${key} ${o.status}; waiting on: ${r.waitingOn}`));
+  });
+go
+  .command("ready")
+  .description("the rough preview is rendered: ask the person to check it (never approves it)")
+  .argument("<project>")
+  .action(async (id: string) => {
+    const r = await withApi((api) => api.goReadyForCheck(id));
+    print(r, () => console.log(`preview ready for the person's check; waiting on: ${r.waitingOn}`));
+  });
+go
   .command("approve")
   .argument("<project>")
   .action(async (id: string) => print(await withApi((api) => api.goDecide(id, "approve")), () => console.log("preview approved")));
@@ -401,7 +422,7 @@ program
     );
     print(t, () =>
       console.log(
-        `timeline: ${(t.durationMs / 1000).toFixed(1)} s, ${t.video.length} video clips, ${t.voice.length} voice pieces, ` +
+        `${t.warnings.map((w) => `WARNING: ${w}\n`).join("")}timeline: ${(t.durationMs / 1000).toFixed(1)} s, ${t.video.length} video clips, ${t.voice.length} voice pieces, ` +
           `${t.captions.length} caption words, music ${t.music[0]?.assetId ?? "none"}, ${t.sfx.length} sfx`,
       ),
     );
