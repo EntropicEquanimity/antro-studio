@@ -66,3 +66,24 @@ test("go: a helper cannot approve its own check or run past it; the person can d
   await assert.rejects(person.goDecide(id, "approve"), /no preview waiting/);
   assert.match(await agent.goPrompt(id), /Amateur Town/);
 });
+
+test("go: an existing draft waiting at the script gate enters Go, and a second start does not duplicate it", async () => {
+  const home = mkdtempSync(path.join(tmpdir(), "studio-go-"));
+  cpSync(path.join(repo, "studio.yaml"), path.join(home, "studio.yaml"));
+  cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
+  cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
+  const s = compose(loadConfig(home), fixedClock("2026-12-05T10:00:00Z"));
+  const agent = new StudioApi(s, "agent:claude");
+  const p = await agent.projectNew({ title: "the wall snap", brand: "A", format: "short" });
+  for (let i = 0; i < 6; i++) {
+    const v = await agent.projectStatus(p.project.id);
+    if (v.waitingForPerson) break;
+    await agent.advance(p.project.id);
+  }
+  const waiting = await agent.projectStatus(p.project.id);
+  assert.equal(waiting.waitingForPerson, true, "the draft is held at a gate");
+  const started = await agent.goStart({ topic: "the wall snap", brand: "A", project: p.project.id });
+  assert.equal(started.id, p.project.id);
+  assert.equal((await agent.projectStatus(p.project.id)).waitingForPerson, false);
+  await assert.rejects(agent.goStart({ topic: "the wall snap", brand: "A" }), /already running/);
+});

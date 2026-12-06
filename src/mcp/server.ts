@@ -126,14 +126,14 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     noMusic: z.boolean().optional(), noSfx: z.boolean().optional(), title: z.string().optional(),
   }, async (a) => {
     const t = await api.assemble(a.id, a);
-    return { durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null };
+    return { durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null, warnings: t.warnings };
   });
   tool("assemble_rough", "Build the ROUGH timeline before the voiceover exists: a silent scratch voice timed from script.md, with clip cuts, captions, music, SFX and the hook title all done. Needs capture footage added. Do this right after the script so the person previews a nearly finished video; once they record the voice, run `assemble` to replace it.", {
     id: projectId, style: z.string().optional(), music: z.string().optional().describe("music asset id"),
     noMusic: z.boolean().optional(), noSfx: z.boolean().optional(), title: z.string().optional(),
   }, async (a) => {
     const t = await api.assembleRough(a.id, a);
-    return { rough: true, durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null };
+    return { rough: true, durationMs: t.durationMs, videoClips: t.video.length, captionWords: t.captions.length, music: t.music[0]?.assetId ?? null, sfx: t.sfx.length, title: t.overlays[0]?.text ?? null, warnings: t.warnings };
   });
   tool("go_get", "The Go job for a video: its checklist, what it is waiting on (agent, person-check, person-voice, done) and the next step. Read this first when asked to run a video.", { id: projectId }, (a) => api.goGet(a.id));
   tool("go_prompt", "The full brief for running this video's Go job from start to finish.", { id: projectId }, async (a) => ({ prompt: await api.goPrompt(a.id) }));

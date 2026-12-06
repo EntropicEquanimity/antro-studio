@@ -62,6 +62,22 @@ export class FfmpegRenderer implements Renderer {
     }
   }
 
+  private flag?: Promise<string[]>;
+
+  /**
+   * How to hand ffmpeg the filter graph from a file. ffmpeg 7 added `-/filter_complex <file>` and ffmpeg 9
+   * removed the old `-filter_complex_script`, so ask the installed ffmpeg which one it has.
+   */
+  graphFlag(): Promise<string[]> {
+    this.flag ??= run(this.o.ffmpeg, ["-hide_banner", "-version"])
+      .then(({ stdout }) => {
+        const m = /version\s+n?(\d+)\./i.exec(stdout);
+        return m && Number(m[1]) < 7 ? ["-filter_complex_script"] : ["-/filter_complex"];
+      })
+      .catch(() => ["-/filter_complex"]);
+    return this.flag;
+  }
+
   /** Builds the ffmpeg inputs and the filter graph. Exposed for tests. */
   async plan(t: Timeline, w: number, h: number, scale: number, work: string, out: string, quality: "preview" | "final") {
     const inputs: string[] = [];
@@ -129,7 +145,7 @@ export class FfmpegRenderer implements Renderer {
     const graph = g.join(";\n");
     await fs.writeFile(path.join(work, "graph.txt"), graph);
     const args = [
-      "-hide_banner", "-nostats", "-y", ...inputs, "-filter_complex_script", path.join(work, "graph.txt"),
+      "-hide_banner", "-nostats", "-y", ...inputs, ...(await this.graphFlag()), path.join(work, "graph.txt"),
       "-map", "[outv]", "-map", "[outa]", "-t", dur,
       "-c:v", "libx264", "-preset", quality === "preview" ? "veryfast" : "medium", "-crf", String(crf), "-pix_fmt", "yuv420p", "-r", String(t.fps),
       "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out,
