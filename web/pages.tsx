@@ -6,7 +6,6 @@ import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, VideoJudgeButton } from "./extras";
 import { VoiceRecorder } from "./voice";
 import { GoStrip } from "./go";
-import { NicheSettings } from "./niche";
 import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
@@ -280,10 +279,10 @@ export function Settings() {
           {!c.ok && <p className="muted">{c.help}</p>}
         </div>
       ))}
-      <NicheSettings />
       <h2>antro</h2>
       <div className="card">
         <p>{data.antro.connected ? `Connected to antro ${data.antro.version ?? ""}.` : `Not connected (${data.antro.error ?? "no token"}).`}</p>
+        <p className="muted">Brands and channel profiles live in antro. <a href={`${data.antro.url ?? "http://127.0.0.1:7373"}/accounts`} target="_blank" rel="noreferrer">Manage brands in antro →</a></p>
         {data.antro.brands?.map((b: any) => <p key={b.studioBrand} className="muted">Brand {b.studioBrand} sends to {b.antroBrand ?? "nowhere yet"}{b.accounts.length ? `: ${b.accounts.join(", ")}` : ""}{b.problem ? ` (${b.problem})` : ""}</p>)}
         <form className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { await post("/antro/token", { token }); setToken(""); }); }}>
           <input className="grow" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Paste the token from antro's Agents page" />

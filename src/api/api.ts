@@ -88,8 +88,30 @@ export class StudioApi {
 
   // ------------------------------------------------------------ niche profile
 
-  nicheGet(brand?: string) {
-    return brand ? this.s.niche.get(brand) : this.s.niche.list();
+  async nicheGet(brand?: string) {
+    const local = brand ? await this.s.niche.get(brand) : await this.s.niche.list();
+    // Prefer canonical brand profiles from antro when connected; fall back to local cache.
+    const antroBrands = await this.s.antro.brands();
+    if (!antroBrands.length) return local;
+    const mergeOne = (p: any) => {
+      const want = (this.s.config.brands[p.brand]?.antro ?? p.brand).toLowerCase();
+      const match = antroBrands.find((b) => b.id.toLowerCase() === want || b.name.toLowerCase() === want);
+      const prof = match?.profile;
+      if (!prof || (!prof.niche && !prof.audience && !prof.tone && !prof.notes)) return p;
+      return {
+        ...p,
+        niche: prof.niche || p.niche,
+        audience: prof.audience || p.audience,
+        tone: prof.tone || p.tone,
+        notes: prof.notes || p.notes,
+        ...(prof.languages?.length ? { languages: prof.languages } : {}),
+        ...(prof.exampleChannels?.length ? { exampleChannels: prof.exampleChannels } : {}),
+        ...(prof.topics?.length ? { topics: prof.topics } : {}),
+        saved: true,
+        source: "antro",
+      };
+    };
+    return Array.isArray(local) ? local.map(mergeOne) : mergeOne(local);
   }
 
   nicheSet(brand: string, patch: NicheInput) {

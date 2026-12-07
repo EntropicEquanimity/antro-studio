@@ -15,9 +15,20 @@ export const LIVE_STATES: PostState[] = ["published", "logged"];
 /** States an agent may still edit or resubmit (antro §5.3). */
 export const EDITABLE_STATES: PostState[] = ["draft", "awaiting_approval", "veto_window", "vetoed"];
 
+export interface AntroBrandProfile {
+  niche?: string;
+  audience?: string;
+  tone?: string;
+  languages?: string[];
+  exampleChannels?: string[];
+  topics?: string[];
+  notes?: string;
+}
+
 export interface AntroBrand {
   id: string;
   name: string;
+  profile?: AntroBrandProfile;
 }
 
 export interface AntroAccount {
