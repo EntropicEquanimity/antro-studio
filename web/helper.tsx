@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { get, post } from "./api";
+import { post } from "./api";
 import { useLoad } from "./hooks";
 import { Err, useAction } from "./pages";
 

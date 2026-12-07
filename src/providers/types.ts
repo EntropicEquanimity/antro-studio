@@ -1,6 +1,8 @@
 // Pluggable provider interfaces for antro-studio (ViMax-inspired):
 // swap local Qwen4-35B-A3B (llama-server), cloud APIs, ComfyUI, or Entro Code2Video per shot.
 
+import os from "node:os";
+import path from "node:path";
 import type { Shot } from "../storyboard/types.js";
 
 export interface ChatMessage {
@@ -76,8 +78,8 @@ export function defaultProvidersConfig(): ProvidersConfig {
       apiKey: process.env.STUDIO_LLM_API_KEY,
     },
     entro: {
-      repoDir: process.env.ENTRO_REPO_DIR ?? "C:\\GameDev\\Entro",
-      dotnetBin: process.env.ENTRO_DOTNET_BIN ?? `${process.env.USERPROFILE ?? "C:\\Users\\joshu"}\\.dotnet\\dotnet.exe`,
+      repoDir: process.env.ENTRO_REPO_DIR ?? "",
+      dotnetBin: process.env.ENTRO_DOTNET_BIN ?? path.join(os.homedir(), ".dotnet", process.platform === "win32" ? "dotnet.exe" : "dotnet"),
       backend: "auto",
     },
   };

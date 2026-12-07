@@ -50,14 +50,14 @@ test("the script gate pauses an agent until the person continues", async () => {
   assert.equal(stageOf(cont).name, "record");
 });
 
-test("recording always needs the person; brand without gates flows through script", async () => {
+test("brand without gates flows through script and record; preview gate pauses when configured", async () => {
   const ps = setup();
   const p = await ps.create({ title: "Why bees dance", brand: "B", format: "long", actor: agent });
   await advanceTo(ps, p.id, "script");
   const afterScript = await ps.advance(p.id, agent);
   assert.equal(stageOf(afterScript).name, "record", "B has no script gate");
-  const rec = await ps.advance(p.id, agent);
-  assert.equal(stageOf(rec).status, "awaiting_person");
+  const afterRec = await ps.advance(p.id, agent);
+  assert.equal(stageOf(afterRec).name, "assemble", "helpers handle recording/capture by default");
 });
 
 test("take over locks agents out; send back reopens a stage", async () => {

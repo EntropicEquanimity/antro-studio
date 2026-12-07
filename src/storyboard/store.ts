@@ -48,7 +48,15 @@ export class StoryboardStore {
   }
 
   shotDir(id: string, shotId: string): string {
-    return path.join(this.projectFolder(id), "shots", shotId);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(shotId)) {
+      throw new Error(`invalid shotId: ${shotId}`);
+    }
+    const root = path.resolve(this.projectFolder(id), "shots");
+    const target = path.resolve(root, shotId);
+    if (!target.startsWith(root + path.sep)) {
+      throw new Error(`shotId escapes shots directory: ${shotId}`);
+    }
+    return target;
   }
 
   async readStoryboard(id: string): Promise<Storyboard | undefined> {
