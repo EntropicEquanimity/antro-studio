@@ -16,15 +16,27 @@ const takeUrl = (id: string, n: number, k: number) => `/file/project/${id}/media
 function useMeter() {
   const [level, setLevel] = useState(0);
   const stop = useRef<() => void>(() => undefined);
-  const start = (stream: MediaStream, onFrame?: (peak: number) => void) => {
-    const ctx = new AudioContext();
+  const start = async (stream: MediaStream, onFrame?: (peak: number) => void) => {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const ctx: AudioContext = new AudioCtx();
+    if (ctx.state === "suspended") {
+      try { await ctx.resume(); } catch { /* ignore */ }
+    }
     const an = ctx.createAnalyser();
     an.fftSize = 1024;
-    ctx.createMediaStreamSource(stream).connect(an);
+    const src = ctx.createMediaStreamSource(stream);
+    // Connect through a silent gain to destination so Chromium always pumps the audio graph.
+    const silent = ctx.createGain();
+    silent.gain.value = 0;
+    src.connect(an);
+    an.connect(silent);
+    silent.connect(ctx.destination);
+
     const buf = new Float32Array(an.fftSize);
     let alive = true;
     const tick = () => {
       if (!alive) return;
+      if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
       an.getFloatTimeDomainData(buf);
       let peak = 0;
       for (const v of buf) peak = Math.max(peak, Math.abs(v));
@@ -33,7 +45,7 @@ function useMeter() {
       requestAnimationFrame(tick);
     };
     tick();
-    stop.current = () => { alive = false; setLevel(0); void ctx.close(); };
+    stop.current = () => { alive = false; setLevel(0); void ctx.close().catch(() => undefined); };
   };
   return { level, start, stop: () => stop.current() };
 }
@@ -64,8 +76,16 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
 
   /** Opens the chosen microphone (or the system default) and refreshes the list of microphones. */
   async function openMic() {
-    const audio: MediaTrackConstraints | boolean = deviceId ? { deviceId: { ideal: deviceId } } : true;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio });
+    // Disable aggressive browser DSP gating that can mute studio/interface mics on Windows.
+    const base: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    let stream: MediaStream;
+    try {
+      const audio: MediaTrackConstraints = deviceId ? { ...base, deviceId: { exact: deviceId } } : base;
+      stream = await navigator.mediaDevices.getUserMedia({ audio });
+    } catch {
+      const audio: MediaTrackConstraints | boolean = deviceId ? { deviceId: { ideal: deviceId } } : true;
+      stream = await navigator.mediaDevices.getUserMedia({ audio });
+    }
     void navigator.mediaDevices.enumerateDevices().then((d) => setDevices(d.filter((x) => x.kind === "audioinput"))).catch(() => undefined);
     return stream;
   }
@@ -76,14 +96,14 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
     try {
       const stream = await openMic();
       let peak = 0;
-      meter.start(stream, (p) => { peak = Math.max(peak, p); });
+      await meter.start(stream, (p) => { peak = Math.max(peak, p); });
       await new Promise((r) => setTimeout(r, 3000));
       meter.stop();
       stream.getTracks().forEach((t) => t.stop());
-      setMic(peak > 0.12 ? "The room is noisy. Close a window, turn off a fan, or move somewhere quieter." : peak < 0.0005 ? "Hearing nothing. Is the microphone muted or the wrong one chosen?" : "Quiet enough. Now say a sentence and watch the bar: it should reach about the middle.");
+      setMic(peak > 0.12 ? "The room is noisy. Close a window, turn off a fan, or move somewhere quieter." : peak < 0.0002 ? "Hearing nothing. Is the microphone muted or the wrong one chosen?" : "Quiet enough. Now say a sentence and watch the bar: it should reach about the middle.");
       // Keep the meter alive for a few seconds so the person can try their voice.
       const s2 = await openMic();
-      meter.start(s2);
+      await meter.start(s2);
       setTimeout(() => { meter.stop(); s2.getTracks().forEach((t) => t.stop()); }, 6000);
     } catch {
       setMic(MIC_HELP);
@@ -108,19 +128,21 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
         recording.current = false;
         setRec(undefined);
         setRecN(undefined);
-        if (heard < 0.002) { setMsg(SILENT_HELP); return; } // the microphone gave nothing at all: do not save an empty take
-        const blob = new Blob(chunks, { type: mr.mimeType });
+        if (chunks.length === 0) { setMsg(SILENT_HELP); return; }
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+        if (blob.size < 256) { setMsg(SILENT_HELP); return; }
+        // Never discard a non-empty take client-side if the browser meter missed signal; let FFmpeg volumedetect verify.
         void run(async () => {
           setMsg("Saving your take...");
           const res = await fetch(`/api/projects/${id}/voice/take?line=${n}&name=take.webm`, { method: "POST", headers: { "x-studio-token": token() }, body: blob });
           if (!res.ok) throw new Error((await res.json()).message);
           const { take } = await res.json();
-          setMsg(take.warn ?? "Saved. Listen to it below, or record the line again.");
+          setMsg(take.warn ?? (heard < 0.0005 ? "Saved (browser meter was quiet — play it back below to verify)." : "Saved. Listen to it below, or record the line again."));
           reload();
         });
       };
-      meter.start(stream, (p) => { heard = Math.max(heard, p); });
-      mr.start();
+      await meter.start(stream, (p) => { heard = Math.max(heard, p); });
+      mr.start(250);
       recording.current = true;
       setRec(mr);
     } catch {

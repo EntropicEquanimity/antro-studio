@@ -6,6 +6,7 @@ import { useLoad } from "./hooks";
 import { MediaPanel, RenderPanel, VideoJudgeButton } from "./extras";
 import { VoiceRecorder } from "./voice";
 import { GoStrip } from "./go";
+import { HelperSetup } from "./helper";
 import { Cockpit } from "./cockpit";
 import { ago, askFor, DOC_LABEL, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
@@ -285,6 +286,8 @@ export function Settings() {
           {!c.ok && <p className="muted">{c.help}</p>}
         </div>
       ))}
+      <h2>AI Helper</h2>
+      <HelperSetup />
       <h2>antro</h2>
       <div className="card">
         <p>{data.antro.connected ? `Connected to antro ${data.antro.version ?? ""}.` : `Not connected (${data.antro.error ?? "no token"}).`}</p>
