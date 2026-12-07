@@ -12,6 +12,7 @@ import { ProjectError } from "../projects/projects.js";
 import { loadWebAssets, type WebAssets } from "./assets.js";
 import { setupChecks } from "./setup.js";
 import { RenderJobs } from "./render-jobs.js";
+import { HelperRunner, detectHelpers, readHelperConfig, testHelper, toSafeConfig, writeHelperConfig } from "../helper/runner.js";
 import { saveUpload, UploadError } from "./upload.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -63,6 +64,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     await prepareTimeline(api, id);
     return api.render(id, quality, onProgress);
   });
+  const helper = new HelperRunner();
 
   let port = o.port ?? cfg.port;
   const allowedHosts = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -194,6 +196,18 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /update/mode": (await updater()).setMode(need(b, "mode") as any); return status();
       case "POST /quit": setTimeout(() => o.onQuit?.(), 300); return { ok: true };
       case "GET /status": return status();
+      case "GET /helper/config": return toSafeConfig(await readHelperConfig());
+      case "POST /helper/config": return writeHelperConfig({
+        mode: b.mode,
+        baseUrl: b.baseUrl !== undefined ? String(b.baseUrl) : undefined,
+        model: b.model !== undefined ? String(b.model) : undefined,
+        apiKey: b.apiKey !== undefined ? String(b.apiKey) : undefined,
+        cliBin: b.cliBin,
+      });
+      case "GET /helper/detect": return detectHelpers();
+      case "POST /helper/test": return testHelper();
+      case "GET /helper/status": return helper.status();
+      case "POST /helper/run": return helper.dispatch(studio, need(b, "prompt"), b.projectId ? String(b.projectId) : undefined);
       case "POST /antro/sync": return api.antroSync();
       case "POST /antro/token": writeAntroToken(String(b.token ?? "").trim() || undefined); return status();
       case "GET /meta": return { brands: Object.keys(cfg.brands), formats: ["short", "long", "carousel"], stages: cfg.stages, styles: api.styles() };

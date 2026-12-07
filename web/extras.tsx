@@ -8,33 +8,66 @@ import { Stars } from "./visuals";
 const token = () => document.querySelector<HTMLMetaElement>('meta[name="studio-token"]')?.content ?? "";
 const fileUrl = (p: string) => `/file/library/${p.split("/").map(encodeURIComponent).join("/")}`;
 
+const GROUPS_PER_PAGE = 3;
+const MEMBERS_PER_GROUP = 6;
+const FRAMES_PER_STRIP = 4;
+
 export function References() {
   const [q, setQ] = useState("");
+  const [groupLimit, setGroupLimit] = useState(GROUPS_PER_PAGE);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const { data, error } = useLoad<any[]>("/style-groups");
   const needle = q.trim().toLowerCase();
   const hit = (g: any) => !needle || [g.title, g.description ?? "", ...Object.values(g.facets ?? {}).flat(), ...g.members.map((m: any) => m.title)].join(" ").toLowerCase().includes(needle);
+  const filtered = (data ?? []).filter(hit);
+  const visible = filtered.slice(0, groupLimit);
   return (
     <>
       <h1>References</h1>
-      <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search styles and references" />
+      <div className="row" style={{ marginBottom: 12 }}>
+        <input className="grow" value={q} onChange={(e) => { setQ(e.target.value); setGroupLimit(GROUPS_PER_PAGE); }} placeholder="Search styles and references" />
+        {data && <span className="muted small">Showing {visible.length} of {filtered.length} style groups</span>}
+      </div>
       {!data ? <Loading error={error} /> : data.length === 0 ? <p className="empty">No references yet. Add one with <code>studio ref add &lt;link&gt;</code>.</p>
-        : data.filter(hit).map((g) => (
-          <section className="cluster" key={g.id || "loose"}>
-            <header>
-              <h3>{g.title}</h3>
-              <span className="muted">{g.count} {g.count === 1 ? "video" : "videos"}</span>
-              {g.avgRating != null && <span title="Average of your ratings"><Stars n={Math.round(g.avgRating)} /></span>}
-            </header>
-            {g.description && <p className="muted">{g.description}</p>}
-            {g.frames.length > 0 && <div className="strip" aria-label="Frames from this group">{g.frames.map((f: string) => <span key={f}><img loading="lazy" src={fileUrl(f)} alt="" /></span>)}</div>}
-            <div className="row wrap">{Object.entries(g.facets ?? {}).flatMap(([k, vs]) => (vs as string[]).map((v) => <span className="tag" key={`${k}:${v}`} title={k}>{v}</span>))}</div>
-            <div className="members">{g.members.map((m: any) => (
-              <a className="member" key={m.id} href={`#/reference/${m.id}`} title={m.title}>
-                {m.still ? <img loading="lazy" src={fileUrl(m.still)} alt="" /> : <span />}{m.title}<Stars n={m.rating} />
-              </a>
-            ))}</div>
-          </section>
-        ))}
+        : (
+          <>
+            {visible.map((g) => {
+              const key = g.id || "loose";
+              const showAll = Boolean(expanded[key]);
+              const shownMembers = showAll ? g.members : g.members.slice(0, MEMBERS_PER_GROUP);
+              const extra = g.members.length - shownMembers.length;
+              return (
+                <section className="cluster" key={key}>
+                  <header>
+                    <h3>{g.title}</h3>
+                    <span className="muted">{g.count} {g.count === 1 ? "video" : "videos"}</span>
+                    {g.avgRating != null && <span title="Average of your ratings"><Stars n={Math.round(g.avgRating)} /></span>}
+                  </header>
+                  {g.description && <p className="muted">{g.description}</p>}
+                  {g.frames.length > 0 && <div className="strip" aria-label="Frames from this group">{g.frames.slice(0, FRAMES_PER_STRIP).map((f: string) => <span key={f}><img loading="lazy" decoding="async" src={fileUrl(f)} alt="" /></span>)}</div>}
+                  <div className="row wrap">{Object.entries(g.facets ?? {}).flatMap(([k, vs]) => (vs as string[]).map((v) => <span className="tag" key={`${k}:${v}`} title={k}>{v}</span>))}</div>
+                  <div className="members">{shownMembers.map((m: any) => (
+                    <a className="member" key={m.id} href={`#/reference/${m.id}`} title={m.title}>
+                      {m.still ? <img loading="lazy" decoding="async" src={fileUrl(m.still)} alt="" /> : <span />}{m.title}<Stars n={m.rating} />
+                    </a>
+                  ))}</div>
+                  {extra > 0 && (
+                    <button className="btn small" style={{ marginTop: 8 }} onClick={() => setExpanded((e) => ({ ...e, [key]: true }))}>
+                      Show {extra} more {extra === 1 ? "reference" : "references"}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+            {filtered.length > visible.length && (
+              <div className="row" style={{ justifyContent: "center", margin: "16px 0" }}>
+                <button className="btn" onClick={() => setGroupLimit((n) => n + GROUPS_PER_PAGE)}>
+                  Show more styles ({filtered.length - visible.length} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
     </>
   );
 }
