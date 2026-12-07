@@ -30,7 +30,10 @@ function studio(iso = "2026-12-04T13:00:00Z") {
   for (const d of ["formats", "styles", "rubrics"]) cpSync(path.join(lib, d), path.join(home, "library", d), { recursive: true });
   let now = Date.parse(iso);
   const clock = { now: () => new Date((now += 1000)) }; // every call one second later, so events order
-  return compose(loadConfig(home), clock);
+  const cfg = loadConfig(home);
+  // Review-loop tests exercise autonomous judge revisions without pausing at intermediate preview renders.
+  cfg.brands.A.gates = { review: "pause" };
+  return compose(cfg, clock);
 }
 
 function judged(score: number, verdict: JudgeInput["verdict"], over: Record<string, number> = {}): JudgeInput {
@@ -86,11 +89,7 @@ async function atReview(s: ReturnType<typeof studio>) {
   const person = new StudioApi(s, "person");
   const { project } = await agent.projectNew({ title: "Wall jump", brand: "A", format: "short" });
   const id = project.id;
-  for (let k = 0; k < 4; k++) await agent.advance(id); // ideate, brief, research, script (pauses)
-  await person.advance(id); // approve script
-  await person.advance(id); // recorded
-  await agent.advance(id); // assemble -> preview
-  await agent.advance(id); // preview -> review
+  for (let k = 0; k < 7; k++) await agent.advance(id); // ideate -> brief -> research -> script -> record -> assemble -> preview -> review
   writeFileSync(path.join(s.projects.folder(id), "checks.json"), JSON.stringify({ pass: true, results: [] }));
   assert.equal((await agent.projectStatus(id)).stage?.name, "review");
   return { id, agent, person, judge: new StudioApi(s, "agent:judge") };
@@ -106,8 +105,8 @@ test("review loop: revise sends back with fixes, then pass waits at the gate, an
   assert.match(r1.project.notes[0], /judge round 1: revise.*\[P1 @6s\] cut to capture-02/);
   assert.ok(existsSync(path.join(s.projects.folder(id), "review.json")));
 
-  await agent.advance(id); // re-assembled
-  await agent.advance(id); // re-rendered preview
+  await agent.advance(id); // re-assembled -> preview
+  await agent.advance(id); // preview -> review
   await assert.rejects(agent.reviewSubmit(id, { ...judged(4, "pass"), scores: [] }), /missing score/);
   const r2 = await judge.reviewSubmit(id, judged(4, "pass"));
   assert.equal(r2.review.round, 2);
@@ -126,8 +125,8 @@ test("review loop: the third revise goes to the person", async () => {
   const { id, agent, judge, person } = await atReview(s);
   for (let round = 1; round <= 2; round++) {
     await judge.reviewSubmit(id, judged(2, "revise"));
-    await agent.advance(id);
-    await agent.advance(id);
+    await agent.advance(id); // assemble -> preview
+    await agent.advance(id); // preview -> review
   }
   const r3 = await judge.reviewSubmit(id, judged(2, "revise"));
   assert.equal(r3.review.verdict, "ask_person");
@@ -135,8 +134,8 @@ test("review loop: the third revise goes to the person", async () => {
   await person.sendBack(id, "assemble", "music is wrong");
   assert.deepEqual((await person.tasteStats())[0].agreed, 1); // judge failed it, person sent it back
   // the person's action starts a new cycle: the next review is round 1 again
-  await agent.advance(id);
-  await agent.advance(id);
+  await agent.advance(id); // assemble -> preview
+  await agent.advance(id); // preview -> review
   assert.equal((await judge.reviewSubmit(id, judged(4, "pass"))).review.round, 1);
   s.close();
 });

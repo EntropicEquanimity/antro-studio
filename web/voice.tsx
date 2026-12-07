@@ -69,6 +69,15 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
   const [busy, err, run] = useAction();
   const meter = useMeter();
   const recording = useRef(false);
+  const micTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const micStream = useRef<MediaStream | undefined>(undefined);
+
+  const clearMicPreview = () => {
+    if (micTimer.current) { clearTimeout(micTimer.current); micTimer.current = undefined; }
+    if (micStream.current) { micStream.current.getTracks().forEach((t) => t.stop()); micStream.current = undefined; }
+  };
+
+  useEffect(() => () => { clearMicPreview(); meter.stop(); }, []);
 
   const lines = data?.lines ?? [];
   const whole = mode === "whole" || lines.length === 0;
@@ -102,9 +111,11 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
       stream.getTracks().forEach((t) => t.stop());
       setMic(peak > 0.12 ? "The room is noisy. Close a window, turn off a fan, or move somewhere quieter." : peak < 0.0002 ? "Hearing nothing. Is the microphone muted or the wrong one chosen?" : "Quiet enough. Now say a sentence and watch the bar: it should reach about the middle.");
       // Keep the meter alive for a few seconds so the person can try their voice.
+      clearMicPreview();
       const s2 = await openMic();
+      micStream.current = s2;
       await meter.start(s2);
-      setTimeout(() => { meter.stop(); s2.getTracks().forEach((t) => t.stop()); }, 6000);
+      micTimer.current = setTimeout(() => { meter.stop(); clearMicPreview(); }, 6000);
     } catch {
       setMic(MIC_HELP);
     }
@@ -113,6 +124,8 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
   const [recN, setRecN] = useState<number>(); // which line is being recorded
   async function start(target: Line | undefined = line) {
     if (!target || recording.current) return;
+    clearMicPreview();
+    meter.stop();
     setMsg("");
     try {
       const stream = await openMic();

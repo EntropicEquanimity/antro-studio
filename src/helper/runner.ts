@@ -74,8 +74,17 @@ export async function readHelperConfig(): Promise<HelperConfig> {
   }
 }
 
+const VALID_MODES = new Set<HelperMode>(["none", "local", "api", "cli"]);
+const VALID_CLI_BINS = new Set(["claude", "codex", "agy"] as const);
+
 export async function writeHelperConfig(patch: Partial<HelperConfig>): Promise<SafeHelperConfig> {
   const prev = await readHelperConfig();
+  if (patch.mode !== undefined && !VALID_MODES.has(patch.mode)) {
+    throw new Error(`Invalid helper mode: ${String(patch.mode)}`);
+  }
+  if (patch.cliBin !== undefined && !VALID_CLI_BINS.has(patch.cliBin)) {
+    throw new Error(`Invalid CLI binary: ${String(patch.cliBin)}`);
+  }
   const next: HelperConfig = {
     mode: patch.mode ?? prev.mode,
     baseUrl: patch.baseUrl !== undefined ? patch.baseUrl.trim() : prev.baseUrl,
@@ -189,11 +198,16 @@ export async function testHelper(cfg?: HelperConfig): Promise<{ ok: boolean; lat
 const STUDIO_TOOLS = [
   { type: "function", function: { name: "project_status", description: "Read project status, files, and notes.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
   { type: "function", function: { name: "niche_get", description: "Read brand niche profile.", parameters: { type: "object", properties: { brand: { type: "string" } }, required: ["brand"] } } },
+  { type: "function", function: { name: "lib_search", description: "Search the shared library (music, sfx, footage, hook, style, reference).", parameters: { type: "object", properties: { kind: { type: "string" }, text: { type: "string" }, limit: { type: "number" } } } } },
+  { type: "function", function: { name: "doc_read", description: "Read a project doc (idea, brief, research, script, recording).", parameters: { type: "object", properties: { id: { type: "string" }, doc: { type: "string" } }, required: ["id", "doc"] } } },
   { type: "function", function: { name: "doc_write", description: "Write a project doc (idea, brief, research, script).", parameters: { type: "object", properties: { id: { type: "string" }, doc: { type: "string" }, text: { type: "string" } }, required: ["id", "doc", "text"] } } },
   { type: "function", function: { name: "script_check", description: "Run hard checks on script.md.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
   { type: "function", function: { name: "recording_sheet", description: "Generate recording.md and recording.html from script.md.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
-  { type: "function", function: { name: "go_step", description: "Mark a Go step running, done, or skipped.", parameters: { type: "object", properties: { id: { type: "string" }, key: { type: "string" }, status: { type: "string" }, note: { type: "string" } }, required: ["id", "key", "status"] } } },
+  { type: "function", function: { name: "media_add", description: "Copy media files into the project (role: voice or capture).", parameters: { type: "object", properties: { id: { type: "string" }, files: { type: "array", items: { type: "string" } }, role: { type: "string", enum: ["voice", "capture"] } }, required: ["id", "files", "role"] } } },
+  { type: "function", function: { name: "go_get", description: "Read Go job steps and rough-preview check status.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
+  { type: "function", function: { name: "go_step", description: "Mark a Go step pending, done, or skipped.", parameters: { type: "object", properties: { id: { type: "string" }, key: { type: "string" }, status: { type: "string", enum: ["pending", "done", "skipped"] }, note: { type: "string" } }, required: ["id", "key", "status"] } } },
   { type: "function", function: { name: "assemble_rough", description: "Assemble a rough preview timeline from script.md + clips.", parameters: { type: "object", properties: { id: { type: "string" }, style: { type: "string" } }, required: ["id"] } } },
+  { type: "function", function: { name: "assemble", description: "Assemble final timeline from script.md, voice, and clips.", parameters: { type: "object", properties: { id: { type: "string" }, style: { type: "string" } }, required: ["id"] } } },
   { type: "function", function: { name: "render", description: "Render preview or final MP4.", parameters: { type: "object", properties: { id: { type: "string" }, quality: { type: "string", enum: ["preview", "final"] } }, required: ["id", "quality"] } } },
   { type: "function", function: { name: "go_ready_for_check", description: "Flag the rough preview as ready for the person to check.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
 ];
@@ -233,13 +247,29 @@ export class HelperRunner {
 
   private async runCli(studio: Studio, cfg: HelperConfig, prompt: string) {
     const bin = cfg.cliBin!;
-    const args = bin === "claude" ? ["-p", prompt] : [prompt];
+    if (!VALID_CLI_BINS.has(bin)) {
+      this.job.state = "failed";
+      this.job.finishedAt = new Date().toISOString();
+      this.job.error = `Unsupported CLI binary: ${bin}`;
+      return;
+    }
+    // Pass the prompt over stdin (never in shell argv) and force agent actor env vars.
+    const args = bin === "claude" ? ["-p"] : bin === "codex" ? ["exec", "-"] : [];
     try {
       const child = spawn(bin, args, {
         cwd: studio.config.home,
-        env: { ...process.env, STUDIO_HOME: studio.config.home },
+        env: { ...process.env, STUDIO_HOME: studio.config.home, STUDIO_ACTOR: "agent:helper", CLAUDECODE: "1" },
         shell: process.platform === "win32",
+        stdio: ["pipe", "pipe", "pipe"],
       });
+      child.on("error", (err) => {
+        this.job.state = "failed";
+        this.job.finishedAt = new Date().toISOString();
+        this.job.error = `Failed to start ${bin}: ${err.message}`;
+        this.log(this.job.error);
+      });
+      child.stdin.write(prompt);
+      child.stdin.end();
       child.stdout.on("data", (d) => {
         for (const line of String(d).split(/\r?\n/).filter(Boolean)) this.log(line.slice(0, 240));
       });
@@ -248,6 +278,7 @@ export class HelperRunner {
       });
       child.on("close", (code) => {
         this.job.finishedAt = new Date().toISOString();
+        if (this.job.state === "failed") return;
         if (code === 0) {
           this.job.state = "done";
           this.job.summary = `${bin} finished cleanly.`;
@@ -339,11 +370,16 @@ async function executeStudioTool(api: StudioApi, name: string, a: any): Promise<
   switch (name) {
     case "project_status": return api.projectStatus(a.id);
     case "niche_get": return api.nicheGet(a.brand);
+    case "lib_search": return api.libSearch({ kind: a.kind, text: a.text, limit: a.limit ?? 20 });
+    case "doc_read": return api.docRead(a.id, a.doc);
     case "doc_write": return api.docWrite(a.id, a.doc, a.text);
     case "script_check": return api.scriptCheck(a.id);
     case "recording_sheet": return api.recordSheet(a.id);
+    case "media_add": return api.mediaAdd(a.id, a.files, a.role);
+    case "go_get": return api.goGet(a.id);
     case "go_step": return api.goStep(a.id, a.key, a.status, a.note);
     case "assemble_rough": return api.assembleRough(a.id, { style: a.style });
+    case "assemble": return api.assemble(a.id, { style: a.style });
     case "render": return api.render(a.id, a.quality ?? "preview");
     case "go_ready_for_check": return api.goReadyForCheck(a.id);
     default: throw new Error(`Unknown helper tool: ${name}`);

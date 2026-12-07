@@ -374,7 +374,7 @@ export class StudioApi {
     let id = i.project;
     if (!id) {
       // Never make a second project for a draft that is already there: same title and brand, no Go job yet.
-      const same = (await this.s.projects.list()).filter((x) => x.brand === i.brand && x.title.trim().toLowerCase() === i.topic.trim().toLowerCase() && this.s.projects.current(x));
+      const same = (await this.s.projects.list()).filter((x) => !x.cancelledAt && x.brand === i.brand && x.title.trim().toLowerCase() === i.topic.trim().toLowerCase() && this.s.projects.current(x));
       for (const x of same) {
         if (!(await readJob(this.s.projects.folder(x.id)))) id = x.id;
         else throw new ProjectError("already_go", `"${i.topic}" is already running as project ${x.id}; open that one instead of starting it again`);
@@ -812,11 +812,12 @@ export class StudioApi {
     shotId: string,
     note: { atMs: number; bbox?: [number, number, number, number]; text: string },
   ): Promise<{ file: string; note: ScreeningNote }> {
-    await this.s.projects.get(id);
-    const now = this.s.clock.now().toISOString();
+    await this.guard(id);
+    const nowDate = this.s.clock.now();
+    const now = nowDate.toISOString();
     const cur = await this.storyboards().readOverrides(id, now);
     const full: ScreeningNote = {
-      id: `note_${Date.now().toString(36)}`,
+      id: `note_${nowDate.getTime().toString(36)}`,
       atMs: note.atMs,
       ...(note.bbox ? { bbox: note.bbox } : {}),
       text: note.text,
@@ -881,15 +882,27 @@ export class StudioApi {
     const edl = exportTimelineToEdl(t);
     const file = path.join(this.s.projects.folder(id), "renders", `${id}.edl`);
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, edl, "utf8");
+    await fs.writeFile(`${file}.tmp`, edl, "utf8");
+    await fs.rename(`${file}.tmp`, file);
     return { file, events: t.video.length };
   }
 
-  /** Run local Qwen4 (or configured OpenAI-compatible VLM) layout critique on a rendered keyframe PNG. */
+  /** Run local Qwen4 (or configured OpenAI-compatible VLM) layout critique on a rendered keyframe PNG inside studio dirs. */
   async vlmCritiqueFrame(imagePath: string, rubricPrompt: string): Promise<FrameCritique> {
+    const ext = path.extname(imagePath).toLowerCase();
+    if (![".png", ".jpg", ".jpeg", ".webp"].includes(ext)) {
+      throw new ProjectError("bad_path", "vlm_critique_frame only accepts .png, .jpg, .jpeg, or .webp files");
+    }
+    const resolved = path.resolve(imagePath);
+    const allowedRoots = [this.s.config.projectsDir, this.s.config.libraryDir, defaultProvidersConfig().entro.repoDir]
+      .filter(Boolean)
+      .map((r) => path.resolve(r));
+    if (!allowedRoots.some((root) => resolved.startsWith(root + path.sep))) {
+      throw new ProjectError("bad_path", "imagePath must live inside the studio projects/library directory or ENTRO_REPO_DIR");
+    }
     const cfg = defaultProvidersConfig().llm;
     const vlm = new OpenAiCompatProvider(cfg);
-    return vlm.critiqueFrame(imagePath, rubricPrompt);
+    return vlm.critiqueFrame(resolved, rubricPrompt);
   }
 
   /** Everything the video page shows: shots with frames, lanes, caption lines, waveform, checks, edit history. */
@@ -1401,6 +1414,7 @@ export class StudioApi {
   private async guard(id: string): Promise<Project> {
     const p = await this.s.projects.get(id);
     if (this.person) return p;
+    if (p.cancelledAt) throw new ProjectError("cancelled", "this project was cancelled by the person");
     if (p.lockedBy) throw new ProjectError("locked", "the person has taken over this project");
     const cur = this.s.projects.current(p);
     // A Go project waits at "record" for the person's voice, but the helper still builds the rough preview meanwhile.

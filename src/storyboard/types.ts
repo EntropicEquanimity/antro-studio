@@ -166,7 +166,7 @@ export const shotSourceSchema = z.object({
 });
 
 export const shotSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "shot id must be 1-64 alphanumeric, dash, or underscore characters"),
   sceneId: z.string().min(1),
   order: z.number().int().nonnegative(),
   narration: z.string().optional(),
