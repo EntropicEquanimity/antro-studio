@@ -20,7 +20,14 @@ import { gameActivity } from "../sources/gamedev.js";
 import { voiceLines, type VoiceLine } from "../voice/voice.js";
 import { tmpdir } from "node:os";
 import { parseLanguage } from "../i18n/language.js";
-import { listStyles, loadFormat } from "../styles/styles.js";
+import { listStyles, loadFormat, loadStyle, renderStyle } from "../styles/styles.js";
+import { addScreeningNote, compileStoryboardToTimeline, mergeShotOverride } from "../storyboard/compile.js";
+import { exportTimelineToEdl } from "../storyboard/edl.js";
+import { createEmptyStoryboard, StoryboardStore } from "../storyboard/store.js";
+import type { ScreeningNote, ShotOverride, Storyboard, TimelineOverrides } from "../storyboard/types.js";
+import { EntroShotProvider } from "../providers/entro.js";
+import { OpenAiCompatProvider } from "../providers/openai-compat.js";
+import { defaultProvidersConfig, type FrameCritique } from "../providers/types.js";
 import type { Verdict } from "../references/references.js";
 import type { Timeline } from "../timeline/types.js";
 import { applyOp, EditError, type EditOp } from "../timeline/ops.js";
@@ -690,6 +697,130 @@ export class StudioApi {
     await fs.writeFile(`${file}.tmp`, JSON.stringify({ ...t, project: id }, null, 2) + "\n", "utf8");
     await fs.rename(`${file}.tmp`, file);
     return { file };
+  }
+
+  // ------------------------------------------------------------ storyboard & non-destructive overrides
+
+  private storyboards(): StoryboardStore {
+    return new StoryboardStore((id) => this.s.projects.folder(id));
+  }
+
+  async storyboardGet(id: string): Promise<Storyboard> {
+    const p = await this.s.projects.get(id);
+    const existing = await this.storyboards().readStoryboard(id);
+    if (existing) return existing;
+    return createEmptyStoryboard(id, p.format === "long" ? "long" : "short", this.s.clock.now().toISOString());
+  }
+
+  async storyboardPut(id: string, sb: Storyboard): Promise<{ file: string; scenes: number; shots: number }> {
+    await this.guard(id);
+    const now = this.s.clock.now().toISOString();
+    const file = await this.storyboards().writeStoryboard(id, { ...sb, project: id, updatedAt: now });
+    const shots = sb.scenes.reduce((acc, sc) => acc + sc.shots.length, 0);
+    return { file, scenes: sb.scenes.length, shots };
+  }
+
+  async overridesGet(id: string): Promise<TimelineOverrides> {
+    await this.s.projects.get(id);
+    return this.storyboards().readOverrides(id, this.s.clock.now().toISOString());
+  }
+
+  async overrideSetShot(
+    id: string,
+    shotId: string,
+    patch: Partial<Omit<ShotOverride, "shotId">>,
+  ): Promise<{ file: string; override: ShotOverride }> {
+    await this.guard(id);
+    const now = this.s.clock.now().toISOString();
+    const cur = await this.storyboards().readOverrides(id, now);
+    const next = mergeShotOverride(cur, shotId, patch, now);
+    const file = await this.storyboards().writeOverrides(id, next);
+    return { file, override: next.shots[shotId] };
+  }
+
+  async screeningNoteAdd(
+    id: string,
+    shotId: string,
+    note: { atMs: number; bbox?: [number, number, number, number]; text: string },
+  ): Promise<{ file: string; note: ScreeningNote }> {
+    await this.s.projects.get(id);
+    const now = this.s.clock.now().toISOString();
+    const cur = await this.storyboards().readOverrides(id, now);
+    const full: ScreeningNote = {
+      id: `note_${Date.now().toString(36)}`,
+      atMs: note.atMs,
+      ...(note.bbox ? { bbox: note.bbox } : {}),
+      text: note.text,
+      author: this.actor,
+      createdAt: now,
+    };
+    const next = addScreeningNote(cur, shotId, full, now);
+    const file = await this.storyboards().writeOverrides(id, next);
+    return { file, note: full };
+  }
+
+  /** Compile storyboard.json + non-destructive overrides.json -> timeline.json. */
+  async storyboardCompile(id: string, o: { style?: string; title?: string } = {}): Promise<Timeline> {
+    await this.guard(id);
+    const p = await this.s.projects.get(id);
+    const sb = await this.storyboards().readStoryboard(id);
+    if (!sb) throw new ProjectError("no_storyboard", `no storyboard.json for project ${id}`);
+    const overrides = await this.storyboards().readOverrides(id, this.s.clock.now().toISOString());
+    const format = loadFormat(this.s.config.libraryDir, sb.format);
+    const style = loadStyle(this.s.config.libraryDir, o.style ?? p.style ?? "devlog-punchy");
+    const timeline = compileStoryboardToTimeline({
+      storyboard: sb,
+      overrides,
+      format,
+      style: renderStyle(style, format, p.language),
+      title: o.title,
+      titleDurationMs: style.title.durationMs,
+    });
+    const file = path.join(this.s.projects.folder(id), "timeline.json");
+    await fs.writeFile(`${file}.tmp`, JSON.stringify(timeline, null, 2) + "\n", "utf8");
+    await fs.rename(`${file}.tmp`, file);
+    return timeline;
+  }
+
+  /** Render one `kind: "entro"` shot via Entro.Video and update storyboard.json (leaving overrides.json intact). */
+  async shotRenderEntro(id: string, shotId: string, o: { backend?: "auto" | "webgpu" | "null" } = {}): Promise<{ shotId: string; src: string; outputPath: string }> {
+    await this.guard(id);
+    const sb = await this.storyboards().readStoryboard(id);
+    if (!sb) throw new ProjectError("no_storyboard", `no storyboard.json for project ${id}`);
+    const shot = sb.scenes.flatMap((sc) => sc.shots).find((sh) => sh.id === shotId);
+    if (!shot) throw new ProjectError("not_found", `no shot ${shotId} in storyboard`);
+    const format = loadFormat(this.s.config.libraryDir, sb.format);
+    const cfg = defaultProvidersConfig().entro;
+    const provider = new EntroShotProvider({ ...cfg, ...(o.backend ? { backend: o.backend } : {}) });
+    const res = await provider.renderShot(shot, {
+      projectId: id,
+      projectDir: this.s.projects.folder(id),
+      shotDir: this.storyboards().shotDir(id, shotId),
+      width: format.width,
+      height: format.height,
+      fps: format.fps,
+    });
+    shot.source = { ...shot.source, kind: "entro", src: res.src };
+    shot.status = "ready";
+    await this.storyboards().writeStoryboard(id, { ...sb, updatedAt: this.s.clock.now().toISOString() });
+    return { shotId, src: res.src, outputPath: res.outputPath };
+  }
+
+  /** Export timeline.json to a CMX 3600 EDL file for DaVinci Resolve / Premiere Pro. */
+  async storyboardExportEdl(id: string): Promise<{ file: string; events: number }> {
+    const t = await this.timelineGet(id);
+    const edl = exportTimelineToEdl(t);
+    const file = path.join(this.s.projects.folder(id), "renders", `${id}.edl`);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, edl, "utf8");
+    return { file, events: t.video.length };
+  }
+
+  /** Run local Qwen4 (or configured OpenAI-compatible VLM) layout critique on a rendered keyframe PNG. */
+  async vlmCritiqueFrame(imagePath: string, rubricPrompt: string): Promise<FrameCritique> {
+    const cfg = defaultProvidersConfig().llm;
+    const vlm = new OpenAiCompatProvider(cfg);
+    return vlm.critiqueFrame(imagePath, rubricPrompt);
   }
 
   /** Everything the video page shows: shots with frames, lanes, caption lines, waveform, checks, edit history. */
