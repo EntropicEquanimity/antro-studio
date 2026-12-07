@@ -100,6 +100,11 @@ export class AntroLink {
     await fs.rename(`${f}.tmp`, f);
   }
 
+  /** Brands (with creative/channel profiles) from antro; returns [] if offline. */
+  async brands(): Promise<AntroBrand[]> {
+    return this.d.antro.brands().catch(() => []);
+  }
+
   /** Connection check plus how studio brands map to antro brands and accounts. */
   async status() {
     const url = this.d.config.antro.url;
