@@ -145,6 +145,47 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("timeline_put", "Replace timeline.json with an edited version (same shape as timeline_get).", {
     id: projectId, timeline: z.record(z.string(), z.unknown()),
   }, (a) => api.timelinePut(a.id, a.timeline as any));
+  tool("storyboard_get", "Read storyboard.json (characters, scenes, shots) or an empty scaffold if none exists yet.", {
+    id: projectId,
+  }, (a) => api.storyboardGet(a.id));
+  tool("storyboard_put", "Write storyboard.json and create isolated shots/<shotId>/ directories. Does not touch overrides.json.", {
+    id: projectId, storyboard: z.record(z.string(), z.unknown()),
+  }, (a) => api.storyboardPut(a.id, a.storyboard as any));
+  tool("overrides_get", "Read non-destructive overrides.json (per-shot trims, drops, caption patches, color, screening notes).", {
+    id: projectId,
+  }, (a) => api.overridesGet(a.id));
+  tool("override_set_shot", "Set non-destructive overrides for one shot without mutating storyboard.json.", {
+    id: projectId,
+    shotId: z.string(),
+    patch: z.record(z.string(), z.unknown()),
+  }, (a) => api.overrideSetShot(a.id, a.shotId, a.patch as any));
+  tool("screening_note_add", "Pin a spatial/temporal screening feedback note (timestamp + optional [x,y,w,h] bbox) to a shot.", {
+    id: projectId,
+    shotId: z.string(),
+    atMs: z.number().nonnegative(),
+    bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+    text: z.string().min(1),
+  }, (a) => api.screeningNoteAdd(a.id, a.shotId, { atMs: a.atMs, bbox: a.bbox, text: a.text }));
+  tool("storyboard_compile", "Compile storyboard.json + overrides.json into timeline.json while preserving all human overrides.", {
+    id: projectId,
+    style: z.string().optional(),
+    title: z.string().optional(),
+  }, async (a) => {
+    const t = await api.storyboardCompile(a.id, a);
+    return { durationMs: t.durationMs, videoClips: t.video.length, voiceClips: t.voice.length, captionWords: t.captions.length };
+  });
+  tool("shot_render_entro", "Render one Entro Code2Video shot into projects/<id>/shots/<shotId>/render.mp4 and update storyboard.json.", {
+    id: projectId,
+    shotId: z.string(),
+    backend: z.enum(["auto", "webgpu", "null"]).optional(),
+  }, (a) => api.shotRenderEntro(a.id, a.shotId, { backend: a.backend }));
+  tool("storyboard_export_edl", "Export timeline.json to a CMX 3600 EDL file for DaVinci Resolve / Premiere Pro.", {
+    id: projectId,
+  }, (a) => api.storyboardExportEdl(a.id));
+  tool("vlm_critique_frame", "Send a rendered keyframe (ideally a 6x6 Visual Anchor Grid PNG) to local Qwen4 VLM for layout/framing critique.", {
+    imagePath: z.string(),
+    rubricPrompt: z.string().default("Inspect this frame for text overlaps, clipping, readability, and 3D framing. Cite grid cells A1-F6."),
+  }, (a) => api.vlmCritiqueFrame(a.imagePath, a.rubricPrompt));
   tool("render", "Render the timeline (preview: half size; final: full size) and run the hard checks. A passing preview finishes the Preview stage. Takes minutes.", {
     id: projectId, quality: z.enum(["preview", "final"]).default("preview"),
   }, async (a, extra) => {

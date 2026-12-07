@@ -16,6 +16,8 @@ export interface CaptionWord {
 }
 
 export interface VideoClip {
+  /** Optional stable shot id from storyboard.json (for non-destructive overrides & single-shot regen). */
+  shotId?: string;
   src: string;
   assetId?: string;
   atMs: number;
@@ -25,6 +27,8 @@ export interface VideoClip {
 }
 
 export interface AudioClip {
+  /** Optional stable shot id from storyboard.json. */
+  shotId?: string;
   src: string;
   assetId?: string;
   atMs: number;
