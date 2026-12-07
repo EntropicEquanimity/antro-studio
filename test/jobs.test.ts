@@ -49,7 +49,9 @@ test("go: a helper cannot approve its own check or run past it; the person can d
   cpSync(path.join(repo, "studio.yaml"), path.join(home, "studio.yaml"));
   cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
   cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
-  const s = compose(loadConfig(home), fixedClock("2026-12-05T10:00:00Z"));
+  const cfg = loadConfig(home);
+  cfg.brands.A.gates = { script: "pause", review: "pause" };
+  const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
   const person = new StudioApi(s, "person");
   const agent = new StudioApi(s, "agent:claude");
 
@@ -72,7 +74,9 @@ test("go: an existing draft waiting at the script gate enters Go, and a second s
   cpSync(path.join(repo, "studio.yaml"), path.join(home, "studio.yaml"));
   cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
   cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
-  const s = compose(loadConfig(home), fixedClock("2026-12-05T10:00:00Z"));
+  const cfg = loadConfig(home);
+  cfg.brands.A.gates = { script: "pause", review: "pause" };
+  const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
   const agent = new StudioApi(s, "agent:claude");
   const p = await agent.projectNew({ title: "the wall snap", brand: "A", format: "short" });
   for (let i = 0; i < 6; i++) {

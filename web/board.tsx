@@ -8,7 +8,7 @@ import { askFor, FORMAT_LABEL, mmss, stageLabel } from "./words";
 
 export interface Card {
   id: string; title: string; brand: string; format: string; stage: string;
-  holder: "agent" | "idle" | "person" | "person_editing" | "done"; needsPerson: boolean;
+  holder: "agent" | "idle" | "person" | "person_editing" | "done"; needsPerson: boolean; askLabel?: string;
   poster?: string; durationMs?: number; score?: number; verdict?: string; notes: string[]; updatedAt?: string;
 }
 interface BoardData { columns: { name: string; title: string }[]; cards: Card[] }
@@ -31,7 +31,7 @@ export function Poster({ c, wide }: { c: Card; wide?: boolean }) {
 }
 
 function Who({ c }: { c: Card }) {
-  return <span className={`who ${c.holder}`}><i className={`dot ${c.holder}`} />{HOLDER[c.holder]}</span>;
+  return <span className={`who ${c.holder}`}><i className={`dot ${c.holder}`} />{c.askLabel ?? HOLDER[c.holder]}</span>;
 }
 
 function useCards(): { data?: BoardData; error?: string; reload: () => void; cards: Card[] } {
@@ -53,7 +53,7 @@ function NeedCard({ c, done }: { c: Card; done: () => void }) {
       <a href={`#/project/${c.id}`} className="needposter"><Poster c={c} /></a>
       <div className="needbody">
         <a href={`#/project/${c.id}`}><strong>{c.title}</strong></a> <small className="muted">#{c.id.slice(-4)}</small>
-        <p className="muted">{ask.title}.{c.score != null && ` Quality score ${c.score.toFixed(1)} of 5.`}</p>
+        <p className="muted">{c.askLabel ?? ask.title}.{c.score != null && ` Quality score ${c.score.toFixed(1)} of 5.`}</p>
         {c.notes.length > 0 && <p className="muted small">Last note: {c.notes.at(-1)}</p>}
         {back ? (
           <div className="form">
@@ -62,6 +62,15 @@ function NeedCard({ c, done }: { c: Card; done: () => void }) {
               <button className="btn" disabled={busy || !note.trim()} onClick={() => run(() => post(`/projects/${c.id}/send-back`, { stage: target, note }))}>Send back</button>
               <button className="btn small" onClick={() => setBack(false)}>Cancel</button>
             </div>
+          </div>
+        ) : c.stage === "record" ? (
+          <div className="row wrap">
+            <a className="btn primary" href={`#/project/${c.id}/recording`}>Record voiceover →</a>
+            <a className="btn small" href={`#/project/${c.id}`}>Open</a>
+          </div>
+        ) : c.stage === "preview" && c.askLabel ? (
+          <div className="row wrap">
+            <a className="btn primary" href={`#/project/${c.id}/video`}>Check rough preview →</a>
           </div>
         ) : (
           <div className="row wrap">

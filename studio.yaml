@@ -10,12 +10,12 @@ maxReviseRounds: 3         # judge revise rounds before asking the person
 
 brands:
   A:                       # game dev progress and advertising
-    gates: { script: pause, review: pause }
+    gates: { preview: pause, review: pause }
     language: en           # default for new projects: en, es, zh (Traditional), zh-Hans
     # antro: Brand A       # antro brand to hand off to (name or id); default: the brand's name
     # accounts: []         # only these antro accounts; default: all that take the format
   B:                       # interesting topics
-    gates: { script: pause, review: pause }
+    gates: { preview: pause, review: pause }
     language: en
 
 whisper:                   # speech to text (whisper.cpp; installs itself into .tools on first use)

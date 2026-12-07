@@ -98,7 +98,7 @@ test("agents: gates, take over, licences and the person's powers", async () => {
   const person = new StudioApi(s, "person");
   const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
   const id = project.id;
-  for (let i = 0; i < 3; i++) await agent.advance(id); // ideate, brief, research
+  for (let i = 0; i < 6; i++) await agent.advance(id); // ideate, brief, research, script, record, assemble -> preview
   await agent.docWrite(id, "script", SCRIPT);
   assert.equal((await agent.scriptCheck(id)).pass, true);
   await agent.recordSheet(id);
@@ -106,14 +106,14 @@ test("agents: gates, take over, licences and the person's powers", async () => {
 
   const paused = await agent.advance(id);
   assert.equal(paused.waitingForPerson, true);
-  assert.equal(paused.stage?.name, "script");
+  assert.equal(paused.stage?.name, "preview");
   await assert.rejects(agent.advance(id), /waiting for the person/);
   await assert.rejects(agent.docWrite(id, "script", "sneaky"), /waiting for the person/);
   await assert.rejects(agent.sendBack(id, "brief", "redo"), /waiting for the person/);
 
-  await person.sendBack(id, "script", "hook is too slow");
+  await person.sendBack(id, "preview", "hook is too slow");
   const back = await agent.projectStatus(id);
-  assert.equal(back.stage?.name, "script");
+  assert.equal(back.stage?.name, "preview");
   assert.deepEqual(back.notes, ["person: hook is too slow"]);
 
   await assert.rejects(agent.takeOver(id), /only the person/);
@@ -123,10 +123,10 @@ test("agents: gates, take over, licences and the person's powers", async () => {
   await person.handBack(id);
   await agent.docWrite(id, "script", SCRIPT);
 
-  await agent.advance(id); // pauses at the gate again
-  const rec = await person.advance(id, "looks good");
-  assert.equal(rec.stage?.name, "record");
-  const waiting = await agent.advance(id);
+  await agent.advance(id); // pauses at the preview gate again
+  const rev = await person.advance(id, "looks good");
+  assert.equal(rev.stage?.name, "review");
+  const waiting = await agent.advance(id); // pauses at the final review gate
   assert.equal(waiting.waitingForPerson, true);
   assert.equal((await person.projectList({ waiting: true })).length, 1);
   s.close();
@@ -156,11 +156,14 @@ test("mcp: the server lists the tools and acts as an agent", async () => {
   assert.equal(idea.data.createdBy, "agent:mcp");
   const p = await call("idea_promote", { id: idea.data.id });
   const id = p.data.project.id;
-  await call("project_advance", { id });
-  await call("project_advance", { id });
+  await call("project_advance", { id }); // brief
+  await call("project_advance", { id }); // research
   await call("doc_write", { id, doc: "script", text: SCRIPT });
   assert.equal((await call("script_check", { id })).data.pass, true);
-  const gate = await call("project_advance", { id });
+  await call("project_advance", { id }); // script
+  await call("project_advance", { id }); // record
+  await call("project_advance", { id }); // assemble
+  const gate = await call("project_advance", { id }); // pauses at preview gate
   assert.equal(gate.data.waitingForPerson, true);
   const refused = await call("project_advance", { id });
   assert.equal(refused.error, true);

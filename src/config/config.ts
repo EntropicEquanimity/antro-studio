@@ -104,7 +104,7 @@ export const DEFAULT_STAGES: StageDef[] = [
   { name: "brief", title: "Brief", doneBy: "agent" },
   { name: "research", title: "Research", doneBy: "agent" },
   { name: "script", title: "Script", doneBy: "agent" },
-  { name: "record", title: "Record and capture", doneBy: "person", skipFor: ["carousel"] },
+  { name: "record", title: "Record and capture", doneBy: "agent", skipFor: ["carousel"] },
   { name: "assemble", title: "Assemble", doneBy: "agent" },
   { name: "preview", title: "Preview", doneBy: "studio" },
   { name: "review", title: "Review", doneBy: "agent" },
@@ -112,7 +112,7 @@ export const DEFAULT_STAGES: StageDef[] = [
   { name: "handoff", title: "Hand off", doneBy: "agent" },
 ];
 
-const DEFAULT_GATES: Record<string, Gate> = { script: "pause", review: "pause" }; // spec Q4
+const DEFAULT_GATES: Record<string, Gate> = { preview: "pause", review: "pause" }; // only pause at rough preview & final review before handoff
 
 export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Config {
   const home = findHome(path.resolve(start));

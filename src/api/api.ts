@@ -47,6 +47,8 @@ export interface BoardCard {
   stage: string;
   holder: "agent" | "idle" | "person" | "person_editing" | "done";
   needsPerson: boolean;
+  /** Short plain-words reason the video is waiting for the person (e.g. "Record your voiceover", "Check the rough preview"). */
+  askLabel?: string;
   /** File inside the project folder, served at /file/project/<id>/poster.jpg. */
   poster?: string;
   durationMs?: number;
@@ -502,11 +504,38 @@ export class StudioApi {
       if (o.brand && p.brand !== o.brand) continue;
       const poster = await this.poster(p.id).catch((): PosterInfo => ({}));
       const last = (await this.reviews(p.id).catch(() => [])).at(-1);
+      let stage = v.stage?.name ?? "done";
       const finished = !v.stage;
-      const holder: BoardCard["holder"] = finished ? "done" : p.lockedBy ? "person_editing" : v.waitingForPerson || this.s.config.stages.find((d) => d.name === v.stage!.name)?.doneBy === "person" ? "person" : this.stale(p) ? "idle" : "agent";
+      let holder: BoardCard["holder"] = finished ? "done" : p.lockedBy ? "person_editing" : v.waitingForPerson || this.s.config.stages.find((d) => d.name === v.stage!.name)?.doneBy === "person" ? "person" : this.stale(p) ? "idle" : "agent";
+      let needsPerson = v.waitingForPerson;
+      let askLabel: string | undefined;
+
+      // Sync Go jobs so Home / Videos reflects real progress (rough preview check, VO needed, final approval).
+      if (p.go && !p.lockedBy) {
+        const job = await this.jobLoad(p.id).catch(() => undefined);
+        if (job) {
+          const done = (k: StepKey) => job.steps.find((st) => st.key === k)?.status === "done";
+          const next = nextStep(job);
+          if (done("handoff")) {
+            stage = "done"; holder = "done"; needsPerson = false;
+          } else if (job.check.status === "waiting") {
+            stage = "preview"; holder = "person"; needsPerson = true; askLabel = "Check the rough preview";
+          } else if (job.check.status === "approved" && !done("voice")) {
+            stage = "record"; holder = "person"; needsPerson = true; askLabel = "Record your voiceover";
+          } else if (done("final") && !done("handoff")) {
+            stage = "review"; holder = "person"; needsPerson = true; askLabel = "Approve final video before sending to antro";
+          } else {
+            const map: Record<string, string> = { research: "research", script: "script", clips: "assemble", rough: "preview", voice: "record", final: "assemble", handoff: "handoff" };
+            stage = (next && map[next.key]) || stage;
+            holder = this.stale(p) ? "idle" : "agent";
+            needsPerson = false;
+          }
+        }
+      }
+
       cards.push({
         id: p.id, title: p.title, brand: p.brand, format: p.format, language: p.language,
-        stage: v.stage?.name ?? "done", holder, needsPerson: v.waitingForPerson,
+        stage, holder, needsPerson, ...(askLabel ? { askLabel } : {}),
         poster: poster.file ? `poster.jpg` : undefined, durationMs: poster.durationMs,
         score: last ? Number(last.weighted) : undefined, verdict: last?.verdict, notes: v.notes,
         updatedAt: p.events.at(-1)?.at,
