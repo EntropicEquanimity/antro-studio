@@ -183,15 +183,21 @@ function Actions({ d, reload }: { d: any; reload: () => void }) {
   const cur = d.stage;
   const locked = Boolean(p.lockedBy);
   const stages = p.stages.filter((s: any) => ["script", "record", "assemble"].includes(s.name) && s.status !== "skipped");
+  const showAdvance = Boolean(cur && (d.waitingForPerson || locked) && (!p.go || locked));
   return (
     <div className="card actions">
-      {cur && <p><strong>{askFor(cur.name, cur.status).title}</strong>{d.waitingForPerson && <><br /><span className="muted">{askFor(cur.name, cur.status).action}</span></>}</p>}
+      {!p.go && cur && (
+        <p>
+          <strong>{d.waitingForPerson ? askFor(cur.name, cur.status).title : locked ? `Editing ${stageLabel(cur.name)} yourself` : `Helper is handling ${stageLabel(cur.name)}`}</strong>
+          {d.waitingForPerson && <><br /><span className="muted">{askFor(cur.name, cur.status).action}</span></>}
+        </p>
+      )}
       {d.notes.length > 0 && <p className="muted">Notes so far: {d.notes.join(" / ")}</p>}
       <div className="row wrap">
-        {cur && <button className="btn primary" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/advance`))}>
+        {showAdvance && <button className="btn primary" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/advance`))}>
           {d.waitingForPerson ? "Looks good, continue" : "Move to the next step"}
         </button>}
-        <button className="btn" disabled={busy} onClick={() => setBack(!back)}>Send back with a note</button>
+        {(!p.go || locked) && <button className="btn" disabled={busy} onClick={() => setBack(!back)}>Send back with a note</button>}
         {locked
           ? <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/hand-back`))}>Let helpers continue</button>
           : <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/take-over`))} title="Pauses helpers so you can edit by hand">I'll do it myself</button>}
@@ -225,7 +231,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
       <h1>{p.title}</h1>
       <div className="row"><span className="tag">Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span>{p.language && <span className="tag">{p.language}</span>}</div>
       <GoStrip id={id} onChange={reload} />
-      <Steps project={p} />
+      {!p.go && <Steps project={p} />}
       <Actions d={data} reload={reload} />
       {data.antro && <p className="muted">Sent to antro: {(data.antro.posts ?? []).length} post(s). <a href="#/settings">Check status</a></p>}
       <div className="tabs">{tabs.map(([k, label]) => <a key={k} href={`#/project/${id}/${k}`} className={t === k ? "on" : ""}>{label}</a>)}</div>
