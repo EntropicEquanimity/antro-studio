@@ -37,6 +37,9 @@ export interface Project {
   createdBy: string;
   /** Set while the person has taken over; agents may not change the project. */
   lockedBy?: string;
+  /** Set when the person cancelled this video (hidden from the active board; helpers cannot touch it). */
+  cancelledAt?: string;
+  cancelNote?: string;
   stages: StageState[];
   events: ProjectEvent[];
   antroDraftId?: string;
@@ -243,7 +246,42 @@ export class Projects {
     return p;
   }
 
+  /** Soft-cancel a video: hides it from the active board and blocks helpers, keeping its files on disk. */
+  async cancel(id: string, note?: string): Promise<Project> {
+    const p = await this.get(id);
+    const now = this.clock.now().toISOString();
+    p.cancelledAt = now;
+    if (note?.trim()) p.cancelNote = note.trim();
+    p.events.push({ at: now, actor: "person", verb: "cancelled", note: p.cancelNote });
+    await this.save(p);
+    return p;
+  }
+
+  /** Restore a previously cancelled video back onto the active board. */
+  async restore(id: string): Promise<Project> {
+    const p = await this.get(id);
+    delete p.cancelledAt;
+    delete p.cancelNote;
+    p.events.push({ at: this.clock.now().toISOString(), actor: "person", verb: "restored" });
+    await this.save(p);
+    return p;
+  }
+
+  /** Permanently delete a project folder from disk (person-only). */
+  async delete(id: string): Promise<void> {
+    await this.get(id);
+    const root = path.resolve(this.dir);
+    const target = path.resolve(this.folder(id));
+    if (!target.startsWith(root + path.sep)) {
+      throw new ProjectError("bad_path", `refusing to delete path outside projects dir: ${id}`);
+    }
+    await fs.rm(target, { recursive: true, force: true });
+  }
+
   private guardLock(p: Project, actor: string): void {
+    if (p.cancelledAt && !isPerson(actor)) {
+      throw new ProjectError("cancelled", "this project was cancelled by the person");
+    }
     if (p.lockedBy && !isPerson(actor)) {
       throw new ProjectError("locked", "the person has taken over this project");
     }

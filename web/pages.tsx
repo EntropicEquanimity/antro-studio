@@ -196,6 +196,10 @@ function Actions({ d, reload }: { d: any; reload: () => void }) {
         {locked
           ? <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/hand-back`))}>Let helpers continue</button>
           : <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/take-over`))} title="Pauses helpers so you can edit by hand">I'll do it myself</button>}
+        {p.cancelledAt
+          ? <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/restore`))}>Restore video</button>
+          : <button className="btn" disabled={busy} onClick={() => run(async () => { await post(`/projects/${p.id}/cancel`); location.hash = "#/"; })} title="Hides this video from the board and stops helpers without deleting its files">Cancel video</button>}
+        <button className="btn" disabled={busy} onClick={() => { if (window.confirm(`Permanently delete "${p.title}" and all its files?`)) void run(async () => { await post(`/projects/${p.id}/delete`); location.hash = "#/"; }); }} title="Permanently remove this project folder from disk">Delete</button>
       </div>
       {back && (
         <div className="form">

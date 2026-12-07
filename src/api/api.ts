@@ -438,9 +438,27 @@ export class StudioApi {
     return this.projectStatus(p.id);
   }
 
-  async projectList(o: { waiting?: boolean } = {}): Promise<ProjectView[]> {
-    const views = await Promise.all((await this.s.projects.list()).map((p) => this.view(p)));
+  async projectList(o: { waiting?: boolean; includeCancelled?: boolean } = {}): Promise<ProjectView[]> {
+    const all = await this.s.projects.list();
+    const filtered = o.includeCancelled ? all : all.filter((p) => !p.cancelledAt);
+    const views = await Promise.all(filtered.map((p) => this.view(p)));
     return o.waiting ? views.filter((v) => v.waitingForPerson) : views;
+  }
+
+  async projectCancel(id: string, note?: string): Promise<ProjectView> {
+    this.personOnly("cancel a video");
+    return this.view(await this.s.projects.cancel(id, note));
+  }
+
+  async projectRestore(id: string): Promise<ProjectView> {
+    this.personOnly("restore a video");
+    return this.view(await this.s.projects.restore(id));
+  }
+
+  async projectDelete(id: string): Promise<{ deleted: string }> {
+    this.personOnly("delete a video");
+    await this.s.projects.delete(id);
+    return { deleted: id };
   }
 
   /** A real frame of the project's video (made once, cached). No video yet means no file. */
