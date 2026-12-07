@@ -134,6 +134,9 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/send-back": return api.sendBack(id, need(b, "stage"), need(b, "note"));
       case "POST /projects/:id/take-over": return api.takeOver(id);
       case "POST /projects/:id/hand-back": return api.handBack(id, b.note);
+      case "POST /projects/:id/cancel": return api.projectCancel(id, b.note);
+      case "POST /projects/:id/restore": return api.projectRestore(id);
+      case "POST /projects/:id/delete": return api.projectDelete(id);
       case "GET /projects/:id/docs/:doc": return api.docRead(id, parts[3]);
       case "PUT /projects/:id/docs/:doc": return api.docWrite(id, parts[3], String(b.text ?? ""));
       case "GET /projects/:id/script-options": return (await api.scriptOptionsGet(id)) ?? null;
