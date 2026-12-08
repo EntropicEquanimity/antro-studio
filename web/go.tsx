@@ -20,7 +20,7 @@ type HelperJob = { state: "idle" | "running" | "done" | "failed"; projectId?: st
 const fileUrl = (p: string) => `/file/library/${p.split("/").map(encodeURIComponent).join("/")}`;
 
 const WAIT_TEXT: Record<string, string> = {
-  agent: "Your helper is working on the next step.",
+  agent: "Next step is for your helper.",
   "person-check": "Your turn: watch the rough preview and say go or send it back.",
   "person-voice": "Your turn: record your voice, one clip card per line.",
   done: "All done.",
@@ -203,8 +203,30 @@ export function GoStrip({ id, onChange }: { id: string; onChange: () => void }) 
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, err, run] = useAction();
+  const helperCfg = useLoad<HelperCfg>("/helper/config");
+  const [helperJob, setHelperJob] = useState<HelperJob>();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    void get<HelperJob>("/helper/status").then((s) => { if (s.projectId === id && s.state !== "idle") setHelperJob(s); }).catch(() => undefined);
+  }, [id]);
+  useEffect(() => {
+    if (helperJob?.state !== "running") return;
+    const t = setInterval(() => {
+      void get<HelperJob>("/helper/status").then((s) => { setHelperJob(s); if (s.state !== "running") { reload(); onChange(); } }).catch(() => undefined);
+    }, 1500);
+    return () => clearInterval(t);
+  }, [helperJob?.state]);
+  const continuePrompt = async () => {
+    const { prompt } = await get<{ prompt: string }>(`/projects/${id}/go/prompt`);
+    return `Continue this video from where it stopped: some steps are already done. Read go_get first and pick up at its next step.
+
+${prompt}`;
+  };
+  const runHelper = () => run(async () => { setHelperJob(await post<HelperJob>("/helper/run", { prompt: await continuePrompt(), projectId: id })); });
+  const copyBrief = () => run(async () => { await navigator.clipboard.writeText(await continuePrompt()); setCopied(true); });
   const j = data?.job;
   if (!j) return null;
+  const helperRunning = helperJob?.state === "running";
   const decide = (verdict: "approve" | "veto") => run(async () => { await post(`/projects/${id}/go/decide`, { verdict, note }); setNote(""); setAsking(false); reload(); onChange(); });
   return (
     <div className="card go-strip">
@@ -214,6 +236,22 @@ export function GoStrip({ id, onChange }: { id: string; onChange: () => void }) 
       <p className="muted"><strong>{data.title ?? j.topic}</strong> <small>(#{id.slice(-4)})</small>. {WAIT_TEXT[data.waitingOn ?? "agent"]}</p>
       {(data.warnings ?? []).map((w) => <p key={w} className="error">{w}</p>)}
       {j.check.status === "vetoed" && <p className="error">Sent back: {j.check.note}. Your helper is fixing it.</p>}
+      {(data.waitingOn ?? "agent") === "agent" && (
+        <div className="row">
+          {helperCfg.data?.configured
+            ? <button className="btn primary" disabled={busy || helperRunning} onClick={() => void runHelper()}>{helperRunning ? "Helper is working…" : "Continue with helper"}</button>
+            : <a href="#/settings" className="pill off" title="Connect a local or cloud AI model to run with one click">Connect AI helper →</a>}
+          <button className="btn" disabled={busy} onClick={() => void copyBrief()}>{copied ? "Copied" : "Copy brief for my helper"}</button>
+        </div>
+      )}
+      {helperJob && helperJob.projectId === id && (
+        <div className="muted small">
+          <b>{helperRunning ? "Helper is working…" : helperJob.state === "done" ? "Helper finished." : "Helper stopped."}</b>{" "}
+          {helperJob.summary}
+          {helperJob.error && <p className="error">{helperJob.error}</p>}
+          {helperJob.logs.length > 0 && <pre className="small">{helperJob.logs.slice(-8).join("\n")}</pre>}
+        </div>
+      )}
       {j.check.status === "waiting" && (
         <div className="go-check">
           <video className="player" controls src={`/file/project/${id}/renders/preview.mp4`} />
