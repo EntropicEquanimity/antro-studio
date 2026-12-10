@@ -19,7 +19,7 @@ export interface VoiceStudioProfile {
   language?: string;
 }
 
-export const START_HELP = "Start it with tools\\voicestudio-start.ps1 in a PowerShell window, wait a minute, then try again.";
+export const START_HELP = "Press Start VoiceStudio in the Narrator panel and wait a minute (or run tools\\voicestudio-start.ps1 in a PowerShell window), then try again.";
 
 export class VoiceStudioClient {
   private readonly base: string;

@@ -177,6 +177,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/voice/build": return api.voiceBuild(id);
       case "POST /projects/:id/voice/synthesize": return api.voiceSynthesize(id, { narrator: b.narrator ? String(b.narrator) : undefined, lines: Array.isArray(b.lines) ? b.lines.map(Number) : undefined });
       case "GET /voicestudio/status": return api.voiceStudioStatus();
+      case "POST /voicestudio/start": return api.voiceStudioStart();
+      case "POST /voicestudio/stop": return api.voiceStudioStop();
       case "GET /narrators": return api.narratorList();
       case "POST /narrators/clone":
         if (b.consent !== true) throw new HttpError(400, "Tick the box to say this is your own voice, or that you have permission to use it.", "consent_needed");

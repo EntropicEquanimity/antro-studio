@@ -11,6 +11,7 @@ import { compose, type Studio } from "../src/app/compose.js";
 import { loadConfig } from "../src/config/config.js";
 import { NarratorStore } from "../src/voice/narrators.js";
 import { VoiceStudioClient } from "../src/voice/voicestudio.js";
+import type { VoiceProcs } from "../src/voice/voicestudio-proc.js";
 import { startUi, type UiServer } from "../src/ui/server.js";
 import { loadWebAssets } from "../src/ui/assets.js";
 
@@ -87,7 +88,7 @@ describe("VoiceStudio client", () => {
     const fake = await fakeServer();
     const dead = fake.url;
     await fake.close();
-    await assert.rejects(new VoiceStudioClient({ url: dead, model: "m" }).health(), /VoiceStudio is not running\. Start it with/);
+    await assert.rejects(new VoiceStudioClient({ url: dead, model: "m" }).health(), /VoiceStudio is not running\. Press Start VoiceStudio/);
     const starting = new VoiceStudioClient({ url: "http://x", model: "m", fetch: async () => new Response(JSON.stringify({ status: "starting" }), { status: 503 }) });
     await assert.rejects(starting.health(), /still starting up/);
     const odd = new VoiceStudioClient({ url: "http://x", model: "m", fetch: async () => new Response(JSON.stringify({ detail: "bad voice" }), { status: 422 }) });
@@ -228,5 +229,76 @@ describe("narrator routes", { skip: !hasFfmpeg }, () => {
     assert.deepEqual(r.done.map((d: any) => d.line), [2]);
     assert.equal((await fetch(ui.url + "/api/narrators/remove", { method: "POST", body: "{}" })).status, 403);
     assert.equal((await call("POST", "/api/narrators/remove", { id: "me" })).status, 200);
+  });
+});
+
+describe("start and stop VoiceStudio", () => {
+  const fakeProcs = (listening: number[] = []) => {
+    const calls = { spawned: [] as { script: string; dir: string; logFile: string }[], killed: [] as number[], ports: [] as number[] };
+    const procs: VoiceProcs = {
+      spawnStart: (o) => { calls.spawned.push(o); return 4242; },
+      listeningPids: async (port) => { calls.ports.push(port); return listening; },
+      killTree: async (pid) => { calls.killed.push(pid); },
+    };
+    return { calls, procs };
+  };
+  const make = (url: string, procs: VoiceProcs) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "studio-vsp2-"));
+    writeFileSync(path.join(dir, "studio.yaml"), `port: 0
+antro: { url: http://127.0.0.1:9 }
+voiceStudio: { url: ${url}, dir: D:/VS }
+`);
+    const studio = compose(loadConfig(dir));
+    return { studio, api: new StudioApi(studio, "person", procs) };
+  };
+
+  it("does not spawn when VoiceStudio is already healthy", async () => {
+    const fake = await fakeServer();
+    const { calls, procs } = fakeProcs();
+    const { studio, api } = make(fake.url, procs);
+    try {
+      const r = await api.voiceStudioStart();
+      assert.equal(r.running, true);
+      assert.equal(r.starting, false);
+      assert.equal(calls.spawned.length, 0);
+    } finally { studio.close(); await fake.close(); }
+  });
+
+  it("spawns once when down, even if called twice quickly", async () => {
+    const { calls, procs } = fakeProcs();
+    const { studio, api } = make("http://127.0.0.1:9", procs);
+    try {
+      const [a, b] = await Promise.all([api.voiceStudioStart(), api.voiceStudioStart()]);
+      assert.equal(calls.spawned.length, 1);
+      assert.equal(a.starting && b.starting, true);
+      assert.equal(a.message, "Starting VoiceStudio. The first start takes about a minute.");
+      assert.equal(calls.spawned[0].dir, "D:/VS");
+      assert.match(calls.spawned[0].script.replace(/\\/g, "/"), /tools\/voicestudio-start\.ps1$/);
+      assert.match(calls.spawned[0].logFile.replace(/\\/g, "/"), /runtime\/voicestudio\.log$/);
+      await api.voiceStudioStart();
+      assert.equal(calls.spawned.length, 1, "still starting");
+    } finally { studio.close(); }
+  });
+
+  it("stop kills the pid listening on the port and the one it spawned", async () => {
+    const { calls, procs } = fakeProcs([777]);
+    const { studio, api } = make("http://127.0.0.1:9", procs);
+    try {
+      await api.voiceStudioStart();
+      const r = await api.voiceStudioStop();
+      assert.equal(r.stopped, true);
+      assert.deepEqual(calls.ports, [9]);
+      assert.deepEqual([...calls.killed].sort(), [4242, 777]);
+    } finally { studio.close(); }
+  });
+
+  it("stop with nothing listening says so and kills nothing", async () => {
+    const { calls, procs } = fakeProcs([]);
+    const { studio, api } = make("http://127.0.0.1:9", procs);
+    try {
+      const r = await api.voiceStudioStop();
+      assert.deepEqual(r, { stopped: false, message: "VoiceStudio wasn't running." });
+      assert.deepEqual(calls.killed, []);
+    } finally { studio.close(); }
   });
 });
