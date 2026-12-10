@@ -1,7 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** Audio facts turned into text, because the agents that read breakdowns cannot hear. */
 export interface AudioFacts {

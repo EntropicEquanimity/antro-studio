@@ -1,10 +1,9 @@
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** One small still from a video at a moment, cached under `cacheDir`; returns its file name, or undefined if ffmpeg could not. */
 export async function ensureFrame(ffmpeg: string, video: string, atMs: number, cacheDir: string): Promise<string | undefined> {

@@ -5,15 +5,15 @@
 //   - "cli":   installed coding-agent CLI (claude, codex, agy) using the user's subscription
 // Config (including any API key) is stored outside the repo in %APPDATA%/antro-studio/secrets/helper.json.
 
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { StudioApi } from "../api/api.js";
 import type { Studio } from "../app/compose.js";
+import { runHidden } from "../util/proc.js";
 
-const execFileAsync = promisify(execFile);
+const execFileAsync = runHidden;
 
 export type HelperMode = "none" | "local" | "api" | "cli";
 
@@ -149,7 +149,7 @@ export async function detectHelpers(): Promise<DetectedHelpers> {
   const whichCmd = process.platform === "win32" ? "where" : "which";
   for (const bin of ["claude", "codex", "agy"] as const) {
     try {
-      const { stdout } = await execFileAsync(whichCmd, [bin], { timeout: 2000 });
+      const { stdout } = await execFileAsync(whichCmd, [bin], { timeout: 2000, windowsHide: true });
       const first = stdout.split(/\r?\n/).map((s) => s.trim()).find(Boolean);
       if (first) cli.push({ bin, path: first });
     } catch { /* not installed */ }
@@ -166,7 +166,7 @@ export async function testHelper(cfg?: HelperConfig): Promise<{ ok: boolean; lat
   if (c.mode === "cli") {
     if (!c.cliBin) return { ok: false, latencyMs: 0, message: "Choose a CLI agent first." };
     try {
-      const { stdout } = await execFileAsync(c.cliBin, ["--version"], { timeout: 5000, shell: process.platform === "win32" });
+      const { stdout } = await execFileAsync(c.cliBin, ["--version"], { timeout: 5000, windowsHide: true, shell: process.platform === "win32" });
       return { ok: true, latencyMs: Date.now() - t0, message: `${c.cliBin} ready (${stdout.trim().split(/\r?\n/)[0] || "ok"})` };
     } catch (e: any) {
       return { ok: false, latencyMs: Date.now() - t0, message: `Could not run ${c.cliBin}: ${e.message}` };
@@ -267,6 +267,7 @@ export class HelperRunner {
     const args = bin === "claude" ? ["-p"] : bin === "codex" ? ["exec", "-"] : [];
     try {
       const child = spawn(bin, args, {
+        windowsHide: true,
         cwd: studio.config.home,
         env: { ...process.env, STUDIO_HOME: studio.config.home, STUDIO_ACTOR: "agent:helper", CLAUDECODE: "1" },
         shell: process.platform === "win32",

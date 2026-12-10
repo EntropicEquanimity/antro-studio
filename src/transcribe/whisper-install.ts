@@ -1,14 +1,13 @@
 // Finds or downloads whisper.cpp and its speech models, and runs it. Our own code, no third-party installer.
-import { execFile } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 export interface WhisperWord {
   text: string;

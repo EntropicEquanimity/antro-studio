@@ -17,7 +17,7 @@ export interface SetupItem {
 
 function runs(cmd: string, args: string[]): boolean {
   try {
-    return spawnSync(cmd, args, { stdio: "ignore", timeout: 5000 }).status === 0;
+    return spawnSync(cmd, args, { stdio: "ignore", timeout: 5000, windowsHide: true }).status === 0;
   } catch {
     return false;
   }

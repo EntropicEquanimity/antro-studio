@@ -1,12 +1,11 @@
-import { execFile } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { Downloaded, Downloader } from "../references/downloader.js";
 import type { Http } from "./http.js";
 import { DownloadError, type Extractor, type MediaFormat, type MediaInfo } from "./types.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 export interface BuiltinDownloaderOptions {
   extractors: Extractor[];

@@ -1,13 +1,12 @@
 // The person's voiceover as takes: one or more recordings per script line, one picked per line,
 // silence trimmed at both ends, then joined into the project's voice file.
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { Script } from "../script/script.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 export interface VoiceLine {
   /** 1-based position among the script's VO lines. 0 is "the whole script in one go". */
