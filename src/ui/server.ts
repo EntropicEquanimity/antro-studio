@@ -147,7 +147,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /projects": return api.projectList();
       case "POST /projects": return api.projectNew({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), language: b.language, style: b.style });
       case "GET /projects/:id": return projectDetail(id);
-      case "POST /projects/:id/advance": return api.advance(id, b.note);
+      case "POST /projects/:id/advance": return after(await api.advance(id, b.note), id);
       case "POST /projects/:id/send-back": return after(await api.sendBack(id, need(b, "stage"), need(b, "note")), id);
       case "POST /projects/:id/take-over": return api.takeOver(id);
       case "POST /projects/:id/hand-back": return api.handBack(id, b.note);

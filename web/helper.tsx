@@ -157,7 +157,7 @@ export function HelperSetup() {
 
       <label className="row" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); void run(() => post("/helper/config", { mode: cfg?.mode ?? mode, autoContinue: e.target.checked })); }} />
-        <span>Continue by itself after each of my steps (preview check, voice, send-back)</span>
+        <span>Continue by itself after each of my steps (preview check, voice, final approval, send-back)</span>
       </label>
 
       {testRes && (
