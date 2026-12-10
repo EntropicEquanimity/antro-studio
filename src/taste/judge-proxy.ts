@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
 import path from "node:path";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /**
  * The Antigravity CLI asks for permission to run a command when a video has no audio stream, and a

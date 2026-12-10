@@ -12,10 +12,9 @@ import type { CaptionWord, FormatName, Timeline } from "../timeline/types.js";
 import type { Transcriber } from "../transcribe/transcriber.js";
 import { slug } from "../util/ids.js";
 import { scratchTiming } from "./rough.js";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const exec = promisify(execFile);
+const exec = runHidden;
 
 export type MediaRole = "voice" | "capture";
 
@@ -159,7 +158,7 @@ export class Production {
     const dir = path.join(this.dir(id), "media", "scratch");
     await fs.mkdir(dir, { recursive: true });
     const voice = path.join(dir, "voice.wav");
-    await exec(this.ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", String(scratch.totalMs / 1000), "-c:a", "pcm_s16le", voice]);
+    await exec(this.ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", String(scratch.totalMs / 1000), "-c:a", "pcm_s16le", voice], { windowsHide: true });
     const captureProbes = await Promise.all(captures.map((c) => this.prober.probe(c)));
     const music = o.noMusic ? undefined : await this.pickMusic(o.music, style.music.moods);
     const sfx = o.noSfx || !style.sfx.onCut ? [] : this.pickSfx(style.sfx.onCut);

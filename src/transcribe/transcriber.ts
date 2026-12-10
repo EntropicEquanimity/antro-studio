@@ -1,12 +1,11 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import { languageInfo, type Language } from "../i18n/language.js";
 import type { CaptionWord } from "../timeline/types.js";
 import { ensureModel, ensureWhisperCli, whisperWords } from "./whisper-install.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** Turns speech into words with timings. Swappable (spec 8.2). */
 export interface Transcriber {

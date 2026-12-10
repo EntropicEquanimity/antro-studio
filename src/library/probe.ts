@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import type { Probe, Prober } from "./types.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** Reads technical facts with ffprobe, and loudness with ffmpeg's EBU R128 filter. */
 export class FfmpegProber implements Prober {

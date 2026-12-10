@@ -1,11 +1,10 @@
-import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { Timeline } from "../timeline/types.js";
 import type { Review, Rubric } from "./rubric.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 export interface PackReference {
   id: string;

@@ -1,11 +1,10 @@
-import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { Shot } from "../storyboard/types.js";
 import type { ProvidersConfig, ShotProvider, ShotRenderContext, ShotRenderResult } from "./types.js";
+import { runHidden } from "../util/proc.js";
 
-const execFileAsync = promisify(execFile);
+const execFileAsync = runHidden;
 
 /**
  * Renders `shot.source.kind === "entro"` shots by invoking `entro video render` (and optionally
@@ -100,6 +99,7 @@ export class EntroShotProvider implements ShotProvider {
     const dll = path.join(this.cfg.repoDir, "src", "Entro.Cli", "bin", "Debug", "net10.0", "entro.dll");
     const { stdout } = await execFileAsync(this.cfg.dotnetBin, [dll, ...entroArgs], {
       cwd: this.cfg.repoDir,
+      windowsHide: true,
       maxBuffer: 10 * 1024 * 1024,
     });
     return stdout.trim();

@@ -1,9 +1,9 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** A small picture of a video or image file, cached as <cache>/<key>.jpg. Returns the file, or undefined if ffmpeg cannot read it. */
 export async function ensureThumb(ffmpeg: string, source: string, cacheFile: string, atS = 1): Promise<string | undefined> {

@@ -1,9 +1,8 @@
-import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 /** What the studio measures itself from a reference video, so pacing numbers are not guesses. */
 export interface Measured {

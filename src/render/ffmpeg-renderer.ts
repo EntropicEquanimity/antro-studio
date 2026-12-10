@@ -1,14 +1,14 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { AudioClip, MusicClip, Timeline } from "../timeline/types.js";
 import { buildAss } from "./ass.js";
 import { fontsDir } from "./fonts.js";
 import type { Renderer, RenderOptions } from "./renderer.js";
+import { runHidden } from "../util/proc.js";
 
-const run = promisify(execFile);
+const run = runHidden;
 
 export interface FfmpegRendererOptions {
   /** Media `src` paths start with a mount name: "library/..." or "projects/...". */
@@ -155,7 +155,7 @@ export class FfmpegRenderer implements Renderer {
 
   private exec(args: string[], durationMs: number, onProgress?: (f: number) => void): Promise<void> {
     return new Promise((resolve, reject) => {
-      const p = spawn(this.o.ffmpeg, [...args, "-progress", "pipe:1", "-loglevel", "error"], { stdio: ["ignore", "pipe", "pipe"] });
+      const p = spawn(this.o.ffmpeg, [...args, "-progress", "pipe:1", "-loglevel", "error"], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
       let err = "";
       p.stderr.on("data", (d) => (err = (err + d).slice(-4000)));
       p.stdout.on("data", (d: Buffer) => {

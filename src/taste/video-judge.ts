@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import type { JudgeInput, Verdict } from "./rubric.js";
+import { runHidden } from "../util/proc.js";
 
-const execFileAsync = promisify(execFile);
+const execFileAsync = runHidden;
 
 export interface VideoJudgeConfig {
   bin: string;
