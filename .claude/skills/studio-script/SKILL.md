@@ -48,7 +48,7 @@ Write in the project's language (`project_status` → `project.language`): `en`,
 
 ## Finish
 
-1. `doc_write` the script.
+1. Run the `avoid-ai-writing` skill (rewrite mode, `casual` voice) on the `VO:` lines only; frontmatter, `SHOT:` and `TEXT:` lines are protected. Keep the brand's voice and every sourced fact as they are. Then `doc_write` the script.
 2. `script_check`. Fix every FAIL. Fix the warnings too, unless you have a reason; give it in the advance note.
 3. `recording_sheet`. This makes `recording.md` and the teleprompter `recording.html` for the person.
 4. `ab_create` with topic `hook`: your two strongest hooks as options A and B (value = the hook text). The person picks at the gate, and the picked hook becomes the title text when the video is assembled.
