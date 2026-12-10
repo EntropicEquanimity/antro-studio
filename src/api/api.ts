@@ -404,7 +404,9 @@ export class StudioApi {
     if (!job) return { id, job: null as Job | null };
     const tl = await this.s.production.timeline(id).catch(() => undefined);
     const warnings = tl ? [this.musicWarning(tl, {})].filter((w): w is string => !!w) : [];
-    return { id, title: p.title, job, warnings, policy: this.policy(p.brand), waitingOn: waitingOn(job), next: nextStep(job)?.key ?? null, rough: await this.s.production.isRough(id) };
+    const cur = this.s.projects.current(p);
+    const wait = cur?.name === "review" && cur.status === "awaiting_person" ? ("person-review" as const) : waitingOn(job);
+    return { id, title: p.title, job, warnings, policy: this.policy(p.brand), waitingOn: wait, next: nextStep(job)?.key ?? null, rough: await this.s.production.isRough(id) };
   }
 
   async goPrompt(id: string): Promise<string> {
@@ -1418,7 +1420,7 @@ export class StudioApi {
     if (p.lockedBy) throw new ProjectError("locked", "the person has taken over this project");
     const cur = this.s.projects.current(p);
     // A Go project waits at "record" for the person's voice, but the helper still builds the rough preview meanwhile.
-    if (cur?.status === "awaiting_person" && !(p.go && cur.name === "record")) {
+    if (cur?.status === "awaiting_person" && !(p.go && (cur.name === "record" || cur.name === "preview"))) {
       throw new ProjectError("awaiting_person", `project is waiting for the person at ${cur.name}; nothing changes until they act`);
     }
     return p;
