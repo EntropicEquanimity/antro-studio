@@ -57,3 +57,9 @@ update:                    # self-update (docs/UPDATES.md); only for an installe
 ollama:                    # local LLM for cheap jobs (tagging, summaries); the studio works without it
   url: http://127.0.0.1:11434
   model: gemma2:9b
+
+# VoiceStudio: local speech server for narrator voices (docs/VOICESTUDIO.md). Start it with tools/voicestudio-start.ps1.
+# voiceStudio:
+#   url: http://127.0.0.1:3900
+#   model: voxcpm2          # Apache-2.0 engine; do not switch to omnivoice (non-commercial weights)
+#   dir: D:/VoiceStudio

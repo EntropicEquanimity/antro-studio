@@ -118,6 +118,10 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("media_add", "Copy recordings into the project: role voice (one file) or capture (game footage).", {
     id: projectId, files: z.array(z.string()).min(1).describe("absolute paths"), role: z.enum(["voice", "capture"]),
   }, (a) => api.mediaAdd(a.id, a.files, a.role));
+  tool("narrator_list", "List the narrator voices made in VoiceStudio (id, name, language) and which one is the default. Read this before voice_synthesize.", {}, () => api.narratorList());
+  tool("voice_synthesize", "Speak the script's voiceover lines in a narrator's voice (VoiceStudio must be running). Each result becomes the line's newest picked take. Omit lines for all of them; call again for chosen lines with another narrator to switch narrators line by line. Then the person (or voiceBuild in the web page) joins the takes. Failed lines are listed in failed; finished takes are kept.", {
+    id: projectId, narrator: z.string().optional().describe("narrator id from narrator_list; default narrator if omitted"), lines: z.array(z.number().int().min(1)).optional().describe("1-based VO line numbers"),
+  }, (a) => api.voiceSynthesize(a.id, { narrator: a.narrator, lines: a.lines }));
   tool("transcribe", "Word timings for the voiceover (transcript.json). First use downloads whisper.cpp and its model, which takes a while.", {
     id: projectId,
   }, (a) => api.transcribe(a.id));

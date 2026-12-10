@@ -175,6 +175,14 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects/:id/voice/pick": return api.voicePick(id, Number(b.line), Number(b.take));
       case "POST /projects/:id/voice/discard": return api.voiceDiscard(id, Number(b.line), Number(b.take));
       case "POST /projects/:id/voice/build": return api.voiceBuild(id);
+      case "POST /projects/:id/voice/synthesize": return api.voiceSynthesize(id, { narrator: b.narrator ? String(b.narrator) : undefined, lines: Array.isArray(b.lines) ? b.lines.map(Number) : undefined });
+      case "GET /voicestudio/status": return api.voiceStudioStatus();
+      case "GET /narrators": return api.narratorList();
+      case "POST /narrators/clone":
+        if (b.consent !== true) throw new HttpError(400, "Tick the box to say this is your own voice, or that you have permission to use it.", "consent_needed");
+        return api.narratorClone(need(b, "project"), { name: need(b, "name"), line: Number(b.line), take: Number(b.take) });
+      case "POST /narrators/remove": return api.narratorRemove(need(b, "id"));
+      case "POST /narrators/default": return api.narratorDefault(b.id ? String(b.id) : undefined);
       case "POST /go": return api.goStart({ topic: need(b, "topic"), brand: need(b, "brand"), research: !!b.research, style: b.style ? String(b.style) : undefined, format: b.format });
       case "GET /projects/:id/go": return api.goGet(id);
       case "GET /projects/:id/go/prompt": return { prompt: await api.goPrompt(id) };

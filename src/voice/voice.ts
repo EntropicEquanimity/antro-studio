@@ -75,6 +75,10 @@ export class VoiceTakes {
   private file(id: string, n: number, k: number) {
     return path.join(this.dir(id), String(n), `take-${k}.wav`);
   }
+  /** Where a kept take's WAV lives. */
+  takeFile(id: string, n: number, k: number): string {
+    return this.file(id, n, k);
+  }
   private async load(id: string): Promise<Saved> {
     try {
       return JSON.parse(await fs.readFile(path.join(this.dir(id), "takes.json"), "utf8"));

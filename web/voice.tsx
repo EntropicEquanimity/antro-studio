@@ -53,6 +53,83 @@ function useMeter() {
 const SILENT_HELP = "Nothing was heard, so this take was not saved. The wrong microphone is probably selected: pick your microphone in the list above, check it is not muted (also in Windows sound settings), then use Check my microphone.";
 const MIC_HELP = "The browser could not use your microphone. Allow microphone access for this page (the icon next to the address bar), then try again.";
 
+type Narrator = { id: string; name: string; language: string };
+type NarratorList = { narrators: Narrator[]; defaultId?: string };
+type SynthResult = { narrator: Narrator; done: { line: number; take: number }[]; failed: { line: number; error: string }[] };
+
+/**
+ * Narrator panel: speak lines in a made voice (VoiceStudio) instead of recording yourself.
+ * Each generated line becomes its newest, picked take, so you can switch narrator line by line.
+ */
+function NarratorPanel({ id, line, lineCount, disabled, onChange }: { id: string; line?: Line; lineCount: number; disabled: boolean; onChange: () => void }) {
+  const { data: list, reload: reloadList } = useLoad<NarratorList>("/narrators");
+  const { data: status, reload: reloadStatus } = useLoad<{ running: boolean; message: string }>("/voicestudio/status");
+  const [choice, setChoice] = useState<string>();
+  const [name, setName] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, err, run] = useAction();
+  const narrators = list?.narrators ?? [];
+  const sel = choice ?? list?.defaultId ?? "";
+  const picked = line?.takes.find((t) => t.k === line.picked);
+  const real = !!line && line.n > 0;
+
+  const generate = (lines?: number[]) => run(async () => {
+    setNote(lines?.length === 1 ? `Generating line ${lines[0]}. This takes a few seconds.` : "Generating every line. This takes about 5 seconds a line.");
+    const r = await post<SynthResult>(`/projects/${id}/voice/synthesize`, { narrator: sel, lines });
+    const ok = r.done.length;
+    setNote(r.failed.length ? `${ok} done. Not made: ${r.failed.map((f) => `line ${f.line} (${f.error})`).join("; ")}` : `${ok} ${ok === 1 ? "line" : "lines"} made with ${r.narrator.name}. Listen below, or switch narrator and make a line again.`);
+    onChange();
+  });
+  const clone = () => run(async () => {
+    if (!line || !picked) return;
+    const n = await post<Narrator>("/narrators/clone", { project: id, name, line: line.n, take: picked.k, consent });
+    setName(""); setConsent(false); setChoice(n.id);
+    setNote(`${n.name} is ready to use as a narrator.`);
+    reloadList();
+  });
+  const setDefault = () => run(async () => { await post("/narrators/default", { id: sel || undefined }); reloadList(); });
+  const remove = () => run(async () => { await post("/narrators/remove", { id: sel }); setChoice(""); reloadList(); });
+  const w = disabled || busy;
+
+  return (
+    <div className="card">
+      <h4>Narrator</h4>
+      <div className="row">
+        <label className="muted">Voice: <select value={sel} disabled={w} onChange={(e) => setChoice(e.target.value)}>
+          <option value="">Record myself</option>
+          {narrators.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+        </select></label>
+        {sel && <button className="btn small" disabled={w || list?.defaultId === sel} onClick={() => void setDefault()}>{list?.defaultId === sel ? "Default narrator" : "Make default"}</button>}
+        {sel && <button className="btn small" disabled={w} onClick={() => void remove()}>Remove narrator</button>}
+      </div>
+      <p className="muted">{status ? status.message : "Checking VoiceStudio..."} <button className="btn small" disabled={busy} onClick={() => reloadStatus()}>Check again</button></p>
+      {sel && (
+        <div className="row">
+          <button className="btn primary" disabled={w || !real || !status?.running} onClick={() => void generate([line!.n])}>Generate this line</button>
+          <button className="btn" disabled={w || lineCount === 0 || !status?.running} onClick={() => void generate()}>Generate all lines</button>
+        </div>
+      )}
+      {!sel && <p className="muted">Pick a narrator to have lines spoken for you, or keep recording yourself below.</p>}
+      <details>
+        <summary className="muted">Use my voice as a narrator</summary>
+        {!real || !picked ? <p className="muted">Record a line below first. The picked take of the line shown is what gets copied.</p> : (
+          <>
+            <p className="muted">The voice will be made from your take of line {line!.n}, where you say: "{line!.text}"</p>
+            <div className="row">
+              <input placeholder="Narrator name" value={name} disabled={w} onChange={(e) => setName(e.target.value)} />
+              <label className="muted"><input type="checkbox" checked={consent} disabled={w} onChange={(e) => setConsent(e.target.checked)} /> This is my own voice, or I have permission to use it</label>
+              <button className="btn" disabled={w || !consent || !name.trim() || !status?.running} onClick={() => void clone()}>Make narrator</button>
+            </div>
+          </>
+        )}
+      </details>
+      {note && <p className="muted">{note}</p>}
+      <Err msg={err} />
+    </div>
+  );
+}
+
 /**
  * Record the voiceover on the project page: the line to say is shown big, one button records it,
  * retakes are one click, and the best take of each line is joined into the project's voice file.
@@ -196,6 +273,7 @@ export function VoiceRecorder({ id, onDone }: { id: string; onDone: () => void }
           <button className="btn small" disabled={!!rec} onClick={() => void micCheck()}>Check my microphone</button>
         </div>
       )}
+      {!noScript && <NarratorPanel id={id} line={line} lineCount={lines.length} disabled={!!rec} onChange={reload} />}
       {noScript && <p className="muted">There is no script yet, so there is nothing to read. You can still record freely.</p>}
       {devices.length > 1 && (
         <div className="row"><label className="muted">Microphone: <select value={deviceId} disabled={!!rec} onChange={(e) => pickMic(e.target.value)}>

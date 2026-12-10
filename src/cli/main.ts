@@ -352,6 +352,76 @@ program
     print(r, () => console.log(`${r.words} words in ${r.file}`));
   });
 
+const narrator = program.command("narrator").description("narrator voices made in VoiceStudio (docs/VOICESTUDIO.md)");
+
+narrator
+  .command("list")
+  .description("the narrators and which one is the default")
+  .action(async () => {
+    const r = await withApi((api) => api.narratorList());
+    print(r, () => {
+      if (!r.narrators.length) return console.log("no narrators yet; make one with `studio narrator clone`");
+      for (const n of r.narrators) console.log(`${n.id === r.defaultId ? "*" : " "} ${n.id.padEnd(20)} ${n.name}  (${n.language})`);
+    });
+  });
+
+narrator
+  .command("clone")
+  .description("make a narrator from one of your own recorded takes (only your own voice, or one you have permission to use)")
+  .argument("<project>")
+  .requiredOption("--name <name>", "the narrator's name")
+  .requiredOption("--line <n>", "script line the take is of", Number)
+  .option("--take <k>", "take number (default: the picked take)", Number)
+  .option("--i-have-permission", "confirm this is your own voice, or you have permission to use it")
+  .action(async (id: string, o) => {
+    if (!o.iHavePermission) throw new Error("add --i-have-permission to confirm this is your own voice, or that you have permission to use it");
+    const n = await withApi(async (api) => {
+      const st = await api.voiceState(id);
+      const l = o.line === 0 ? st.whole : st.lines.find((x) => x.n === o.line);
+      const take = o.take ?? l?.picked;
+      if (!take) throw new Error(`line ${o.line} has no recorded take yet`);
+      return api.narratorClone(id, { name: o.name, line: o.line, take });
+    });
+    print(n, () => console.log(`narrator ${n.id} made from your voice`));
+  });
+
+narrator
+  .command("remove")
+  .description("remove a narrator (takes already made stay)")
+  .argument("<narrator>")
+  .action(async (nid: string) => {
+    const r = await withApi((api) => api.narratorRemove(nid));
+    print(r, () => console.log(`removed ${r.removed.id}${r.note ? `. ${r.note}` : ""}`));
+  });
+
+narrator
+  .command("default")
+  .description("choose the narrator used when none is named")
+  .argument("<narrator>", "narrator id, or none to go back to recording yourself")
+  .action(async (nid: string) => {
+    const r = await withApi((api) => api.narratorDefault(nid === "none" ? undefined : nid));
+    print(r, () => console.log(r.defaultId ? `default narrator: ${r.defaultId}` : "no default narrator"));
+  });
+
+const voice = program.command("voice").description("the voiceover of a project");
+
+voice
+  .command("synthesize")
+  .description("speak script lines in a narrator's voice (VoiceStudio must be running); each result becomes the picked take")
+  .argument("<project>")
+  .option("--narrator <id>", "narrator id (default narrator if omitted)")
+  .option("--lines <list>", "only these VO lines, e.g. 1,2", list)
+  .action(async (id: string, o) => {
+    const lines = o.lines ? (o.lines as string[]).map(Number) : undefined;
+    if (lines?.some((n) => !Number.isInteger(n) || n < 1)) throw new Error("--lines takes whole line numbers like 1,2");
+    const r = await withApi((api) => api.voiceSynthesize(id, { narrator: o.narrator, lines }));
+    print(r, () => {
+      for (const d of r.done) console.log(`line ${d.line}: take ${d.take} made with ${r.narrator.name}`);
+      for (const f of r.failed) console.log(`line ${f.line}: FAILED: ${f.error}`);
+      if (r.failed.length) process.exitCode = 1;
+    });
+  });
+
 const go = program.command("go").description("the agent-driven job: one button from topic to finished video");
 go
   .command("start")

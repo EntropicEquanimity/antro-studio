@@ -82,6 +82,8 @@ export interface Config {
   antro: { url: string; aiMusicNote: string; syncMinutes: number };
   /** Local LLM (Ollama) for cheap jobs: tagging, summaries. Empty model = off. */
   ollama: { url: string; model: string };
+  /** VoiceStudio (local speech server) for narrator voices. Engine voxcpm2 is Apache-2.0; see docs/VOICESTUDIO.md. */
+  voiceStudio: { url: string; model: string; dir: string };
   /** A judge that watches the real video through the Antigravity CLI (agy). The stills judge stays as the fallback. */
   videoJudge: { enabled: boolean; bin: string; model: string; timeoutMinutes: number };
   /** Self-update from the shared public releases repo (docs/UPDATES.md). */
@@ -176,6 +178,11 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
     ollama: {
       url: String(raw.ollama?.url ?? "http://127.0.0.1:11434"),
       model: String(raw.ollama?.model ?? "gemma2:9b"),
+    },
+    voiceStudio: {
+      url: String(raw.voiceStudio?.url ?? "http://127.0.0.1:3900"),
+      model: String(raw.voiceStudio?.model ?? "voxcpm2"),
+      dir: String(raw.voiceStudio?.dir ?? "D:/VoiceStudio"),
     },
     videoJudge: {
       enabled: raw.videoJudge?.enabled === undefined ? true : Boolean(raw.videoJudge.enabled),

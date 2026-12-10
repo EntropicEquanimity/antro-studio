@@ -32,6 +32,8 @@ Claude Code agents run the pipeline through the studio's MCP server and the stag
 
 `studio project list --waiting` shows everything waiting for you.
 
+Narrator voices: `narrator_list` and `voice_synthesize` speak script lines through the local VoiceStudio server, per line and per narrator. Agents can't make narrators from a voice. See [VOICESTUDIO.md](VOICESTUDIO.md).
+
 ## What agents can't do
 
 The rules live in one place (`src/api/api.ts`), so the CLI and MCP behave the same.

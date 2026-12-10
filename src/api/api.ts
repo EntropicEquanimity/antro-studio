@@ -20,6 +20,7 @@ import { gameActivity } from "../sources/gamedev.js";
 import { voiceLines, type VoiceLine } from "../voice/voice.js";
 import { tmpdir } from "node:os";
 import { parseLanguage } from "../i18n/language.js";
+import type { Narrator } from "../voice/narrators.js";
 import { listStyles, loadFormat, loadStyle, renderStyle } from "../styles/styles.js";
 import { addScreeningNote, compileStoryboardToTimeline, mergeShotOverride } from "../storyboard/compile.js";
 import { exportTimelineToEdl } from "../storyboard/edl.js";
@@ -709,6 +710,110 @@ export class StudioApi {
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
+  }
+
+  // ------------------------------------------------------------ narrators (VoiceStudio)
+
+  /** Is VoiceStudio up? Never throws: the page shows the message. */
+  async voiceStudioStatus(): Promise<{ running: boolean; message: string; url: string }> {
+    const url = this.s.config.voiceStudio.url;
+    try {
+      await this.s.voiceStudio.health();
+      return { running: true, message: "VoiceStudio is running.", url };
+    } catch (e: any) {
+      return { running: false, message: String(e?.message ?? e), url };
+    }
+  }
+
+  async narratorList() {
+    return this.s.narrators.list();
+  }
+
+  /** Makes a narrator from one of the person's own takes (that take's audio and the words of its script line). */
+  async narratorClone(projectId: string, i: { name: string; line: number; take: number }): Promise<Narrator> {
+    this.personOnly("make a narrator from a voice");
+    const name = String(i.name ?? "").trim();
+    if (!name) throw new ProjectError("bad_narrator", "give the narrator a name");
+    const p = await this.s.projects.get(projectId);
+    const lines = await this.voiceScriptLines(projectId);
+    const st = await this.s.voice.state(projectId, lines);
+    const line = i.line === 0 ? st.whole : st.lines.find((l) => l.n === i.line);
+    if (!line) throw new ProjectError("no_such_line", `the script has no voiceover line ${i.line}`);
+    if (!line.takes.some((t) => t.k === i.take)) throw new ProjectError("no_such_take", `line ${i.line} has no take ${i.take}`);
+    const language = voiceStudioLanguage(p.language);
+    const profile = await this.s.voiceStudio.createClone({ name, language, refText: line.text, refFile: this.s.voice.takeFile(projectId, i.line, i.take) });
+    return this.s.narrators.add({ name, profileId: profile.id, language });
+  }
+
+  /** Removes a narrator here and, if VoiceStudio is up, its voice there. Takes already made stay. */
+  async narratorRemove(id: string) {
+    this.personOnly("remove a narrator");
+    const n = await this.s.narrators.remove(id);
+    let note: string | undefined;
+    try {
+      await this.s.voiceStudio.deleteProfile(n.profileId);
+    } catch {
+      note = "The voice is still stored in VoiceStudio because it could not be reached.";
+    }
+    return { removed: n, note, ...(await this.s.narrators.list()) };
+  }
+
+  async narratorDefault(id: string | undefined) {
+    this.personOnly("choose the default narrator");
+    return this.s.narrators.setDefault(id);
+  }
+
+  private static synthesizing = new Set<string>();
+
+  /**
+   * Speaks script lines in a narrator's voice. Each result becomes the line's newest, picked take, so
+   * calling this again for chosen lines with another narrator switches narrators line by line.
+   */
+  async voiceSynthesize(id: string, o: { narrator?: string; lines?: number[] }) {
+    await this.guard(id);
+    const narrator = o.narrator ? await this.s.narrators.get(o.narrator) : await this.defaultNarrator();
+    const all = await this.voiceScriptLines(id);
+    if (!all.length) throw new ProjectError("no_script", "this project has no script lines to speak yet");
+    const wanted = o.lines?.length ? [...new Set(o.lines)].sort((a, b) => a - b) : all.map((l) => l.n);
+    const targets = wanted.map((n) => {
+      const l = all.find((x) => x.n === n);
+      if (!l) throw new ProjectError("no_such_line", `the script has no voiceover line ${n}`);
+      return l;
+    });
+    if (StudioApi.synthesizing.has(id)) throw new ProjectError("busy", "this video's voiceover is already being generated. Wait for it to finish.");
+    StudioApi.synthesizing.add(id);
+    const done: { line: number; take: number }[] = [];
+    const failed: { line: number; error: string }[] = [];
+    const dir = await fs.mkdtemp(path.join(tmpdir(), "studio-synth-"));
+    try {
+      await this.s.voiceStudio.health();
+      await this.busy(`voiceover ${id}`, async () => {
+        for (const l of targets) {
+          try {
+            const wav = await this.s.voiceStudio.speak({ text: l.text, profileId: narrator.profileId });
+            const file = path.join(dir, `line-${l.n}.wav`);
+            await fs.writeFile(file, wav);
+            const take = await this.s.voice.add(id, l, file);
+            done.push({ line: l.n, take: take.k });
+          } catch (e: any) {
+            failed.push({ line: l.n, error: String(e?.message ?? e) });
+          }
+        }
+      });
+    } finally {
+      StudioApi.synthesizing.delete(id);
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+    if (done.length) {
+      await this.s.projects.recordEvent(id, { actor: this.actor, verb: `generated voiceover with ${narrator.name}`, note: `line${done.length > 1 ? "s" : ""} ${done.map((d) => d.line).join(", ")}` });
+    }
+    return { narrator, done, failed, state: await this.s.voice.state(id, all) };
+  }
+
+  private async defaultNarrator(): Promise<Narrator> {
+    const { defaultId } = await this.s.narrators.list();
+    if (!defaultId) throw new ProjectError("no_narrator", "choose a narrator first (studio narrator list shows them)");
+    return this.s.narrators.get(defaultId);
   }
 
   async transcribe(id: string): Promise<{ words: number; file: string }> {
@@ -1456,4 +1561,9 @@ async function readJson<T>(file: string): Promise<T | undefined> {
   } catch {
     return undefined;
   }
+}
+
+/** The language name VoiceStudio expects. */
+function voiceStudioLanguage(l: string | undefined): string {
+  return l === "es" ? "Spanish" : l === "zh-Hant" || l === "zh-Hans" ? "Chinese" : "English";
 }
