@@ -91,3 +91,26 @@ test("go: an existing draft waiting at the script gate enters Go, and a second s
   assert.equal((await agent.projectStatus(p.project.id)).waitingForPerson, false);
   await assert.rejects(agent.goStart({ topic: "the wall snap", brand: "A" }), /already running/);
 });
+
+test("go: waitingOn is person-review when the project waits at the review gate", async () => {
+  const home = mkdtempSync(path.join(tmpdir(), "studio-go-"));
+  cpSync(path.join(repo, "studio.yaml"), path.join(home, "studio.yaml"));
+  cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
+  cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
+  const cfg = loadConfig(home);
+  cfg.brands.A.gates = { review: "pause" };
+  const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
+  const person = new StudioApi(s, "person");
+  const { id } = await person.goStart({ topic: "Amateur Town", brand: "A", research: false });
+  const agent = new StudioApi(s, "agent:claude");
+  for (let i = 0; i < 20; i++) {
+    const cur = s.projects.current(await s.projects.get(id));
+    if (cur?.name === "review") break;
+    await s.projects.advance(id, cur!.status === "awaiting_person" ? "person" : "agent:claude");
+  }
+  await s.projects.advance(id, "agent:claude");
+  const cur = s.projects.current(await s.projects.get(id));
+  assert.equal(cur?.name, "review");
+  assert.equal(cur?.status, "awaiting_person");
+  assert.equal((await agent.goGet(id)).waitingOn, "person-review");
+});

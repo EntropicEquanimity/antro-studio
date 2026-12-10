@@ -9,7 +9,7 @@ type GoState = {
   title?: string; warnings?: string[];
   job: { topic: string; style: string; research: boolean; steps: Step[]; check: { status: "none" | "waiting" | "approved" | "vetoed"; autoPassAt?: string; note?: string; by?: string } } | null;
   policy?: { pass: "ask" | "auto"; vetoHours: number };
-  waitingOn?: "person-check" | "person-voice" | "agent" | "done";
+  waitingOn?: "person-check" | "person-voice" | "person-review" | "agent" | "done";
   rough?: boolean;
 };
 
@@ -22,6 +22,7 @@ const fileUrl = (p: string) => `/file/library/${p.split("/").map(encodeURICompon
 const WAIT_TEXT: Record<string, string> = {
   agent: "Next step is for your helper.",
   "person-check": "Your turn: watch the rough preview and say go or send it back.",
+  "person-review": "Your turn: watch the finished video and approve it, or send it back.",
   "person-voice": "Your turn: record your voice, one clip card per line.",
   done: "All done.",
 };
