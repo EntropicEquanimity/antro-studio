@@ -83,7 +83,7 @@ export function nextStep(j: Job): JobStep | undefined {
 }
 
 /** What the job is waiting on, in plain words. */
-export function waitingOn(j: Job): "person-check" | "person-voice" | "agent" | "done" {
+export function waitingOn(j: Job): "person-check" | "person-voice" | "person-review" | "agent" | "done" {
   const n = nextStep(j);
   if (!n) return "done";
   if (n.key === "check") return "person-check";
@@ -144,7 +144,7 @@ export function jobPrompt(projectId: string, j: Job, brand: string): string {
     "3. Clips: add the game clips with media_add (role capture); the person's clip folder is in the brief or idea.",
     "4. Rough preview: run assemble_rough, then render preview. Captions, cuts, music, SFX and the hook title must all be done; only the voice is missing. If assemble_rough returns a warning (for example no music because no track is publishable), do not hide it: tell me in plain words. Then call go_ready_for_check.",
     "5. STOP. The person checks the rough preview (or it passes by itself if they allowed that). Read go_get: continue only when check is approved. If vetoed, read the note, fix it, and call go_ready_for_check again.",
-    "6. Voice: the person records the lines as clip cards. When voice.wav exists, run transcribe and assemble, render final, run studio-review, then studio-package and handoff.",
+    "6. Voice: the person records the lines as clip cards. When voice.wav exists, run transcribe and assemble, render the preview, and run studio-review (the judge). The person then approves at the Review gate; only after that render the final, then run studio-package and handoff.",
     "",
     "You never approve the check yourself. Tell me in plain words what you chose and anything you were unsure about.",
   ].join("\n");

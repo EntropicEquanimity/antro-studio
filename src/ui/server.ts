@@ -121,6 +121,21 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     return Promise.all(ideas.map(async (i) => ({ ...i, hookCards: await Promise.all(i.hooks.map(async (text, k) => ({ text, asset: i.hookAssets?.[k] ? await find(i.hookAssets[k]) : null }))) })));
   }
 
+  /** After a person step in a Go video, start the helper by itself so the next step runs with no click. Never throws. */
+  async function autoContinue(id: string): Promise<void> {
+    try {
+      const cfg = await readHelperConfig();
+      if (cfg.autoContinue === false || !toSafeConfig(cfg).configured || helper.running) return;
+      const prompt = "Continue this video from where it stopped: some steps are already done. Read go_get first and pick up at its next step.\n\n" + (await api.goPrompt(id));
+      await helper.dispatch(studio, prompt, id);
+    } catch (e: any) {
+      if (/no Go job|no_job/.test(String(e?.message))) return;
+      helper.note(`Auto-continue failed for ${id}: ${e?.message ?? e}`);
+    }
+  }
+  /** Fire the auto-continue (not awaited) and pass the route's result through. */
+  function after<T>(result: T, id: string): T { void autoContinue(id); return result; }
+
   async function route(method: string, url: URL, b: any): Promise<unknown> {
     const parts = url.pathname.split("/").filter(Boolean).slice(1); // after "api"
     const key = `${method} /${parts.map((p, i) => (i === 1 && p !== "proposals" && p !== "prompt" && ["projects", "ideas", "library", "references", "rubrics", "niche", "research"].includes(parts[0]) ? ":id" : i === 3 && parts[0] === "projects" && parts[2] === "docs" ? ":doc" : p)).join("/")}`;
@@ -133,7 +148,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "POST /projects": return api.projectNew({ title: need(b, "title"), brand: need(b, "brand"), format: need(b, "format"), language: b.language, style: b.style });
       case "GET /projects/:id": return projectDetail(id);
       case "POST /projects/:id/advance": return api.advance(id, b.note);
-      case "POST /projects/:id/send-back": return api.sendBack(id, need(b, "stage"), need(b, "note"));
+      case "POST /projects/:id/send-back": return after(await api.sendBack(id, need(b, "stage"), need(b, "note")), id);
       case "POST /projects/:id/take-over": return api.takeOver(id);
       case "POST /projects/:id/hand-back": return api.handBack(id, b.note);
       case "POST /projects/:id/cancel": return api.projectCancel(id, b.note);
@@ -174,11 +189,11 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "GET /projects/:id/voice": return api.voiceState(id);
       case "POST /projects/:id/voice/pick": return api.voicePick(id, Number(b.line), Number(b.take));
       case "POST /projects/:id/voice/discard": return api.voiceDiscard(id, Number(b.line), Number(b.take));
-      case "POST /projects/:id/voice/build": return api.voiceBuild(id);
+      case "POST /projects/:id/voice/build": return after(await api.voiceBuild(id), id);
       case "POST /go": return api.goStart({ topic: need(b, "topic"), brand: need(b, "brand"), research: !!b.research, style: b.style ? String(b.style) : undefined, format: b.format });
       case "GET /projects/:id/go": return api.goGet(id);
       case "GET /projects/:id/go/prompt": return { prompt: await api.goPrompt(id) };
-      case "POST /projects/:id/go/decide": return api.goDecide(id, b.verdict === "approve" ? "approve" : "veto", b.note ? String(b.note) : undefined);
+      case "POST /projects/:id/go/decide": return after(await api.goDecide(id, b.verdict === "approve" ? "approve" : "veto", b.note ? String(b.note) : undefined), id);
       case "GET /projects/:id/cockpit": return api.cockpit(id);
       case "POST /projects/:id/edit": return editAndRender(id, b);
       case "POST /projects/:id/edit/undo": return editAndRender(id, undefined);
@@ -203,6 +218,7 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
         model: b.model !== undefined ? String(b.model) : undefined,
         apiKey: b.apiKey !== undefined ? String(b.apiKey) : undefined,
         cliBin: b.cliBin,
+        autoContinue: b.autoContinue === undefined ? undefined : !!b.autoContinue,
       });
       case "GET /helper/detect": return detectHelpers();
       case "POST /helper/test": return testHelper();
