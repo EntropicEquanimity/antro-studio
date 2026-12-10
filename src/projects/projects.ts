@@ -150,7 +150,8 @@ export class Projects {
     const now = this.clock.now().toISOString();
 
     if (!isPerson(actor)) {
-      if (cur.status === "awaiting_person") {
+      // A Go project already paused at preview (by the old rule) may be finished by an agent: the rough-preview check replaced that gate.
+      if (cur.status === "awaiting_person" && !(p.go && cur.name === "preview")) {
         throw new ProjectError("awaiting_person", `stage ${cur.name} is waiting for the person`);
       }
       if (def?.doneBy === "person") {
@@ -159,7 +160,7 @@ export class Projects {
         await this.save(p);
         return p;
       }
-      if (this.brands[p.brand]?.gates[cur.name] === "pause" && !(p.go && cur.name === "script")) {
+      if (this.brands[p.brand]?.gates[cur.name] === "pause" && !(p.go && (cur.name === "script" || cur.name === "preview"))) {
         cur.status = "awaiting_person";
         p.events.push({ at: now, actor, verb: "gate_paused", stage: cur.name, note });
         await this.save(p);

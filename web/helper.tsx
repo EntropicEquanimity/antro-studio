@@ -10,6 +10,7 @@ type SafeConfig = {
   hasKey: boolean;
   cliBin?: "claude" | "codex" | "agy";
   configured: boolean;
+  autoContinue?: boolean;
 };
 
 type Detected = {
@@ -35,6 +36,7 @@ export function HelperSetup() {
   const [model, setModel] = useState("qwen4-35b-a3b");
   const [apiKey, setApiKey] = useState("");
   const [cliBin, setCliBin] = useState<"claude" | "codex" | "agy">("claude");
+  const [auto, setAuto] = useState(true);
   const [testRes, setTestRes] = useState<{ ok: boolean; latencyMs: number; message: string }>();
   const [busy, err, run] = useAction(reload);
 
@@ -44,7 +46,8 @@ export function HelperSetup() {
     if (cfg.baseUrl) setBaseUrl(cfg.baseUrl);
     if (cfg.model) setModel(cfg.model);
     if (cfg.cliBin) setCliBin(cfg.cliBin);
-  }, [cfg?.mode, cfg?.baseUrl, cfg?.model, cfg?.cliBin]);
+    setAuto(cfg.autoContinue !== false);
+  }, [cfg?.autoContinue, cfg?.mode, cfg?.baseUrl, cfg?.model, cfg?.cliBin]);
 
   const save = (override?: Partial<SafeConfig & { apiKey?: string }>) =>
     run(async () => {
@@ -54,6 +57,7 @@ export function HelperSetup() {
         model: override?.model ?? model,
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         cliBin: override?.cliBin ?? cliBin,
+        autoContinue: auto,
       });
       setApiKey("");
       setTestRes(undefined);
@@ -150,6 +154,11 @@ export function HelperSetup() {
           </div>
         </div>
       )}
+
+      <label className="row" style={{ marginTop: 8 }}>
+        <input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); void run(() => post("/helper/config", { mode: cfg?.mode ?? mode, autoContinue: e.target.checked })); }} />
+        <span>Continue by itself after each of my steps (preview check, voice, final approval, send-back)</span>
+      </label>
 
       {testRes && (
         <p className={testRes.ok ? "ok-text" : "error"} style={{ marginTop: 8 }}>

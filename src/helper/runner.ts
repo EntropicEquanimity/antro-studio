@@ -23,6 +23,8 @@ export interface HelperConfig {
   model?: string;
   apiKey?: string;
   cliBin?: "claude" | "codex" | "agy";
+  /** Start the helper by itself after each person step in a Go video (default true). */
+  autoContinue?: boolean;
 }
 
 export interface SafeHelperConfig {
@@ -32,6 +34,7 @@ export interface SafeHelperConfig {
   hasKey: boolean;
   cliBin?: "claude" | "codex" | "agy";
   configured: boolean;
+  autoContinue: boolean;
 }
 
 export interface DetectedHelpers {
@@ -68,6 +71,7 @@ export async function readHelperConfig(): Promise<HelperConfig> {
       model: raw.model,
       apiKey: raw.apiKey,
       cliBin: raw.cliBin,
+      autoContinue: raw.autoContinue !== false,
     };
   } catch {
     return { mode: "none" };
@@ -91,6 +95,7 @@ export async function writeHelperConfig(patch: Partial<HelperConfig>): Promise<S
     model: patch.model !== undefined ? patch.model.trim() : prev.model,
     apiKey: patch.apiKey !== undefined ? (patch.apiKey.trim() || prev.apiKey) : prev.apiKey,
     cliBin: patch.cliBin ?? prev.cliBin,
+    autoContinue: patch.autoContinue ?? prev.autoContinue ?? true,
   };
   if (patch.mode === "none") {
     delete next.apiKey;
@@ -114,6 +119,7 @@ export function toSafeConfig(cfg: HelperConfig): SafeHelperConfig {
     hasKey: Boolean(cfg.apiKey),
     cliBin: cfg.cliBin,
     configured,
+    autoContinue: cfg.autoContinue !== false,
   };
 }
 
@@ -223,6 +229,10 @@ export class HelperRunner {
     this.job.logs.push(`[${new Date().toLocaleTimeString()}] ${line}`);
     if (this.job.logs.length > 200) this.job.logs = this.job.logs.slice(-200);
   }
+
+  get running(): boolean { return this.job.state === "running"; }
+
+  note(line: string) { this.log(line); }
 
   async dispatch(studio: Studio, prompt: string, projectId?: string): Promise<HelperJobState> {
     if (this.job.state === "running") {

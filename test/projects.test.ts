@@ -7,7 +7,7 @@ import { DEFAULT_STAGES } from "../src/config/config.js";
 import { Projects } from "../src/projects/projects.js";
 import { fixedClock } from "../src/util/clock.js";
 
-const brands = { A: { gates: { script: "pause" as const, review: "pause" as const } }, B: { gates: {} } };
+const brands = { A: { gates: { script: "pause" as const, review: "pause" as const } }, B: { gates: {} }, C: { gates: { preview: "pause" as const, review: "pause" as const } } };
 
 function setup() {
   const dir = mkdtempSync(path.join(tmpdir(), "studio-proj-"));
@@ -71,4 +71,29 @@ test("take over locks agents out; send back reopens a stage", async () => {
   assert.equal(stageOf(back).name, "script");
   assert.equal(back.stages.find((s) => s.name === "record")!.status, "pending");
   assert.equal(back.events.at(-1)!.note, "hook is too slow");
+});
+
+test("go videos skip the preview gate; non-go videos still pause there", async () => {
+  const ps = setup();
+  const plain = await ps.create({ title: "Plain", brand: "C", format: "short", actor: agent });
+  await advanceTo(ps, plain.id, "preview");
+  assert.equal(stageOf(await ps.advance(plain.id, agent)).status, "awaiting_person", "non-go pauses at preview");
+
+  const go = await ps.create({ title: "Go", brand: "C", format: "short", actor: agent });
+  await ps.markGo(go.id);
+  await advanceTo(ps, go.id, "preview");
+  const after = await ps.advance(go.id, agent);
+  assert.equal(stageOf(after).name, "review", "go passes preview without the person");
+  const paused = await ps.advance(go.id, agent);
+  assert.equal(stageOf(paused).status, "awaiting_person", "go still pauses at review");
+});
+
+test("a go video already paused at preview can be advanced by an agent", async () => {
+  const ps = setup();
+  const p = await ps.create({ title: "Late go", brand: "C", format: "short", actor: agent });
+  await advanceTo(ps, p.id, "preview");
+  assert.equal(stageOf(await ps.advance(p.id, agent)).status, "awaiting_person");
+  await assert.rejects(ps.advance(p.id, agent), /waiting for the person/);
+  await ps.markGo(p.id);
+  assert.equal(stageOf(await ps.advance(p.id, agent)).name, "review");
 });

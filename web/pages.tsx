@@ -116,6 +116,16 @@ export function NewVideo() {
 }
 
 const DOC_ORDER = ["idea", "brief", "research", "script", "recording", "package"];
+const DOC_FILE: Record<string, string> = { idea: "idea.md", brief: "brief.md", research: "research.md", script: "script.md", recording: "recording.md", package: "package.md" };
+/** A doc tab shows once the document exists, or while its stage is the current one. */
+function docShown(doc: string, d: any): boolean {
+  const cur = d.stage?.name === "record" ? "recording" : d.stage?.name;
+  return cur === doc || (d.files ?? []).includes(DOC_FILE[doc]);
+}
+/** The voice is recorded (record stage done, or a voice file exists): script options are no longer useful. */
+function voiceDone(d: any): boolean {
+  return (d.files ?? []).some((f: string) => /^media\/raw\/voice\./.test(f)) || d.project.stages.some((s: any) => s.name === "record" && s.status === "done");
+}
 
 export function DocEditor({ id, doc }: { id: string; doc: string }) {
   const { data, error, reload } = useLoad<{ text?: string }>(`/projects/${id}/docs/${doc}`);
@@ -184,7 +194,8 @@ function Actions({ d, reload }: { d: any; reload: () => void }) {
   const cur = d.stage;
   const locked = Boolean(p.lockedBy);
   const stages = p.stages.filter((s: any) => ["script", "record", "assemble"].includes(s.name) && s.status !== "skipped");
-  const showAdvance = Boolean(cur && (d.waitingForPerson || locked) && (!p.go || locked));
+  const goReview = Boolean(p.go && cur?.name === "review" && d.waitingForPerson);
+  const showAdvance = Boolean(cur && (d.waitingForPerson || locked) && (!p.go || locked || goReview));
   return (
     <div className="card actions">
       {!p.go && cur && (
@@ -198,7 +209,7 @@ function Actions({ d, reload }: { d: any; reload: () => void }) {
         {showAdvance && <button className="btn primary" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/advance`))}>
           {d.waitingForPerson ? "Looks good, continue" : "Move to the next step"}
         </button>}
-        {(!p.go || locked) && <button className="btn" disabled={busy} onClick={() => setBack(!back)}>Send back with a note</button>}
+        {(!p.go || locked || goReview) && <button className="btn" disabled={busy} onClick={() => setBack(!back)}>Send back with a note</button>}
         {locked
           ? <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/hand-back`))}>Let helpers continue</button>
           : <button className="btn" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/take-over`))} title="Pauses helpers so you can edit by hand">I'll do it myself</button>}
@@ -226,7 +237,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
   const p = data.project;
   const t0 = tab === "review" ? "video" : tab;
   const t = t0 ?? (["assemble", "preview", "review", "package", "handoff"].includes(data.stage?.name) ? "video" : data.stage?.name === "record" ? "recording" : "script");
-  const tabs: [string, string][] = [["video", "Video"], ...DOC_ORDER.map((d): [string, string] => [d, DOC_LABEL[d]]), ["history", "History"]];
+  const tabs: [string, string][] = [["video", "Video"], ...DOC_ORDER.filter((d) => docShown(d, data)).map((d): [string, string] => [d, DOC_LABEL[d]]), ["history", "History"]];
   return (
     <>
       <h1>{p.title}</h1>
@@ -244,7 +255,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
           </details>
         </>
         : t === "history" ? <ul className="history">{[...p.events].reverse().map((e: any, i: number) => <li key={i}><span className={`badge-who ${e.actor === "person" ? "me" : ""}`}>{e.actor === "person" ? "You" : String(e.actor).replace(/^agent:/, "")}</span> {e.verb.replace(/_/g, " ")}{e.stage ? ` (${stageLabel(e.stage)})` : ""}{e.note ? `: ${e.note}` : ""} <span className="muted">{ago(e.at)}</span></li>)}</ul>
-        : <>{t === "script" && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <><VoiceRecorder id={id} onDone={reload} /><MediaPanel id={id} onDone={reload} /></>}</>}
+        : <>{t === "script" && !voiceDone(data) && <ScriptOptions id={id} onChosen={reload} />}<DocEditor id={id} doc={t} key={t} />{t === "recording" && <><VoiceRecorder id={id} onDone={reload} /><MediaPanel id={id} onDone={reload} /></>}</>}
     </>
   );
 }
