@@ -19,6 +19,7 @@ import { checkScript, estimateMs, parseScript, recordingSheet } from "../script/
 import { gameActivity } from "../sources/gamedev.js";
 import { voiceLines, type VoiceLine } from "../voice/voice.js";
 import { tmpdir } from "node:os";
+import { realVoiceProcs, START_SCRIPT, type VoiceProcs } from "../voice/voicestudio-proc.js";
 import { parseLanguage } from "../i18n/language.js";
 import type { Narrator } from "../voice/narrators.js";
 import { listStyles, loadFormat, loadStyle, renderStyle } from "../styles/styles.js";
@@ -77,8 +78,19 @@ export interface ProjectView {
  *   so an agent can never pass its own gate;
  * - take over, hand back and licence changes are the person's alone; there is no delete.
  */
+const STARTING_WINDOW_MS = 3 * 60_000;
+type VoiceProcState = { starting: boolean; startedAt: number; pid?: number };
+const voiceProcStates = new WeakMap<object, VoiceProcState>();
+/** One start-up record per studio, shared by every StudioApi made on it. */
+function voiceProcState(s: object): VoiceProcState {
+  let v = voiceProcStates.get(s);
+  if (!v) voiceProcStates.set(s, (v = { starting: false, startedAt: 0 }));
+  return v;
+}
+
 export class StudioApi {
-  constructor(private readonly s: Studio, readonly actor: string) {}
+  /** `procs` lets tests replace the real process spawning and killing for VoiceStudio. */
+  constructor(private readonly s: Studio, readonly actor: string, private readonly procs: VoiceProcs = realVoiceProcs) {}
 
   /** Long jobs leave a busy marker so an update waits for them (src/update/busy.ts). */
   private busy<T>(label: string, fn: () => Promise<T>): Promise<T> {
@@ -723,6 +735,38 @@ export class StudioApi {
     } catch (e: any) {
       return { running: false, message: String(e?.message ?? e), url };
     }
+  }
+
+  /** Starts VoiceStudio unless it is already up or already starting. Returns at once; the page re-checks the status. */
+  async voiceStudioStart(): Promise<{ running: boolean; starting: boolean; message: string; url: string }> {
+    const state = voiceProcState(this.s);
+    const recent = state.starting && Date.now() - state.startedAt < STARTING_WINDOW_MS;
+    // Claim the start before the first await, so two quick calls cannot both spawn.
+    if (!recent) { state.starting = true; state.startedAt = Date.now(); }
+    const st = await this.voiceStudioStatus();
+    if (st.running) { state.starting = false; return { ...st, starting: false }; }
+    if (recent) return { ...st, running: false, starting: true, message: "VoiceStudio is already starting. The first start takes about a minute." };
+    try {
+      state.pid = this.procs.spawnStart({ script: START_SCRIPT, dir: this.s.config.voiceStudio.dir, logFile: path.join(this.s.config.home, "runtime", "voicestudio.log") });
+    } catch (e: any) {
+      state.starting = false;
+      throw new ProjectError("voicestudio_start_failed", `Could not start VoiceStudio: ${String(e?.message ?? e)}`);
+    }
+    return { running: false, starting: true, message: "Starting VoiceStudio. The first start takes about a minute.", url: st.url };
+  }
+
+  /** Stops VoiceStudio: whatever listens on its port, and the process this studio started. Nothing else is touched. */
+  async voiceStudioStop(): Promise<{ stopped: boolean; message: string }> {
+    const state = voiceProcState(this.s);
+    const port = Number(new URL(this.s.config.voiceStudio.url).port) || 80;
+    const pids = new Set<number>(await this.procs.listeningPids(port));
+    // The spawned wrapper's PID is only trusted while its start is recent: after that Windows may have reused it.
+    if (state.pid && state.starting && Date.now() - state.startedAt < STARTING_WINDOW_MS) pids.add(state.pid);
+    state.starting = false;
+    state.pid = undefined;
+    if (!pids.size) return { stopped: false, message: "VoiceStudio wasn't running." };
+    for (const pid of pids) await this.procs.killTree(pid);
+    return { stopped: true, message: "VoiceStudio stopped." };
   }
 
   async narratorList() {

@@ -4,7 +4,9 @@ VoiceStudio is a speech server that runs on this PC (http://127.0.0.1:3900). The
 
 ## Start it
 
-Open PowerShell and run `tools\voicestudio-start.ps1` (it expects VoiceStudio in `D:\VoiceStudio`; change `voiceStudio.dir` in studio.local.yaml and pass `-Dir` if it lives elsewhere). Leave the window open. The first start takes a minute. The Narrator panel on the voiceover page says whether it is running.
+On the voiceover page, press **Start VoiceStudio** in the Narrator panel. It starts the server in the background (output goes to `runtime/voicestudio.log`) and the panel checks every few seconds until it is running; the first start takes about a minute. **Stop VoiceStudio** ends it again (only the process listening on VoiceStudio's port, and the one the studio started).
+
+Fallback: open PowerShell and run `tools\voicestudio-start.ps1` (it expects VoiceStudio in `D:\VoiceStudio`; change `voiceStudio.dir` in studio.local.yaml and pass `-Dir` if it lives elsewhere). Leave the window open. The Narrator panel says whether it is running.
 
 ## Licence
 

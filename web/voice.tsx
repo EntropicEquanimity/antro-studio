@@ -69,6 +69,8 @@ function NarratorPanel({ id, line, lineCount, disabled, onChange }: { id: string
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
   const [busy, err, run] = useAction();
+  const [waiting, setWaiting] = useState(false);
+  const [vsNote, setVsNote] = useState("");
   const narrators = list?.narrators ?? [];
   const sel = choice ?? list?.defaultId ?? "";
   const picked = line?.takes.find((t) => t.k === line.picked);
@@ -92,6 +94,33 @@ function NarratorPanel({ id, line, lineCount, disabled, onChange }: { id: string
   const remove = () => run(async () => { await post("/narrators/remove", { id: sel }); setChoice(""); reloadList(); });
   const w = disabled || busy;
 
+  // After Start, re-check every 5 seconds until VoiceStudio answers; give up after 3 minutes.
+  useEffect(() => {
+    if (!waiting) return;
+    if (status?.running) { setWaiting(false); setVsNote(""); return; }
+    const began = Date.now();
+    const t = setInterval(() => {
+      if (Date.now() - began > 3 * 60_000) {
+        setWaiting(false);
+        setVsNote("VoiceStudio did not come up within 3 minutes. Check runtime/voicestudio.log for what went wrong.");
+        return;
+      }
+      reloadStatus();
+    }, 5000);
+    return () => clearInterval(t);
+  }, [waiting, status?.running]);
+  const startVs = () => run(async () => {
+    const r = await post<{ running: boolean; starting: boolean; message: string }>("/voicestudio/start", {});
+    setVsNote(r.message);
+    if (r.running) reloadStatus(); else setWaiting(true);
+  });
+  const stopVs = () => run(async () => {
+    setWaiting(false);
+    const r = await post<{ message: string }>("/voicestudio/stop", {});
+    setVsNote(r.message);
+    reloadStatus();
+  });
+
   return (
     <div className="card">
       <h4>Narrator</h4>
@@ -103,7 +132,11 @@ function NarratorPanel({ id, line, lineCount, disabled, onChange }: { id: string
         {sel && <button className="btn small" disabled={w || list?.defaultId === sel} onClick={() => void setDefault()}>{list?.defaultId === sel ? "Default narrator" : "Make default"}</button>}
         {sel && <button className="btn small" disabled={w} onClick={() => void remove()}>Remove narrator</button>}
       </div>
-      <p className="muted">{status ? status.message : "Checking VoiceStudio..."} <button className="btn small" disabled={busy} onClick={() => reloadStatus()}>Check again</button></p>
+      <p className="muted">{status ? status.message : "Checking VoiceStudio..."} <button className="btn small" disabled={busy} onClick={() => reloadStatus()}>Check again</button>{" "}
+        {status?.running
+          ? <button className="btn small" disabled={busy} onClick={() => void stopVs()}>Stop VoiceStudio</button>
+          : <button className="btn small" disabled={busy || waiting || !status} onClick={() => void startVs()}>{waiting ? "Starting..." : "Start VoiceStudio"}</button>}</p>
+      {vsNote && <p className="muted">{vsNote}</p>}
       {sel && (
         <div className="row">
           <button className="btn primary" disabled={w || !real || !status?.running} onClick={() => void generate([line!.n])}>Generate this line</button>
