@@ -97,6 +97,7 @@ export function checkScript(s: Script, f: FormatProfile, language?: Language): C
   const est = estimateMs(s, lang.code);
   add("length", est <= f.maxMs, "block", `about ${(est / 1000).toFixed(0)} s spoken (limit ${f.maxMs / 1000} s)`);
   if (est > f.targetMs) add("length-target", false, "warn", `longer than the ${f.targetMs / 1000} s target for ${f.name}`);
+  if (f.minMs && est < f.minMs) add("length-min", false, "warn", `about ${(est / 1000).toFixed(0)} s spoken, under the ${f.minMs / 1000} s minimum for ${f.name}`);
   if (s.targetSeconds) {
     const off = Math.abs(est / 1000 - s.targetSeconds) / s.targetSeconds;
     if (off > 0.25) add("length-vs-target", false, "warn", `about ${(est / 1000).toFixed(0)} s spoken vs ${s.targetSeconds} s planned`);

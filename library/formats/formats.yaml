@@ -16,7 +16,8 @@ long:
   height: 1080
   fps: 30
   maxMs: 3600000
-  targetMs: 600000
+  minMs: 1800000         # long form is at least 30 minutes (person, 2026-12-13)
+  targetMs: 2400000      # aim for 30-40 minutes
   loudnessLufs: -14
   loudnessToleranceLu: 1.5
   truePeakDb: -1
