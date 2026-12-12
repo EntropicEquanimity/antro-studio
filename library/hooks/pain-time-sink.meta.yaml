@@ -23,5 +23,5 @@ facets:
 data:
   pattern: I spent <time> on <small thing>.
   why: 'A big cost for a tiny-sounding thing creates a gap the viewer wants closed: what could take that long?'
-  adapt_brand_a: I spent three days on one jump.
+  adapt_brand_emg: I spent three days on one jump.
   examples: []

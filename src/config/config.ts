@@ -122,11 +122,11 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
   const rel = (p: string) => (path.isAbsolute(p) ? p : path.join(home, p));
   const libraryDir = rel(raw.libraryDir ?? "library");
   const brands: Record<string, BrandConfig> = {};
-  const rawBrands = raw.brands ?? { A: {}, B: {} };
+  const rawBrands = raw.brands ?? { EMG: {}, BLS: {} };
   for (const [name, b] of Object.entries<any>(rawBrands)) {
     brands[name] = {
       gates: { ...DEFAULT_GATES, ...(b?.gates ?? {}) },
-      preview: { pass: (b?.preview?.pass ?? (name === "B" ? "auto" : "ask")) === "auto" ? "auto" : "ask", vetoHours: Math.max(1, Number(b?.preview?.vetoHours ?? 12)) },
+      preview: { pass: (b?.preview?.pass ?? (name === "BLS" ? "auto" : "ask")) === "auto" ? "auto" : "ask", vetoHours: Math.max(1, Number(b?.preview?.vetoHours ?? 12)) },
       language: parseLanguage(b?.language),
       antro: b?.antro ? String(b.antro) : undefined,
       accounts: Array.isArray(b?.accounts) ? b.accounts.map(String) : undefined,

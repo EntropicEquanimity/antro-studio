@@ -24,7 +24,7 @@ export function Poster({ c, wide }: { c: Card; wide?: boolean }) {
   return (
     <div className={`poster ${wide ? "wide" : ""}`} style={style}>
       {c.poster && <img loading="lazy" alt="" src={`/file/project/${c.id}/${c.poster}?v=${encodeURIComponent(c.updatedAt ?? "")}`} />}
-      <span className={`badge brand${c.brand}`}>Brand {c.brand} · {FORMAT_LABEL[c.format] ?? c.format}</span>
+      <span className={`badge brand${c.brand}`}>{c.brand} · {FORMAT_LABEL[c.format] ?? c.format}</span>
       {c.durationMs ? <span className="dur">{mmss(c.durationMs)}</span> : null}
     </div>
   );
@@ -122,7 +122,7 @@ export function PipelineBoard({ data, cards }: { data: BoardData; cards: Card[] 
 export function HomeBoard() {
   const { data, error, reload, cards } = useCards();
   const meta = useLoad<{ brands: string[] }>("/meta");
-  const metaBrands = meta.data?.brands ?? ["A", "B"];
+  const metaBrands = meta.data?.brands ?? ["EMG", "BLS"];
   if (!data) return <Loading error={error} />;
   const waiting = cards.filter((c) => c.needsPerson).length;
   return (

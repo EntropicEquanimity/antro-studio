@@ -19,7 +19,7 @@ music.energy: [1, 2, 3, 4, 5]
 voice: [none, own-voice, ai-voice, meme-voice-clips]
 sfx.density: [none, light, heavy]
 tone: [funny, hype, chill, earnest, educational, mysterious, wholesome, edgy, chaotic, aspirational, ironic]
-fit: [brand-a, brand-b, either]
+fit: [brand-emg, brand-bls, either]
 effort: [low, medium, high]
 inputs: [full-video, frames-only, caption-only]
 # Facets whose values are library ids rather than fixed words.

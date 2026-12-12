@@ -18,7 +18,7 @@ describe("poster frames and the board", () => {
     writeFileSync(path.join(home, "studio.yaml"), "port: 0\nantro: { url: http://127.0.0.1:9 }\n");
     studio = compose(loadConfig(home));
     api = new StudioApi(studio, "person");
-    id = (await api.projectNew({ title: "Poster test", brand: "A", format: "short" })).project.id;
+    id = (await api.projectNew({ title: "Poster test", brand: "EMG", format: "short" })).project.id;
     folder = studio.projects.folder(id);
     const llm = { status: async () => ({ running: true, model: "m", installed: true, models: ["m"] }), generate: async () => "{}" };
     ui = await startUi(studio, api, { port: 0, token: TOKEN, llm, assets: await loadWebAssets() });
@@ -55,7 +55,7 @@ describe("poster frames and the board", () => {
     const b = await api.board();
     assert.equal(b.cards[0].poster, "poster.jpg");
     assert.ok(b.cards[0].durationMs);
-    assert.equal((await api.board({ brand: "B" })).cards.length, 0);
+    assert.equal((await api.board({ brand: "BLS" })).cards.length, 0);
     const web = await (await fetch(ui.url + "/api/board", { headers: { "x-studio-token": TOKEN } })).json();
     assert.equal(web.cards[0].id, id);
     const img = await fetch(`${ui.url}/file/project/${id}/poster.jpg`);

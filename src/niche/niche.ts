@@ -33,9 +33,9 @@ export type NicheInput = Partial<Omit<NicheProfile, "brand" | "updatedAt" | "upd
 
 const EMPTY = { niche: "", audience: "", tone: "", languages: ["en"] as Language[], exampleChannels: [] as string[], topics: [] as string[], notes: "" };
 
-/** Starting points shown until the person saves their own. Brand A is the game dev channel. */
+/** Starting points shown until the person saves their own. EMG (EntropyMakethGameth) is the game dev channel. */
 const SEEDS: Record<string, Partial<NicheProfile>> = {
-  A: {
+  EMG: {
     niche: "Indie game dev progress and advertising for Entro's games. First game: Amateur Town, a cozy co-op city builder.",
     audience: "Players of cozy and city-building games, and other indie devs who follow along.",
     tone: "Friendly, funny, a bit self-deprecating. Short and punchy.",

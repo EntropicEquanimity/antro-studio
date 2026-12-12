@@ -69,37 +69,37 @@ test("shipped files: new copied, untouched updated, edited kept with the new cop
   const v2 = tmp("v2");
   write(path.join(v1, "library/styles/a.meta.yaml"), "a1");
   write(path.join(v1, "library/styles/b.meta.yaml"), "b1");
-  write(path.join(v1, "library/rubrics/A-short.yaml"), "r1");
+  write(path.join(v1, "library/rubrics/EMG-short.yaml"), "r1");
   write(path.join(v1, "studio.yaml"), "s1");
   const m1 = buildManifest(v1);
   const first = applyShipped({ home, from: v1, next: m1, version: "0.1.0" });
   assert.equal(first.written.length, 4);
   assert.ok(first.written.every((w) => w.created));
 
-  write(path.join(home, "library/rubrics/A-short.yaml"), "r1 edited by the person"); // edited here
+  write(path.join(home, "library/rubrics/EMG-short.yaml"), "r1 edited by the person"); // edited here
   rmSync(path.join(home, "studio.yaml")); // removed here
   write(path.join(home, "library/my-own.yaml"), "mine"); // the person's own file
 
   write(path.join(v2, "library/styles/a.meta.yaml"), "a2");
   write(path.join(v2, "library/styles/b.meta.yaml"), "b1");
-  write(path.join(v2, "library/rubrics/A-short.yaml"), "r2");
+  write(path.join(v2, "library/rubrics/EMG-short.yaml"), "r2");
   write(path.join(v2, "studio.yaml"), "s2");
   write(path.join(v2, ".claude/skills/new/SKILL.md"), "new skill");
   const replaced: string[] = [];
   const res = applyShipped({ home, from: v2, next: buildManifest(v2), previous: m1, version: "0.2.0", beforeReplace: (r) => replaced.push(r) });
   assert.equal(read(path.join(home, "library/styles/a.meta.yaml")), "a2");
   assert.deepEqual(replaced, ["library/styles/a.meta.yaml"]);
-  assert.equal(read(path.join(home, "library/rubrics/A-short.yaml")), "r1 edited by the person");
-  assert.equal(read(path.join(home, ".studio/merge/library/rubrics/A-short.yaml")), "r2");
-  assert.deepEqual(res.pending, [{ path: "library/rubrics/A-short.yaml", copy: ".studio/merge/library/rubrics/A-short.yaml", version: "0.2.0" }]);
+  assert.equal(read(path.join(home, "library/rubrics/EMG-short.yaml")), "r1 edited by the person");
+  assert.equal(read(path.join(home, ".studio/merge/library/rubrics/EMG-short.yaml")), "r2");
+  assert.deepEqual(res.pending, [{ path: "library/rubrics/EMG-short.yaml", copy: ".studio/merge/library/rubrics/EMG-short.yaml", version: "0.2.0" }]);
   assert.equal(existsSync(path.join(home, "studio.yaml")), false);
   assert.equal(read(path.join(home, ".claude/skills/new/SKILL.md")), "new skill");
   assert.equal(read(path.join(home, "library/my-own.yaml")), "mine");
 
   // A later release replaces the older copy instead of piling them up.
-  write(path.join(v2, "library/rubrics/A-short.yaml"), "r3");
+  write(path.join(v2, "library/rubrics/EMG-short.yaml"), "r3");
   applyShipped({ home, from: v2, next: buildManifest(v2), previous: buildManifest(v2), version: "0.3.0" });
-  assert.equal(read(path.join(home, ".studio/merge/library/rubrics/A-short.yaml")), "r3");
+  assert.equal(read(path.join(home, ".studio/merge/library/rubrics/EMG-short.yaml")), "r3");
   assert.equal(pendingCopyName("library/x.meta.yaml"), ".studio/merge/library/x.meta.yaml");
 });
 
@@ -156,7 +156,7 @@ function setup(o: { mode?: UpdateMode; runner?: Runner; publicKey?: string } = {
   const homeDir = path.join(root, "home");
   const home = new StudioHome(homeDir);
   // Pretend 0.1.0 was installed with one style, one rubric and studio.yaml.
-  const v1 = makeRelease(root, "0.1.0", { "library/styles/a.meta.yaml": "a1", "library/rubrics/A-short.yaml": "r1", "studio.yaml": "s1" });
+  const v1 = makeRelease(root, "0.1.0", { "library/styles/a.meta.yaml": "a1", "library/rubrics/EMG-short.yaml": "r1", "studio.yaml": "s1" });
   execFileSync("mkdir", ["-p", home.appDir("0.1.0")]);
   execFileSync("tar", ["-xzf", v1.assets[0].url, "-C", home.appDir("0.1.0")]);
   setupHome({ home, version: "0.1.0", publicKey: "", appRoot: home.appDir("0.1.0"), asset: "antro-studio.tar.gz", clock: fixedClock("2026-12-04T10:00:00Z") });
@@ -181,8 +181,8 @@ test("update flow: check prepares and tells, install switches and merges, rollba
   assert.equal(u.due(), true);
   assert.equal(u.notice(), undefined);
 
-  t.source.releases.push(makeRelease(t.root, "0.2.0", { "library/styles/a.meta.yaml": "a2", "library/rubrics/A-short.yaml": "r2", "studio.yaml": "s2", "library/hooks/new.meta.yaml": "h" }));
-  write(path.join(t.homeDir, "library/rubrics/A-short.yaml"), "r1 + my lesson"); // the person tuned the rubric
+  t.source.releases.push(makeRelease(t.root, "0.2.0", { "library/styles/a.meta.yaml": "a2", "library/rubrics/EMG-short.yaml": "r2", "studio.yaml": "s2", "library/hooks/new.meta.yaml": "h" }));
+  write(path.join(t.homeDir, "library/rubrics/EMG-short.yaml"), "r1 + my lesson"); // the person tuned the rubric
   const st = await u.check();
   assert.equal(st.ready?.version, "0.2.0");
   assert.ok(existsSync(path.join(t.home.appDir("0.2.0"), "dist/cli/main.js")));
@@ -196,8 +196,8 @@ test("update flow: check prepares and tells, install switches and merges, rollba
   assert.equal(after.ready, undefined);
   assert.equal(read(path.join(t.homeDir, "library/styles/a.meta.yaml")), "a2");
   assert.equal(read(path.join(t.homeDir, "library/hooks/new.meta.yaml")), "h");
-  assert.equal(read(path.join(t.homeDir, "library/rubrics/A-short.yaml")), "r1 + my lesson");
-  assert.deepEqual(after.pending.map((p) => p.copy), [".studio/merge/library/rubrics/A-short.yaml"]);
+  assert.equal(read(path.join(t.homeDir, "library/rubrics/EMG-short.yaml")), "r1 + my lesson");
+  assert.deepEqual(after.pending.map((p) => p.copy), [".studio/merge/library/rubrics/EMG-short.yaml"]);
   assert.equal(after.version, "0.2.0");
   assert.equal(after.running, "0.1.0");
   assert.deepEqual(after.rollback, { from: "0.2.0", to: "0.1.0" });
@@ -213,9 +213,9 @@ test("update flow: check prepares and tells, install switches and merges, rollba
   assert.equal(t.home.current()?.version, "0.1.0");
   assert.equal(read(path.join(t.homeDir, "library/styles/a.meta.yaml")), "a1");
   assert.equal(existsSync(path.join(t.homeDir, "library/hooks/new.meta.yaml")), false);
-  assert.equal(read(path.join(t.homeDir, "library/rubrics/A-short.yaml")), "r1 + my lesson");
+  assert.equal(read(path.join(t.homeDir, "library/rubrics/EMG-short.yaml")), "r1 + my lesson");
   assert.equal(back.pending.length, 0);
-  assert.equal(existsSync(path.join(t.homeDir, ".studio/merge/library/rubrics/A-short.yaml")), false);
+  assert.equal(existsSync(path.join(t.homeDir, ".studio/merge/library/rubrics/EMG-short.yaml")), false);
   assert.deepEqual(u.state().skipped, ["0.2.0"]);
 
   const again = await u.check();
@@ -286,17 +286,17 @@ test("updates are off for a git clone, and mode off skips background checks", as
 test("setup: verifies the download and copies data from a clone without overwriting", () => {
   const root = tmp("setup");
   const home = new StudioHome(path.join(root, "home"));
-  const rel = makeRelease(root, "0.3.0", { "library/rubrics/A-short.yaml": "r", "studio.yaml": "s" });
+  const rel = makeRelease(root, "0.3.0", { "library/rubrics/EMG-short.yaml": "r", "studio.yaml": "s" });
   execFileSync("mkdir", ["-p", home.appDir("0.3.0"), path.join(home.downloadsDir, "0.3.0")]);
   execFileSync("tar", ["-xzf", rel.assets[0].url, "-C", home.appDir("0.3.0")]);
   for (const a of rel.assets) writeFileSync(path.join(home.downloadsDir, "0.3.0", a.name), readFileSync(a.url));
   const clone = path.join(root, "clone");
   write(path.join(clone, "projects/p/project.yaml"), "x");
-  write(path.join(clone, "library/rubrics/A-short.yaml"), "my rubric");
+  write(path.join(clone, "library/rubrics/EMG-short.yaml"), "my rubric");
   const r = setupHome({ home, version: "0.3.0", publicKey: KEY.publicKey, appRoot: home.appDir("0.3.0"), asset: "antro-studio.tar.gz", adopt: clone, clock: fixedClock("2026-12-04T10:00:00Z") });
   assert.deepEqual(r.adopted, ["projects", "library"]);
   assert.equal(r.pending, 1);
-  assert.equal(read(path.join(home.dir, "library/rubrics/A-short.yaml")), "my rubric");
+  assert.equal(read(path.join(home.dir, "library/rubrics/EMG-short.yaml")), "my rubric");
   assert.equal(home.current()?.version, "0.3.0");
   assert.throws(() => setupHome({ home, version: "0.3.0", publicKey: KEY.publicKey, appRoot: root, asset: "antro-studio.tar.gz", clock: fixedClock("2026-12-04T10:00:00Z") }), /setup expects/);
 });

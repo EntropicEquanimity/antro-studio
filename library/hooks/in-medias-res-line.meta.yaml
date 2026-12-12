@@ -22,6 +22,6 @@ facets:
 data:
   pattern: "No setup: the first subtitle is an incredulous line ('You speak SEVEN languages?!') answered by a joke within 2 s."
   why: Drops the viewer into conflict and a laugh before they can scroll.
-  adapt_brand_a: "Two game NPCs: 'You patched the jump AGAIN?!' / 'Third time's the bug.'"
+  adapt_brand_emg: "Two game NPCs: 'You patched the jump AGAIN?!' / 'Third time's the bug.'"
   examples:
     - ref_ps2-interview-skit

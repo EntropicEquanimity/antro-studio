@@ -15,7 +15,7 @@ const NOTE = "Music: AI-generated with Google Flow.";
 
 function fakeAntro(): FakeAntro {
   const a = new FakeAntro();
-  a.brandList = [{ id: "b1", name: "Brand A" }, { id: "b2", name: "Topics" }];
+  a.brandList = [{ id: "b1", name: "Brand EMG" }, { id: "b2", name: "Topics" }];
   a.accountList = [
     { id: "yt", brand_id: "b1", platform: "youtube", handle: "entromakethgameth", mode: "auto", status: "connected" },
     { id: "ig", brand_id: "b1", platform: "instagram", handle: "entropymakethgameth", mode: "auto", status: "connected" },
@@ -45,7 +45,7 @@ async function setup(antro = fakeAntro()) {
   (s.library as any).get = async (id: string) => (id === "mus_flow" ? { id, license: { status: "ok", source: "google-flow" } } : undefined);
   const person = new StudioApi(s, "person");
   const agent = new StudioApi(s, "agent:claude");
-  const p = await s.projects.create({ title: "Wall jumps", brand: "A", format: "short", actor: "person" });
+  const p = await s.projects.create({ title: "Wall jumps", brand: "EMG", format: "short", actor: "person" });
   const folder = s.projects.folder(p.id);
   mkdirSync(path.join(folder, "renders"), { recursive: true });
   writeFileSync(path.join(folder, "renders", "final.mp4"), "fake video v1");
@@ -86,7 +86,7 @@ test("hand off: only at the Handoff stage for agents; dry run shows targets and 
 
   const plan = await t.agent.handoffPlan(t.id);
   assert.equal(plan.pass, true, JSON.stringify(plan.checks.filter((c) => !c.pass)));
-  assert.equal(plan.brand?.name, "Brand A");
+  assert.equal(plan.brand?.name, "Brand EMG");
   // All of the brand's accounts that take shorts: disabled ones and other brands left out; manual X kept.
   assert.deepEqual(plan.accounts.map((a) => a.platform), ["youtube", "instagram", "x"]);
   assert.equal(plan.content!.source_ref, `studio:${t.id}`);
@@ -162,7 +162,7 @@ test("sync: published, the person's edits, and a veto come back into the studio"
   const edits = await t.s.taste.handEdits([t.id]);
   assert.ok(edits.some((e) => e.doc === "package"));
   // The veto is logged as a disagreement with the judge's pass.
-  const dis = await t.s.taste.disagreements("A");
+  const dis = await t.s.taste.disagreements("EMG");
   assert.equal(dis.at(-1)?.person, "sent_back");
 
   assert.deepEqual(await t.agent.antroSync(), [], "each change is reported once");
@@ -212,11 +212,11 @@ test("antro status maps studio brands to antro brands and says how to fix a miss
   const t = await setup();
   const st: any = await t.agent.antroStatus();
   assert.equal(st.connected, true);
-  const a = st.brands.find((b: any) => b.studioBrand === "A");
-  assert.equal(a.antroBrand, "Brand A");
+  const a = st.brands.find((b: any) => b.studioBrand === "EMG");
+  assert.equal(a.antroBrand, "Brand EMG");
   assert.equal(a.accounts.length, 3);
-  const b = st.brands.find((x: any) => x.studioBrand === "B");
-  assert.match(b.problem, /set brands\.B\.antro in studio\.local\.yaml to the antro brand's name \(Brand A, Topics\)/);
+  const b = st.brands.find((x: any) => x.studioBrand === "BLS");
+  assert.match(b.problem, /set brands\.BLS\.antro in studio\.local\.yaml to the antro brand's name \(Brand EMG, Topics\)/);
 });
 
 test("HttpAntro: a token saved after startup is used without a restart", async () => {

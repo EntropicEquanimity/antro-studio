@@ -66,7 +66,7 @@ test("script: parse, estimate, check and recording sheet", () => {
 test("ideas: add, promote into a project at Brief, no double promote", async () => {
   const s = studio();
   const agent = new StudioApi(s, "agent:test");
-  const idea = await agent.ideaAdd({ title: "Wall jump fixed", brand: "A", format: "short", hooks: ["a", "b", "c"], source: "git:Game" });
+  const idea = await agent.ideaAdd({ title: "Wall jump fixed", brand: "EMG", format: "short", hooks: ["a", "b", "c"], source: "git:Game" });
   assert.equal((await agent.ideaList("new")).length, 1);
   const v = await agent.ideaPromote(idea.id);
   assert.equal(v.stage?.name, "brief");
@@ -80,7 +80,7 @@ test("ideas: add, promote into a project at Brief, no double promote", async () 
 test("docs: history keeps versions and records the person's hand edits", async () => {
   const s = studio();
   const agent = new StudioApi(s, "agent:writer");
-  const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
+  const { project } = await agent.projectNew({ title: "T", brand: "EMG", format: "short" });
   await agent.docWrite(project.id, "script", "v1");
   const file = path.join(s.projects.folder(project.id), "script.md");
   writeFileSync(file, "v1 edited by hand");
@@ -96,7 +96,7 @@ test("agents: gates, take over, licences and the person's powers", async () => {
   const s = studio();
   const agent = new StudioApi(s, "agent:a");
   const person = new StudioApi(s, "person");
-  const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
+  const { project } = await agent.projectNew({ title: "T", brand: "EMG", format: "short" });
   const id = project.id;
   for (let i = 0; i < 6; i++) await agent.advance(id); // ideate, brief, research, script, record, assemble -> preview
   await agent.docWrite(id, "script", SCRIPT);
@@ -152,7 +152,7 @@ test("mcp: the server lists the tools and acts as an agent", async () => {
     const r: any = await client.callTool({ name, arguments: args });
     return { error: !!r.isError, data: JSON.parse(r.content[0].text) };
   };
-  const idea = await call("idea_add", { title: "Grapple", brand: "A", format: "short", hooks: ["x", "y", "z"] });
+  const idea = await call("idea_add", { title: "Grapple", brand: "EMG", format: "short", hooks: ["x", "y", "z"] });
   assert.equal(idea.data.createdBy, "agent:mcp");
   const p = await call("idea_promote", { id: idea.data.id });
   const id = p.data.project.id;
@@ -175,37 +175,37 @@ test("mcp: the server lists the tools and acts as an agent", async () => {
 test("niche profile: starting point, set, partial update, MCP and brand check", async () => {
   const s = studio();
   const api = new StudioApi(s, "agent:claude");
-  const a0 = await api.nicheGet("A") as any;
+  const a0 = await api.nicheGet("EMG") as any;
   assert.equal(a0.saved, false);
   assert.match(a0.niche, /Amateur Town/);
-  assert.equal(((await api.nicheGet("B")) as any).niche, "");
-  const set = await api.nicheSet("B", { niche: "Retro tech stories", languages: ["en", "zh", "zh-Hant"], exampleChannels: ["Techmoan", "  "] });
+  assert.equal(((await api.nicheGet("BLS")) as any).niche, "");
+  const set = await api.nicheSet("BLS", { niche: "Retro tech stories", languages: ["en", "zh", "zh-Hant"], exampleChannels: ["Techmoan", "  "] });
   assert.equal(set.saved, true);
   assert.deepEqual(set.languages, ["en", "zh-Hant"]);
   assert.equal(set.updatedBy, "agent:claude");
-  await api.nicheSet("B", { tone: "dry" });
-  const b = await api.nicheGet("B") as any;
+  await api.nicheSet("BLS", { tone: "dry" });
+  const b = await api.nicheGet("BLS") as any;
   assert.equal(b.niche, "Retro tech stories");
   assert.equal(b.tone, "dry");
   assert.deepEqual(b.exampleChannels, ["Techmoan"]);
   assert.equal(((await api.nicheGet()) as any[]).length, 2);
   await assert.rejects(api.nicheGet("Z"), /unknown brand/);
-  await assert.rejects(api.nicheSet("B", { languages: ["klingon"] }), /unknown language/);
+  await assert.rejects(api.nicheSet("BLS", { languages: ["klingon"] }), /unknown language/);
 
   const [ct, st] = InMemoryTransport.createLinkedPair();
   await createMcpServer(s).connect(st);
   const client = new Client({ name: "t", version: "1" });
   await client.connect(ct);
-  const r: any = await client.callTool({ name: "niche_get", arguments: { brand: "B" } });
+  const r: any = await client.callTool({ name: "niche_get", arguments: { brand: "BLS" } });
   assert.equal(JSON.parse(r.content[0].text).niche, "Retro tech stories");
 });
 
 test("ideas: keep, drop, more-like-this and make-a-video log taste signals the agent can read", async () => {
   const s = studio();
   const person = new StudioApi(s, "person");
-  const a = await person.ideaAdd({ title: "Wall jump fixed", brand: "A", format: "short", hooks: ["a", "b", "c"], hookAssets: ["hok_x", "", "hok_z"], angle: "the bug was the fun part", why: "relatable" });
-  const b = await person.ideaAdd({ title: "Chores", brand: "A", format: "short" });
-  const c = await person.ideaAdd({ title: "Roof builder", brand: "A", format: "short" });
+  const a = await person.ideaAdd({ title: "Wall jump fixed", brand: "EMG", format: "short", hooks: ["a", "b", "c"], hookAssets: ["hok_x", "", "hok_z"], angle: "the bug was the fun part", why: "relatable" });
+  const b = await person.ideaAdd({ title: "Chores", brand: "EMG", format: "short" });
+  const c = await person.ideaAdd({ title: "Roof builder", brand: "EMG", format: "short" });
   const got = await person.ideaGet(a.id);
   assert.deepEqual([got.angle, got.why, got.hookAssets], ["the bug was the fun part", "relatable", ["hok_x", "", "hok_z"]]);
   assert.equal((await person.ideaKeep(a.id)).status, "kept");
@@ -216,10 +216,10 @@ test("ideas: keep, drop, more-like-this and make-a-video log taste signals the a
   assert.equal(v.stage?.name, "brief");
   assert.match(await person.docRead(v.project.id, "idea").then((d: any) => d.text ?? String(d)), /the bug was the fun part/);
   await assert.rejects(person.ideaKeep(a.id), /already project/);
-  const log = await new StudioApi(s, "agent:test").ideaFeedback("A");
+  const log = await new StudioApi(s, "agent:test").ideaFeedback("EMG");
   assert.deepEqual(log.map((x) => [x.title, x.verdict, x.note]), [["Wall jump fixed", "keep", undefined], ["Roof builder", "more", "I like the cozy ones"], ["Chores", "drop", "boring"], ["Wall jump fixed", "make", undefined]]);
-  assert.deepEqual((await person.ideaFeedback("B")), []);
-  assert.match(await person.ideaPrompt("A"), /idea_feedback for brand A/);
+  assert.deepEqual((await person.ideaFeedback("BLS")), []);
+  assert.match(await person.ideaPrompt("EMG"), /idea_feedback for brand EMG/);
   await assert.rejects(person.ideaPrompt("Z"), /unknown brand/);
   s.close();
 });
@@ -228,7 +228,7 @@ test("script options: an agent saves drafts, the person compares and picks one, 
   const s = studio();
   const person = new StudioApi(s, "person");
   const agent = new StudioApi(s, "agent:test");
-  const v = await person.projectNew({ title: "Amateur Town", brand: "A", format: "short" });
+  const v = await person.projectNew({ title: "Amateur Town", brand: "EMG", format: "short" });
   const id = v.project.id;
   const mk = (hook: string, shot: string) => `---\nhook: ${hook}\nhooks: [${hook}]\ntargetSeconds: 20\nstyle: devlog-punchy\n---\n## Hook\nVO: ${hook}.\nTEXT: BIG\nSHOT: ${shot}\n`;
   assert.equal(await agent.scriptOptionsGet(id), undefined);
@@ -247,7 +247,7 @@ test("script options: an agent saves drafts, the person compares and picks one, 
   assert.match((await person.docRead(id, "script")).text ?? "", /twice/);
   assert.equal((await person.scriptOptionsGet(id))!.pickedId, "2");
   await assert.rejects(person.scriptOptionPick(id, "9"), /no script option/);
-  const fb = await agent.scriptFeedback("A");
+  const fb = await agent.scriptFeedback("EMG");
   assert.deepEqual([fb[0].picked, fb[0].edited, fb[0].options.length], ["Friend ruins it", true, 3]);
   s.close();
 });
@@ -258,12 +258,12 @@ test("research: an agent files a sourced report, the person saves a standout as 
   const agent = new StudioApi(s, "agent:test");
   const src = [{ title: "A post", url: "https://example.com/a" }, { title: "Another", url: "https://example.com/b", note: "comments" }];
   const base = { summary: "Cozy builders are everywhere.", sources: src };
-  await assert.rejects(agent.researchSet("A", { ...base, sources: [] }), /needs sources/);
+  await assert.rejects(agent.researchSet("EMG", { ...base, sources: [] }), /needs sources/);
   await assert.rejects(agent.researchSet("Z", base), /unknown brand/);
-  await assert.rejects(agent.researchSet("A", base), /at least one topic/);
-  await assert.rejects(agent.researchSet("A", { ...base, topics: [{ name: "x", why: "y", sources: [] }] }), /needs at least one source/);
-  await assert.rejects(agent.researchSet("A", { ...base, topics: [{ name: "x", why: "y", sources: [3] }] }), /only 2/);
-  await assert.rejects(agent.researchSet("A", { ...base, hooks: [{ pattern: "p", example: "e", hookAsset: "hok_nope", sources: [1] }] }), /no library hook/);
+  await assert.rejects(agent.researchSet("EMG", base), /at least one topic/);
+  await assert.rejects(agent.researchSet("EMG", { ...base, topics: [{ name: "x", why: "y", sources: [] }] }), /needs at least one source/);
+  await assert.rejects(agent.researchSet("EMG", { ...base, topics: [{ name: "x", why: "y", sources: [3] }] }), /only 2/);
+  await assert.rejects(agent.researchSet("EMG", { ...base, hooks: [{ pattern: "p", example: "e", hookAsset: "hok_nope", sources: [1] }] }), /no library hook/);
   const full = {
     ...base,
     topics: [{ name: "Co-op city builders", why: "many clips", heat: 5, sources: [1, 2] }],
@@ -271,12 +271,12 @@ test("research: an agent files a sourced report, the person saves a standout as 
     formats: [{ name: "Vertical meme cut", note: "fast", seconds: 20, sources: [2] }],
     standouts: [{ url: "https://www.instagram.com/p/AAA/", title: "Cozy clip", why: "tight edit" }],
   };
-  const r = await agent.researchSet("A", full);
-  assert.equal(r.id, "rsh_a-2026-12-04");
+  const r = await agent.researchSet("EMG", full);
+  assert.equal(r.id, "rsh_emg-2026-12-04");
   assert.equal(r.topics[0].heat, 5);
-  assert.equal((await person.researchList("A")).length, 1);
-  assert.equal((await person.researchList("B")).length, 0);
-  assert.match(person.researchPrompt("A"), /research_set/);
+  assert.equal((await person.researchList("EMG")).length, 1);
+  assert.equal((await person.researchList("BLS")).length, 0);
+  assert.match(person.researchPrompt("EMG"), /research_set/);
   // The standout goes through the existing reference flow (stubbed: no network in tests).
   let calls = 0;
   (s.references as any).addUrl = async (url: string) => { calls++; return { id: "ref_cozy" }; };
@@ -285,7 +285,7 @@ test("research: an agent files a sourced report, the person saves a standout as 
   assert.equal(calls, 1);
   await assert.rejects(person.researchStandoutSave(r.id, "https://nope.example/x"), /not a standout/);
   // A re-run the same day replaces the report but keeps what was already saved.
-  const again = await agent.researchSet("A", { ...full, summary: "Updated." });
+  const again = await agent.researchSet("EMG", { ...full, summary: "Updated." });
   assert.equal(again.summary, "Updated.");
   assert.equal(again.standouts[0].referenceId, "ref_cozy");
   assert.equal((await person.researchList()).length, 1);
@@ -299,9 +299,9 @@ test("research: MCP tools save and read a report", async () => {
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
   const call = async (name: string, args: any) => JSON.parse(((await client.callTool({ name, arguments: args })) as any).content[0].text);
-  const saved = await call("research_set", { brand: "A", summary: "s", topics: [{ name: "t", why: "w", sources: [1] }], sources: [{ title: "x", url: "https://example.com" }] });
-  assert.equal(saved.brand, "A");
-  assert.equal((await call("research_list", { brand: "A" })).length, 1);
+  const saved = await call("research_set", { brand: "EMG", summary: "s", topics: [{ name: "t", why: "w", sources: [1] }], sources: [{ title: "x", url: "https://example.com" }] });
+  assert.equal(saved.brand, "EMG");
+  assert.equal((await call("research_list", { brand: "EMG" })).length, 1);
   assert.equal((await call("research_get", { id: saved.id })).summary, "s");
   assert.equal((await call("research_get", { id: "rsh_nope" })).error, "no_report");
   s.close();

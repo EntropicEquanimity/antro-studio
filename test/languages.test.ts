@@ -63,8 +63,8 @@ test("Chinese projects get a CJK fallback font behind the style's font", () => {
 
 test("projects take the brand's language unless they say otherwise", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "studio-lang-"));
-  const ps = new Projects(dir, DEFAULT_STAGES, { A: { gates: {}, language: "en" }, B: { gates: {}, language: "zh-Hant" } }, fixedClock("2026-12-04T13:00:00Z"));
-  assert.equal((await ps.create({ title: "a", brand: "A", format: "short", actor: "person" })).language, "en");
-  assert.equal((await ps.create({ title: "b", brand: "B", format: "short", actor: "person" })).language, "zh-Hant");
-  assert.equal((await ps.create({ title: "c", brand: "B", format: "short", language: "zh-Hans", actor: "person" })).language, "zh-Hans");
+  const ps = new Projects(dir, DEFAULT_STAGES, { EMG: { gates: {}, language: "en" }, BLS: { gates: {}, language: "zh-Hant" } }, fixedClock("2026-12-04T13:00:00Z"));
+  assert.equal((await ps.create({ title: "a", brand: "EMG", format: "short", actor: "person" })).language, "en");
+  assert.equal((await ps.create({ title: "b", brand: "BLS", format: "short", actor: "person" })).language, "zh-Hant");
+  assert.equal((await ps.create({ title: "c", brand: "BLS", format: "short", language: "zh-Hans", actor: "person" })).language, "zh-Hans");
 });

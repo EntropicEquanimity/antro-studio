@@ -50,16 +50,16 @@ test("go: a helper cannot approve its own check or run past it; the person can d
   cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
   cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
   const cfg = loadConfig(home);
-  cfg.brands.A.gates = { script: "pause", review: "pause" };
+  cfg.brands.EMG.gates = { script: "pause", review: "pause" };
   const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
   const person = new StudioApi(s, "person");
   const agent = new StudioApi(s, "agent:claude");
 
-  const { id } = await person.goStart({ topic: "Amateur Town", brand: "A", research: true });
+  const { id } = await person.goStart({ topic: "Amateur Town", brand: "EMG", research: true });
   const g = await agent.goGet(id);
   assert.equal(g.waitingOn, "agent");
   assert.equal(g.next, "research");
-  assert.equal((g as any).policy.pass, "ask", "Brand A asks by default");
+  assert.equal((g as any).policy.pass, "ask", "EMG asks by default");
   assert.equal((await new StudioApi(s, "person").goGet(id)).job?.research, true);
 
   await assert.rejects(agent.goStep(id, "final", "done"), /not been approved/);
@@ -75,10 +75,10 @@ test("go: an existing draft waiting at the script gate enters Go, and a second s
   cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
   cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
   const cfg = loadConfig(home);
-  cfg.brands.A.gates = { script: "pause", review: "pause" };
+  cfg.brands.EMG.gates = { script: "pause", review: "pause" };
   const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
   const agent = new StudioApi(s, "agent:claude");
-  const p = await agent.projectNew({ title: "the wall snap", brand: "A", format: "short" });
+  const p = await agent.projectNew({ title: "the wall snap", brand: "EMG", format: "short" });
   for (let i = 0; i < 6; i++) {
     const v = await agent.projectStatus(p.project.id);
     if (v.waitingForPerson) break;
@@ -86,10 +86,10 @@ test("go: an existing draft waiting at the script gate enters Go, and a second s
   }
   const waiting = await agent.projectStatus(p.project.id);
   assert.equal(waiting.waitingForPerson, true, "the draft is held at a gate");
-  const started = await agent.goStart({ topic: "the wall snap", brand: "A", project: p.project.id });
+  const started = await agent.goStart({ topic: "the wall snap", brand: "EMG", project: p.project.id });
   assert.equal(started.id, p.project.id);
   assert.equal((await agent.projectStatus(p.project.id)).waitingForPerson, false);
-  await assert.rejects(agent.goStart({ topic: "the wall snap", brand: "A" }), /already running/);
+  await assert.rejects(agent.goStart({ topic: "the wall snap", brand: "EMG" }), /already running/);
 });
 
 test("go: waitingOn is person-review when the project waits at the review gate", async () => {
@@ -98,10 +98,10 @@ test("go: waitingOn is person-review when the project waits at the review gate",
   cpSync(path.join(repo, "library", "formats"), path.join(home, "library", "formats"), { recursive: true });
   cpSync(path.join(repo, "library", "styles"), path.join(home, "library", "styles"), { recursive: true });
   const cfg = loadConfig(home);
-  cfg.brands.A.gates = { review: "pause" };
+  cfg.brands.EMG.gates = { review: "pause" };
   const s = compose(cfg, fixedClock("2026-12-05T10:00:00Z"));
   const person = new StudioApi(s, "person");
-  const { id } = await person.goStart({ topic: "Amateur Town", brand: "A", research: false });
+  const { id } = await person.goStart({ topic: "Amateur Town", brand: "EMG", research: false });
   const agent = new StudioApi(s, "agent:claude");
   for (let i = 0; i < 20; i++) {
     const cur = s.projects.current(await s.projects.get(id));

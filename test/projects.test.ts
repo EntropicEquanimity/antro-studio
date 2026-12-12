@@ -7,7 +7,7 @@ import { DEFAULT_STAGES } from "../src/config/config.js";
 import { Projects } from "../src/projects/projects.js";
 import { fixedClock } from "../src/util/clock.js";
 
-const brands = { A: { gates: { script: "pause" as const, review: "pause" as const } }, B: { gates: {} }, C: { gates: { preview: "pause" as const, review: "pause" as const } } };
+const brands = { EMG: { gates: { script: "pause" as const, review: "pause" as const } }, BLS: { gates: {} }, C: { gates: { preview: "pause" as const, review: "pause" as const } } };
 
 function setup() {
   const dir = mkdtempSync(path.join(tmpdir(), "studio-proj-"));
@@ -28,9 +28,9 @@ async function advanceTo(ps: Projects, id: string, stage: string, actor = agent)
 
 test("a new project starts at ideate; carousels skip recording", async () => {
   const ps = setup();
-  const short = await ps.create({ title: "Wall jump", brand: "A", format: "short", actor: agent });
+  const short = await ps.create({ title: "Wall jump", brand: "EMG", format: "short", actor: agent });
   assert.equal(stageOf(short).name, "ideate");
-  const car = await ps.create({ title: "Five tips", brand: "B", format: "carousel", actor: agent });
+  const car = await ps.create({ title: "Five tips", brand: "BLS", format: "carousel", actor: agent });
   assert.equal(car.stages.find((s) => s.name === "record")!.status, "skipped");
   assert.equal((await ps.list()).length, 2);
 });
@@ -41,7 +41,7 @@ test("unknown brand is refused", async () => {
 
 test("the script gate pauses an agent until the person continues", async () => {
   const ps = setup();
-  const p = await ps.create({ title: "Wall jump", brand: "A", format: "short", actor: agent });
+  const p = await ps.create({ title: "Wall jump", brand: "EMG", format: "short", actor: agent });
   await advanceTo(ps, p.id, "script");
   const paused = await ps.advance(p.id, agent);
   assert.equal(stageOf(paused).status, "awaiting_person");
@@ -52,7 +52,7 @@ test("the script gate pauses an agent until the person continues", async () => {
 
 test("brand without gates flows through script and record; preview gate pauses when configured", async () => {
   const ps = setup();
-  const p = await ps.create({ title: "Why bees dance", brand: "B", format: "long", actor: agent });
+  const p = await ps.create({ title: "Why bees dance", brand: "BLS", format: "long", actor: agent });
   await advanceTo(ps, p.id, "script");
   const afterScript = await ps.advance(p.id, agent);
   assert.equal(stageOf(afterScript).name, "record", "B has no script gate");
@@ -62,7 +62,7 @@ test("brand without gates flows through script and record; preview gate pauses w
 
 test("take over locks agents out; send back reopens a stage", async () => {
   const ps = setup();
-  const p = await ps.create({ title: "Wall jump", brand: "A", format: "short", actor: agent });
+  const p = await ps.create({ title: "Wall jump", brand: "EMG", format: "short", actor: agent });
   await ps.takeOver(p.id);
   await assert.rejects(ps.advance(p.id, agent), /taken over/);
   await ps.handBack(p.id);

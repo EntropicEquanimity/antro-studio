@@ -9,12 +9,12 @@ port: 7374                 # web UI (S5)
 maxReviseRounds: 3         # judge revise rounds before asking the person
 
 brands:
-  A:                       # game dev progress and advertising
+  EMG:                     # EntropyMakethGameth: game dev progress and advertising
     gates: { preview: pause, review: pause }
     language: en           # default for new projects: en, es, zh (Traditional), zh-Hans
-    # antro: Brand A       # antro brand to hand off to (name or id); default: the brand's name
+    # antro: Entro         # antro brand to hand off to (name or id); default: the brand's ID
     # accounts: []         # only these antro accounts; default: all that take the format
-  B:                       # interesting topics
+  BLS:                     # Baseline Sense: interesting topics
     gates: { preview: pause, review: pause }
     language: en
 

@@ -39,8 +39,8 @@ data:
     - "End: glossy title card of the subject."
   why_it_works: Text makes every line readable and punchy with sound off, and the type animation adds energy to plain dialogue.
   brand_notes:
-    brand-a: "Great for trailers and character intros of our game: in-game dialogue or voice lines with kinetic type, ending on the game logo."
-    brand-b: Usable over interview or narration clips.
+    brand-emg: "Great for trailers and character intros of our game: in-game dialogue or voice lines with kinetic type, ending on the game logo."
+    brand-bls: Usable over interview or narration clips.
   remotion_parts_needed:
     - word-timed kinetic text with per-word style rules
     - safe placement beside a subject (manual box per shot to start)

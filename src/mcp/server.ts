@@ -6,7 +6,7 @@ import type { Studio } from "../app/compose.js";
 import { DOCS } from "../docs/docs.js";
 import { KINDS } from "../library/kinds.js";
 
-const brand = z.string().describe("brand name from studio.yaml, e.g. A (game dev) or B (interesting topics)");
+const brand = z.string().describe("brand ID from studio.yaml: EMG (EntropyMakethGameth, game dev) or BLS (Baseline Sense, topics)");
 const format = z.enum(["short", "long", "carousel"]);
 const projectId = z.string().describe("project id, e.g. p_20261204_1305_a1b2");
 const doc = z.enum(Object.keys(DOCS) as [keyof typeof DOCS, ...(keyof typeof DOCS)[]]);
@@ -268,7 +268,7 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     brand, text: z.string(),
   }, (a) => api.lessonsWrite(a.brand, a.text));
   tool("rubric_propose", "Propose a rubric change for the person to accept or reject. Agents never edit rubrics.", {
-    rubric: z.string().describe("e.g. A-short"), title: z.string(), body: z.string().describe("what to change, and the evidence from lessons, picks or disagreements"),
+    rubric: z.string().describe("e.g. EMG-short"), title: z.string(), body: z.string().describe("what to change, and the evidence from lessons, picks or disagreements"),
   }, (a) => api.rubricPropose(a.rubric, a.title, a.body));
 
   // ---------------------------------------------------------------- library
@@ -307,7 +307,7 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
   tool("style_list", "Names of the styles in library/styles.", {}, async () => api.styles());
 
   // ---------------------------------------------------------------- idea sources
-  tool("game_activity", "Recent git commits in the person's game projects (read-only), active projects first. For Brand A devlog ideas.", {
+  tool("game_activity", "Recent git commits in the person's game projects (read-only), active projects first. For EMG devlog ideas.", {
     since: z.string().optional().describe('git date, e.g. "14 days ago" or "2026-11-20"'), maxPerRepo: z.number().int().optional(),
   }, (a) => api.gameActivity(a.since, a.maxPerRepo));
 

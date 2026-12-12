@@ -130,7 +130,7 @@ describe("narrators in a project", { skip: !hasFfmpeg }, () => {
     writeFileSync(path.join(dir, "studio.yaml"), `port: 0\nantro: { url: http://127.0.0.1:9 }\nvoiceStudio: { url: ${fake.url} }\n`);
     studio = compose(loadConfig(dir));
     api = new StudioApi(studio, "person");
-    id = (await api.projectNew({ title: "Narrated", brand: "A", format: "short" })).project.id;
+    id = (await api.projectNew({ title: "Narrated", brand: "EMG", format: "short" })).project.id;
     await api.docWrite(id, "script", "## Hook\nVO: One.\nVO: Two.\nVO: Three.\n");
   });
   after(async () => { studio.close(); await fake.close(); });
@@ -208,7 +208,7 @@ describe("narrator routes", { skip: !hasFfmpeg }, () => {
     writeFileSync(path.join(dir, "studio.yaml"), `port: 0\nantro: { url: http://127.0.0.1:9 }\nvoiceStudio: { url: ${fake.url} }\n`);
     studio = compose(loadConfig(dir));
     const api = new StudioApi(studio, "person");
-    id = (await api.projectNew({ title: "Routes", brand: "A", format: "short" })).project.id;
+    id = (await api.projectNew({ title: "Routes", brand: "EMG", format: "short" })).project.id;
     await api.docWrite(id, "script", "## Hook\nVO: One.\nVO: Two.\n");
     await api.voiceTakeAdd(id, 1, tone(dir, "mine.wav", 300));
     ui = await startUi(studio, api, { port: 0, token: TOKEN, assets: await loadWebAssets() });

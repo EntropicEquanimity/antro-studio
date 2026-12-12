@@ -78,7 +78,7 @@ const sha256 = (file: string) => createHash("sha256").update(readFileSync(file))
 /**
  * The antro link (S4). The studio hands a finished short to antro as a draft content item with
  * one post per brand account that takes the format, submits the posts, and from then on antro's
- * release rules decide (Brand A: the person confirms; Brand B: veto window). Agents can't
+ * release rules decide (EMG: the person confirms; BLS: veto window). Agents can't
  * confirm, approve or veto, and neither can the studio. Sync brings back what happened:
  * published, vetoed (back to Review with the note), the person's edits (a taste signal), failed.
  */

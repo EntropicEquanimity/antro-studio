@@ -122,7 +122,7 @@ export interface SearchQuery {
   account?: string;
   /**
    * Facet filters. Different facets must all match; several values for one facet
-   * match any of them. { tone: ["funny"], fit: ["brand-a", "either"] }
+   * match any of them. { tone: ["funny"], fit: ["brand-emg", "either"] }
    */
   facets?: Facets;
   limit?: number;
