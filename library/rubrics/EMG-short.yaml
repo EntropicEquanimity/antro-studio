@@ -1,8 +1,8 @@
-# Rubric v1: Brand A (game dev progress) shorts. Spec 5.1 layer 2.
+# Rubric v1: EMG (game dev progress) shorts. Spec 5.1 layer 2.
 # Agents may not edit this file; they propose changes (`studio rubric propose`) and the person decides.
 # Scores are 1-5. A criterion with `minScore` must reach it or the video cannot pass.
-name: A-short
-brand: A
+name: EMG-short
+brand: EMG
 format: short
 version: 1
 passScore: 3.6          # weighted average needed to pass (out of 5)

@@ -23,5 +23,5 @@ facets:
 data:
   pattern: If this fails, <consequence>.
   why: Stakes make the viewer stay to see the outcome.
-  adapt_brand_a: If this boss fails, the demo is dead.
+  adapt_brand_emg: If this boss fails, the demo is dead.
   examples: []

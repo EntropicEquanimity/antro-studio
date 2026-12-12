@@ -43,6 +43,7 @@ export function createUpdater(config: Config): Updater {
       sources: [
         { name: "projects", dir: config.projectsDir },
         { name: "ideas", dir: config.ideasDir },
+        { name: "niche", dir: config.nicheDir },
         { name: "library", dir: config.libraryDir },
       ],
       files: [

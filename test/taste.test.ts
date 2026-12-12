@@ -32,12 +32,12 @@ function studio(iso = "2026-12-04T13:00:00Z") {
   const clock = { now: () => new Date((now += 1000)) }; // every call one second later, so events order
   const cfg = loadConfig(home);
   // Review-loop tests exercise autonomous judge revisions without pausing at intermediate preview renders.
-  cfg.brands.A.gates = { review: "pause" };
+  cfg.brands.EMG.gates = { review: "pause" };
   return compose(cfg, clock);
 }
 
 function judged(score: number, verdict: JudgeInput["verdict"], over: Record<string, number> = {}): JudgeInput {
-  const r = loadRubric(lib, "A", "short");
+  const r = loadRubric(lib, "EMG", "short");
   return {
     scores: r.criteria.map((c) => ({ criterion: c.id, score: over[c.id] ?? score, evidence: [{ atS: 1, note: "seen" }] })),
     fixes: verdict === "pass" ? [] : [{ priority: 1, stage: "assemble", atS: 6, fix: "cut to capture-02 at 6 s" }],
@@ -56,7 +56,7 @@ const TL: Timeline = {
 };
 
 test("rubric v1 files load and weights make sense", () => {
-  for (const b of ["A", "B"]) {
+  for (const b of ["EMG", "BLS"]) {
     const r = loadRubric(lib, b, "short");
     assert.equal(r.version, 1);
     assert.ok(r.criteria.length >= 8 && r.criteria.length <= 10);
@@ -66,7 +66,7 @@ test("rubric v1 files load and weights make sense", () => {
 });
 
 test("settleReview: weighted score, must-pass, hard checks and rounds", () => {
-  const r = loadRubric(lib, "A", "short");
+  const r = loadRubric(lib, "EMG", "short");
   const o = { round: 1, maxRounds: 3, hardChecksPass: true, by: "agent:judge", at: "t" };
   const good = settleReview(judged(4, "pass"), r, o);
   assert.equal(good.verdict, "pass");
@@ -87,7 +87,7 @@ test("settleReview: weighted score, must-pass, hard checks and rounds", () => {
 async function atReview(s: ReturnType<typeof studio>) {
   const agent = new StudioApi(s, "agent:editor");
   const person = new StudioApi(s, "person");
-  const { project } = await agent.projectNew({ title: "Wall jump", brand: "A", format: "short" });
+  const { project } = await agent.projectNew({ title: "Wall jump", brand: "EMG", format: "short" });
   const id = project.id;
   for (let k = 0; k < 7; k++) await agent.advance(id); // ideate -> brief -> research -> script -> record -> assemble -> preview -> review
   writeFileSync(path.join(s.projects.folder(id), "checks.json"), JSON.stringify({ pass: true, results: [] }));
@@ -116,7 +116,7 @@ test("review loop: revise sends back with fixes, then pass waits at the gate, an
 
   await person.advance(id, "ship it");
   const stats = await person.tasteStats();
-  assert.deepEqual(stats.map((x) => [x.brand, x.agreed, x.total]), [["A", 1, 1]]);
+  assert.deepEqual(stats.map((x) => [x.brand, x.agreed, x.total]), [["EMG", 1, 1]]);
   s.close();
 });
 
@@ -144,18 +144,18 @@ test("A/B picks: person only, logged, and a picked hook becomes the title defaul
   const s = studio();
   const agent = new StudioApi(s, "agent:writer");
   const person = new StudioApi(s, "person");
-  const { project } = await agent.projectNew({ title: "T", brand: "A", format: "short" });
+  const { project } = await agent.projectNew({ title: "T", brand: "EMG", format: "short" });
   const c = await agent.abCreate(project.id, { topic: "hook", question: "Which hook?", options: [{ label: "pain", value: "I spent 3 days on one jump" }, { label: "before/after", value: "Wall jumps: before vs after" }] });
   assert.deepEqual(c.options.map((o) => o.key), ["A", "B"]);
   await assert.rejects(agent.abPick(project.id, 1, "B"), /only the person/);
   await person.abPick(project.id, 1, "b", "shows the result");
   assert.equal(await s.taste.picked(project.id, "hook"), "Wall jumps: before vs after");
-  const picks = await s.taste.picks("A");
+  const picks = await s.taste.picks("EMG");
   assert.equal(picks[0].reason, "shows the result");
   assert.deepEqual(picks[0].rejected, ["I spent 3 days on one jump"]);
   assert.ok(readFileSync(path.join(s.config.libraryDir, "lessons", "picks.jsonl"), "utf8").includes("before vs after"));
   await assert.rejects(agent.rubricPropose("Z-short", "x", "y"), /no rubric/);
-  assert.match(await agent.rubricPropose("A-short", "Weigh payoff more", "evidence"), /proposals/);
+  assert.match(await agent.rubricPropose("EMG-short", "Weigh payoff more", "evidence"), /proposals/);
   s.close();
 });
 
@@ -163,7 +163,7 @@ test("review pack: frames at cuts, timed lines, audio levels, rubric", { skip: !
   assert.deepEqual(frameTimes(TL), [0.2, 1.5, 2.3, 3]);
   const s = studio();
   const agent = new StudioApi(s, "agent:editor");
-  const { project } = await agent.projectNew({ title: "Pack", brand: "A", format: "short" });
+  const { project } = await agent.projectNew({ title: "Pack", brand: "EMG", format: "short" });
   const folder = s.projects.folder(project.id);
   mkdirSync(path.join(folder, "renders"), { recursive: true });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=270x480:rate=30:duration=4", "-f", "lavfi", "-i", "sine=frequency=440:duration=4",

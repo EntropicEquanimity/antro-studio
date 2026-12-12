@@ -44,8 +44,8 @@ data:
     - "CTA: 'Comment <WORD>' for a free resource."
   why_it_works: The examples are the hook, the text makes it skimmable with sound off, and the comment keyword drives comments (reach) and DMs.
   brand_notes:
-    brand-a: Good for 'game dev tip' clips over Unity footage; low effort.
-    brand-b: Good for quick 'fact' explainers.
+    brand-emg: Good for 'game dev tip' clips over Unity footage; low effort.
+    brand-bls: Good for quick 'fact' explainers.
   remotion_parts_needed:
     - freeze-and-dim clip
     - word-by-word kinetic text with two fonts

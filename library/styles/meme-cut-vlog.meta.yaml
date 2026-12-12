@@ -64,9 +64,9 @@ data:
   why_it_works: |
     Comments are almost all about the editing ("how do I edit like this", "capcut premium"), so the edit is the product. Numbered episodes create return viewers ("finally an update"). Meme inserts make mundane footage (bus rides, hotel rooms) watchable.
   brand_notes:
-    brand-a: |
+    brand-emg: |
       Strong fit for a devlog series: "Devlog day N" with deadpan cold open, title burst, Unity captures as the day's clips, and meme inserts as punchlines to bugs and wins.
-    brand-b: Usable for lighter topics; less fit for explainers.
+    brand-bls: Usable for lighter topics; less fit for explainers.
   remotion_parts_needed:
     - fire-burst title card
     - sticker overlay layer

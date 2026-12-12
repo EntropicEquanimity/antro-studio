@@ -20,7 +20,7 @@ function NicheForm({ p, onSaved }: { p: any; onSaved: () => void }) {
   const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => { setDone(false); set(e.target.value); };
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); run(async () => { await put(`/niche/${p.brand}`, { niche, audience, tone, languages, exampleChannels: lines(channels), topics: lines(topics), notes }); setDone(true); }); }}>
-      <strong>Brand {p.brand}</strong>
+      <strong>{p.brand}</strong>
       {!p.saved && <p className="muted">{p.niche ? "This is a starting point. Change what is not right and press Save." : "Not filled in yet. A few words each is plenty."}</p>}
       <label>What is this channel about?<textarea rows={2} value={niche} onChange={edit(setNiche)} placeholder="Example: Progress on my indie games, made funny and short" /></label>
       <label>Who is it for?<input value={audience} onChange={edit(setAudience)} placeholder="Example: People who like cozy games" /></label>

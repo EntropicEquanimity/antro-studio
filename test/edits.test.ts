@@ -77,7 +77,7 @@ describe("edits through StudioApi", () => {
     writeFileSync(path.join(home, "studio.yaml"), "port: 0\nantro: { url: http://127.0.0.1:9 }\n");
     studio = compose(loadConfig(home));
     api = new StudioApi(studio, "person");
-    id = (await api.projectNew({ title: "Edit test", brand: "A", format: "short" })).project.id;
+    id = (await api.projectNew({ title: "Edit test", brand: "EMG", format: "short" })).project.id;
     folder = studio.projects.folder(id);
     mkdirSync(path.join(folder, "media", "raw"), { recursive: true });
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=160x284:rate=10:duration=9", "-pix_fmt", "yuv420p", path.join(folder, "media", "raw", "a.mp4")]);

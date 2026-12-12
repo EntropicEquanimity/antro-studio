@@ -8,12 +8,12 @@ import { deepMerge, loadConfig } from "../src/config/config.js";
 describe("studio.local.yaml", () => {
   it("overrides single settings without wiping the rest of a section", () => {
     const home = mkdtempSync(path.join(tmpdir(), "cfg-"));
-    writeFileSync(path.join(home, "studio.yaml"), "brands:\n  A: { gates: { script: pause }, language: en }\n  B: { gates: {}, language: en }\nwhisper: { model: medium.en, language: en }\n");
-    writeFileSync(path.join(home, "studio.local.yaml"), "brands:\n  A: { language: zh }\nwhisper: { model: small.en }\nantro: { url: http://127.0.0.1:9999 }\n");
+    writeFileSync(path.join(home, "studio.yaml"), "brands:\n  EMG: { gates: { script: pause }, language: en }\n  BLS: { gates: {}, language: en }\nwhisper: { model: medium.en, language: en }\n");
+    writeFileSync(path.join(home, "studio.local.yaml"), "brands:\n  EMG: { language: zh }\nwhisper: { model: small.en }\nantro: { url: http://127.0.0.1:9999 }\n");
     const c = loadConfig(home);
-    assert.equal(c.brands.A.language, "zh-Hant");
-    assert.equal(c.brands.A.gates.script, "pause");
-    assert.ok(c.brands.B, "brand B survives");
+    assert.equal(c.brands.EMG.language, "zh-Hant");
+    assert.equal(c.brands.EMG.gates.script, "pause");
+    assert.ok(c.brands.BLS, "brand BLS survives");
     assert.equal(c.whisper.model, "small.en");
     assert.equal(c.whisper.language, "en");
     assert.ok(c.whisper.multilingualModel, "defaults inside the section survive");

@@ -18,7 +18,7 @@ function RubricCard({ r, onSaved }: { r: Rubric; onSaved: () => void }) {
   }));
   return (
     <div className="card">
-      <div className="row"><strong>Brand {r.brand}, {r.format}</strong><span className="muted">version {r.version}</span></div>
+      <div className="row"><strong>{r.brand}, {r.format}</strong><span className="muted">version {r.version}</span></div>
       <label className="row">Pass mark (out of 5) <input type="number" min={1} max={5} step={0.1} value={pass} onChange={(e) => setPass(e.target.value)} /></label>
       {rows.map((c) => (
         <div key={c.id} className="card">
@@ -85,7 +85,7 @@ export function Taste() {
               <div className="gauge2" key={a.brand}>
                 <Ring value={a.rate ?? undefined} max={1} mark={0.7} label={pct(a.rate) !== undefined ? `${pct(a.rate)}%` : "-"} />
                 <div>
-                  <strong>Brand {a.brand}</strong><br />
+                  <strong>{a.brand}</strong><br />
                   <span className="muted">Agreed {a.agreed} of {a.total} times</span><br />
                   <Spark values={a.trend} min={0} max={1} mark={0.7} />
                   {a.flag && <span className="pill warn">Worth reviewing the rubric</span>}

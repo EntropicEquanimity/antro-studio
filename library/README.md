@@ -21,7 +21,7 @@ with kept stills in `library/references/<slug>/`), grouped into **styles**, with
 vocabulary in `taxonomy.yaml`.
 
     npm run studio -- ref list --by style                         # references grouped by style
-    npm run studio -- ref list --where hook.type=anticipation --where fit=brand-a,either
+    npm run studio -- ref list --where hook.type=anticipation --where fit=brand-emg,either
     npm run studio -- ref list --kind hook                        # all hooks
     npm run studio -- ref add "D:\Downloads\clip.mp4" --url <link> # measure, keep stills, delete the video
     npm run studio -- ref verdict ref_ps2-interview-skit --rating 5 --why "tight joke structure"

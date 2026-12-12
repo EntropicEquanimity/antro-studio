@@ -130,7 +130,7 @@ export function Research({ brand }: { brand: string }) {
         <AskHelper brand={brand} />
       </div>
       {!cur
-        ? <p className="empty">No report for Brand {brand} yet. Ask your helper to research the niche: it searches the web and your saved references, and the report lands here with its sources.</p>
+        ? <p className="empty">No report for {brand} yet. Ask your helper to research the niche: it searches the web and your saved references, and the report lands here with its sources.</p>
         : <Report r={cur} reload={reload} key={cur.id} />}
     </>
   );

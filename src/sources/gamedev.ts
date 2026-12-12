@@ -20,7 +20,7 @@ export interface RepoActivity {
 }
 
 /**
- * Brand A idea source: recent git history of the person's game projects.
+ * EMG idea source: recent git history of the person's game projects.
  * Strictly read-only: only `git log` runs, with optional locks off so git writes nothing.
  * Repos are the given folders themselves or their children (two levels deep).
  */

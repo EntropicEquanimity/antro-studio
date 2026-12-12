@@ -22,6 +22,6 @@ facets:
 data:
   pattern: "First line: 'If you tried to <absurd physical feat>...', shown failing in the first 2 s, then 'now if you...' escalations."
   why: Curiosity gap with a visual answer; people stay to see if the plan works.
-  adapt_brand_a: "'If you tried to jump across this canyon in our game...' then escalate with in-game physics."
+  adapt_brand_emg: "'If you tried to jump across this canyon in our game...' then escalate with in-game physics."
   examples:
     - ref_whatif-pole-vault-ford-ad

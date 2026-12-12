@@ -47,7 +47,7 @@ function ProjectCard({ v }: { v: View }) {
   const ask = v.waitingForPerson && v.stage ? askFor(v.stage.name, v.stage.status) : undefined;
   return (
     <a className="card project" href={`#/project/${p.id}`}>
-      <div className="row"><strong>{p.title}</strong><span className={`tag brand${p.brand}`}>Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span></div>
+      <div className="row"><strong>{p.title}</strong><span className={`tag brand${p.brand}`}>{p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span></div>
       <Steps project={p} />
       {ask && <p className="ask">{ask.title}</p>}
       {p.lockedBy && <p className="muted">You are editing this yourself. Helpers are paused.</p>}
@@ -104,7 +104,7 @@ export function NewVideo() {
       <h1>New video</h1>
       <label>What is it about?<input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Wall jumps finally feel good" required /></label>
       <label>Which channel?
-        <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>Brand {x}</option>)}</select>
+        <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>{x}</option>)}</select>
       </label>
       <label>What kind?
         <select value={format} onChange={(e) => setFormat(e.target.value)}>{meta.formats.map((f: string) => <option key={f} value={f}>{FORMAT_LABEL[f] ?? f}</option>)}</select>
@@ -241,7 +241,7 @@ export function ProjectPage({ id, tab }: { id: string; tab?: string }) {
   return (
     <>
       <h1>{p.title}</h1>
-      <div className="row"><span className="tag">Brand {p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span>{p.language && <span className="tag">{p.language}</span>}</div>
+      <div className="row"><span className="tag">{p.brand}</span><span className="tag">{FORMAT_LABEL[p.format] ?? p.format}</span>{p.language && <span className="tag">{p.language}</span>}</div>
       <GoStrip id={id} onChange={reload} />
       {!p.go && <Steps project={p} />}
       <Actions d={data} reload={reload} />
@@ -303,7 +303,7 @@ export function Settings() {
       <div className="card">
         <p>{data.antro.connected ? `Connected to antro ${data.antro.version ?? ""}.` : `Not connected (${data.antro.error ?? "no token"}).`}</p>
         <p className="muted">Brands and channel profiles live in antro. <a href={`${data.antro.url ?? "http://127.0.0.1:7373"}/accounts`} target="_blank" rel="noreferrer">Manage brands in antro →</a></p>
-        {data.antro.brands?.map((b: any) => <p key={b.studioBrand} className="muted">Brand {b.studioBrand} sends to {b.antroBrand ?? "nowhere yet"}{b.accounts.length ? `: ${b.accounts.join(", ")}` : ""}{b.problem ? ` (${b.problem})` : ""}</p>)}
+        {data.antro.brands?.map((b: any) => <p key={b.studioBrand} className="muted">{b.studioBrand} sends to {b.antroBrand ?? "nowhere yet"}{b.accounts.length ? `: ${b.accounts.join(", ")}` : ""}{b.problem ? ` (${b.problem})` : ""}</p>)}
         <form className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { await post("/antro/token", { token }); setToken(""); }); }}>
           <input className="grow" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Paste the token from antro's Agents page" />
           <button className="btn" disabled={busy || !token.trim()}>Save token</button>
