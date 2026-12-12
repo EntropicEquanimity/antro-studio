@@ -98,3 +98,21 @@ test("scratchTiming gives every line a duration from the speaking rate", async (
   assert.equal(zh.words.length, 4, "pairs of characters");
   assert.equal(scratchTiming([], "en").totalMs, 0);
 });
+
+test("long videos under the format's minimum length get a length-min warning", async () => {
+  const { checkScript, parseScript } = await import("../src/script/script.js");
+  const long = loadFormat(lib, "long");
+  assert.equal(long.minMs, 1_800_000, "long form is at least 30 minutes");
+  const ok = new Map<string, any>([["mus_1", { license: { status: "ok" } }], ["sfx_1", { license: { status: "ok" } }]]);
+  const t = sample();
+  const min = checkTimeline(t, long, ok).find((r) => r.id === "length-min");
+  assert.equal(min?.severity, "warn");
+  assert.equal(min?.pass, false);
+  assert.equal(checkTimeline({ ...t, durationMs: 1_900_000 }, long, ok).some((r) => r.id === "length-min"), false);
+  const shortFormat = loadFormat(lib, "short");
+  assert.equal(checkTimeline(t, shortFormat, ok).some((r) => r.id === "length-min"), false, "no minimum, no warning");
+
+  const s = parseScript("---\nhook: x\n---\n## A\nVO: a few words only");
+  assert.equal(checkScript(s, long).find((r) => r.id === "length-min")?.severity, "warn");
+  assert.equal(checkScript(s, shortFormat).some((r) => r.id === "length-min"), false);
+});
