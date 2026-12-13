@@ -37,7 +37,7 @@ Files are copied into `library/<kind>/` (use `--move` to move them). Adding the 
 
 ## Projects
 
-    studio project new --title "Wall jump devlog" --brand A --format short
+    studio project new --title "Wall jump devlog" --brand EMG --format short
     studio project list
     studio project status <id>
     studio project advance <id>
@@ -49,7 +49,7 @@ Agents set `STUDIO_ACTOR=agent:<name>` and add `--json` for machine-readable out
 
 ## Ideas and stage documents (S2)
 
-    studio idea add "Wall jumps finally feel good" --brand A --hook "I broke wall jumps for 3 days" --hook "Wall jumps: before vs after"
+    studio idea add "Wall jumps finally feel good" --brand EMG --hook "I broke wall jumps for 3 days" --hook "Wall jumps: before vs after"
     studio idea list
     studio idea promote <idea id>
     studio games --since "14 days ago"

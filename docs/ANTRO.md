@@ -12,10 +12,10 @@ anything.
    profile, not in the studio folder. The `ANTRO_TOKEN` environment variable also works.
 3. Check it: `studio antro status`. You should see each studio brand and the antro accounts it
    hands off to.
-   - The studio matches its brands to antro brands by name: `A` matches an antro brand called
-     "A" or "Brand A".
-   - If the names differ, set `brands.A.antro: <antro brand name>` in `studio.local.yaml`.
-   - To hand off to only some accounts, set `brands.A.accounts: [youtube:entromakethgameth, ...]`.
+   - The studio matches its brands to antro brands by name: `EMG` matches an antro brand called
+     "EMG" or "Brand EMG".
+   - If the names differ, set `brands.EMG.antro: <antro brand name>` in `studio.local.yaml`.
+   - To hand off to only some accounts, set `brands.EMG.accounts: [youtube:entromakethgameth, ...]`.
    - If antro isn't on `http://127.0.0.1:7373`, set `antro.url`.
 
 ## What happens
@@ -33,10 +33,10 @@ anything.
    in antro: the final render, the thumbnail, and `source_ref: studio:<project id>`. It has one
    post for every account of the brand that takes the format, and the release time is left to
    antro's default. Then it submits the posts:
-   - **Brand A ("Ask me"):** the posts wait in antro for you to approve. You also approved the
+   - **EMG ("Ask me"):** the posts wait in antro for you to approve. You also approved the
      edit at the studio's Review gate. That double check is on purpose for now, while the judge
      learns your taste.
-   - **Brand B ("Auto unless I veto"):** the posts get antro's veto window (12 h) and then go
+   - **BLS ("Auto unless I veto"):** the posts get antro's veto window (12 h) and then go
      out by themselves unless you veto.
    - An account set to "Agents off" in antro is skipped and reported. You release it by hand.
 3. **Sync.** Every 30 minutes (`antro.syncMinutes`), and whenever an agent or `studio antro sync`

@@ -63,7 +63,7 @@ put the rest in the reference's `data` (edit the sidecar `library/references/<sl
 - `hooks`: ids of hook entries it demonstrates.
 - `deepDive`: status and reason.
 
-For a **hook**, write the pattern so it works on any topic, why it works, one Brand A adaptation,
+For a **hook**, write the pattern so it works on any topic, why it works, one EMG adaptation,
 and `examples` (reference ids). For a **style**, keep `recipe` (beat list), `why_it_works`,
 `brand_notes`, `remotion_parts_needed` and a `licence_note` (what we must replace with our own or
 licensed material to copy it).

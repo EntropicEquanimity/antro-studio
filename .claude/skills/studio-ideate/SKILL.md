@@ -1,13 +1,13 @@
 ---
 name: studio-ideate
-description: Find and write video ideas for antro-studio (stage 1), from the person's game dev git history for Brand A or from topics for Brand B. Use when asked for ideas or to fill the idea backlog.
+description: Find and write video ideas for antro-studio (stage 1), from the person's game dev git history for EMG or from topics for BLS. Use when asked for ideas or to fill the idea backlog.
 ---
 
 # Ideate (stage 1)
 
 Goal: a few strong idea cards, not many weak ones. Each card is one video someone would stop scrolling for.
 
-## Brand A: game dev
+## EMG: game dev
 
 1. `game_activity` (default: the last 14 days). Active projects (C:\GameDev, including the Entro engine) come first, then the less active ones (D:\GameDev). Only read their history; never change anything in those folders.
 2. Look for moments that show **visible change** a player would care about: a mechanic that now feels good, a bug with a funny or dramatic failure, a before/after, a system finally working, a number that moved a lot, a hard problem solved. Skip refactors and chores unless there is a story in them.
@@ -17,7 +17,7 @@ Goal: a few strong idea cards, not many weak ones. Each card is one video someon
 5. Run `research_list` for the brand and read the newest "What's working" report: lean on its topics, hooks and formats, and set `source` to `research` on ideas that came from it. If there is none and the person wants fresh trends, use the studio-niche-research skill first.
 6. Run `idea_list` first so you don't repeat an idea that already exists, was promoted, or was dropped.
 
-## Brand B: interesting topics
+## BLS: interesting topics
 
 Pick topics with a clear surprise or tension that fits one question. Note two or three sources to check in research.
 

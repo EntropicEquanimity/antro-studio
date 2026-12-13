@@ -4,7 +4,7 @@ A preview has to pass the hard checks, then the judge, before it reaches you. Th
 
 ## Rubric
 
-`library/rubrics/A-short.yaml` and `B-short.yaml`: 9 criteria, each with a weight and a written description of a 1, a 3 and a 5. Edit them like any file, and bump `version` when you change one. Agents never edit rubrics; they leave proposals in `library/rubrics/proposals/` for you to accept or delete.
+`library/rubrics/EMG-short.yaml` and `BLS-short.yaml`: 9 criteria, each with a weight and a written description of a 1, a 3 and a 5. Edit them like any file, and bump `version` when you change one. Agents never edit rubrics; they leave proposals in `library/rubrics/proposals/` for you to accept or delete.
 
 | Criterion | Weight | Must reach |
 | --- | --- | --- |
