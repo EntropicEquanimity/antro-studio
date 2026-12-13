@@ -29,7 +29,8 @@ mkdirSync(stage, { recursive: true });
 if (!existsSync(path.join(root, "dist", "cli", "main.js"))) throw new Error("run npm run build first");
 
 // Code.
-for (const p of ["dist", "src", "assets", "docs", "tsconfig.json", "README.md", "LICENSE"]) {
+// tools/voicestudio-start.ps1 is run by the app itself (Start VoiceStudio), so it ships with the code.
+for (const p of ["dist", "src", "assets", "docs", "tools/voicestudio-start.ps1", "tsconfig.json", "README.md", "LICENSE"]) {
   if (existsSync(path.join(root, p))) cpSync(path.join(root, p), path.join(stage, p), { recursive: true });
 }
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
