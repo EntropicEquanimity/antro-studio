@@ -20,6 +20,7 @@ Use the `studio` MCP tools (`mcp__studio__*`) for everything. They apply the rul
 - Write stage documents with `doc_write`. History keeps every version, and the person's own edits are kept as taste signals.
 - In anything that will be published, use only library assets that can be published (`lib_search` with `publishable: true`). Never invent a licence.
 - Everything is shared by all brands and accounts. Styles and library assets are not tied to one brand.
+- Each brand's identity (mascot, look, signature intro and ending, on-screen tag, voice, thumbnails) is in `brands/<brand>/BRAND.md`. Read it before the brief, script, assemble and package stages. Record new identity decisions the person makes there. `brands/README.md` explains the layout.
 
 ## Which skill for which stage
 

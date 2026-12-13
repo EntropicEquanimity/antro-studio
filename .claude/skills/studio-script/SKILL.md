@@ -5,7 +5,9 @@ description: Write script.md for an antro-studio project (stage 4), check it, an
 
 # Script (stage 4)
 
-Read `brief.md`, `research.md` and the `notes` in `project_status`. Look up hook patterns with `lib_search` (`kind: hook`). Use `lib_show` to see a hook's pattern, why it works, the Brand A adaptation and the example references.
+Read `brief.md`, `research.md` and the `notes` in `project_status`. Look up hook patterns with `lib_search` (`kind: hook`). Use `lib_show` to see a hook's pattern, why it works, the EMG adaptation and the example references.
+
+Start the script with the brand's signature intro and end it the way `brands/<brand>/BRAND.md` says. For BLS, follow the person's standing rules in `docs/CONTENT-RULES.md`: respect the viewer, show don't tell, numbers on screen rather than spoken, recent references, nuance over one average, real footage with a shot plan, and an ending that leaves a question.
 
 ## Format (the studio parses it)
 

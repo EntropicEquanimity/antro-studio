@@ -5,9 +5,11 @@ description: Package an antro-studio video and hand it off to antro (stages 9 an
 
 # Package and hand off (stages 9 and 10)
 
-The person already approved the edit at Review. Now get it into antro as a draft. antro's release rules take over from there: for Brand A the person confirms in antro, and for Brand B there is a veto window. You can't approve, and nothing here tries to.
+The person already approved the edit at Review. Now get it into antro as a draft. antro's release rules take over from there: for EMG the person confirms in antro, and for BLS there is a veto window. You can't approve, and nothing here tries to.
 
 ## Package (stage 9)
+
+Make the title, thumbnail and description match the brand's identity in `brands/<brand>/BRAND.md`, including the tag it puts in descriptions.
 
 1. Read `script.md`, the latest review (`review_get`), any hook or title A/B pick (`ab_list`), and the brand's lessons (`taste_signals`).
 2. Render the final if `renders/final.mp4` is missing or older than the timeline: `render` with `quality: final`. It must pass the hard checks.
@@ -35,7 +37,7 @@ One or two sentences on why this title and caption, shown to the person next to 
 ## Hand off (stage 10)
 
 1. `handoff`. This creates the draft in antro (or updates the same one if it was handed off before), with one post per brand account that takes the format, and submits them.
-2. Report to the person, one line per account: Brand A posts are "waiting for you to approve in antro", Brand B posts "auto-approve at <time> unless you veto".
+2. Report to the person, one line per account: EMG posts are "waiting for you to approve in antro", BLS posts "auto-approve at <time> unless you veto".
 3. If a check fails or antro can't be reached, say what failed and stop. Don't retry in a loop.
 
 ## Afterwards
