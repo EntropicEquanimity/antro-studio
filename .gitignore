@@ -37,3 +37,18 @@ library/**/*.lottie
 /.studio/
 # "What's working" reports are dated personal notes
 /library/research/
+library/**/*.bin
+library/**/*.gltf
+library/**/*.glb
+library/**/*.hdr
+library/**/*.exr
+library/**/*.blend
+
+# Brand kits: identity docs are versioned, big media in assets/ is not.
+brands/*/assets/**/*.mp4
+brands/*/assets/**/*.mov
+brands/*/assets/**/*.wav
+brands/*/assets/**/*.blend
+
+# Reel analyzer outputs (downloaded videos, transcripts, frames)
+/reels/
