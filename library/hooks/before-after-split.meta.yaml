@@ -23,5 +23,5 @@ facets:
 data:
   pattern: '<thing>: before vs after, with both shown in the first second.'
   why: The result is visible at once, and the viewer stays to see how the change happened.
-  adapt_brand_a: 'Wall jumps: before vs after, split screen over the Unity capture.'
+  adapt_brand_emg: 'Wall jumps: before vs after, split screen over the Unity capture.'
   examples: []

@@ -187,7 +187,7 @@ export class StudioApi {
   async ideaPrompt(brand: string, count = 5): Promise<string> {
     if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
     return [
-      `Use the studio tools to brainstorm ${count} new video ideas for Brand ${brand}.`,
+      `Use the studio tools to brainstorm ${count} new video ideas for ${brand}.`,
       "1. niche_get to learn what the channel is about.",
       `2. idea_feedback for brand ${brand} to see what I kept, dropped and asked for more of. Lean toward the kept and "more" ones, away from the dropped.`,
       "3. idea_list so you do not repeat an idea.",
@@ -203,7 +203,7 @@ export class StudioApi {
     const p = await this.s.projects.create({
       title: o.title ?? idea.title, brand: idea.brand, format: idea.format, language: idea.language, style: o.style, actor: this.actor,
     });
-    const card = [`# ${idea.title}`, "", `Brand ${idea.brand}, ${idea.format}. Source: ${idea.source ?? "unknown"}.`, "",
+    const card = [`# ${idea.title}`, "", `${idea.brand}, ${idea.format}. Source: ${idea.source ?? "unknown"}.`, "",
       ...(idea.angle ? ["## Angle", "", idea.angle, ""] : []), ...(idea.why ? ["## Why it should work", "", idea.why, ""] : []),
       "## Hooks", "", ...(idea.hooks.length ? idea.hooks.map((h) => `- ${h}`) : ["(none yet)"]), "", "## Notes", "", idea.notes || "(none)", ""];
     await this.s.docs.write(p.id, "idea", card.join("\n"), this.actor);
@@ -308,7 +308,7 @@ export class StudioApi {
     const saved = new Map(((prev?.data as { report?: ResearchReport } | undefined)?.report?.standouts ?? []).filter((x) => x.referenceId).map((x) => [x.url, x]));
     report.standouts = report.standouts.map((x) => saved.get(x.url) ?? x);
     const { asset } = await this.s.library.putDocument({
-      kind: "research", slug: `${brand}-${date}`, title: `What's working, Brand ${brand}, ${date}`,
+      kind: "research", slug: `${brand}-${date}`, title: `What's working, ${brand}, ${date}`,
       description: report.summary, brands: [brand], tags: ["research", ...report.topics.slice(0, 5).map((t) => t.name.toLowerCase())],
       data: { brand, date, report }, addedBy: this.actor,
     });
@@ -356,7 +356,7 @@ export class StudioApi {
   researchPrompt(brand: string): string {
     if (!this.s.config.brands[brand]) throw new ProjectError("unknown_brand", `unknown brand ${brand}`);
     return [
-      `Use the studio tools to research what is working right now for Brand ${brand}.`,
+      `Use the studio tools to research what is working right now for ${brand}.`,
       "1. niche_get to learn what the channel is about, and research_list to see what earlier reports already said.",
       "2. ref_list to see the videos I saved and liked. Use them as the starting point.",
       "3. Follow the studio-niche-research skill: search the web (no logging in to accounts) for trending topics, common hooks and formats in this niche.",
@@ -1460,7 +1460,7 @@ export class StudioApi {
       else if (f.fit?.includes("either")) score += 1;
       if (p.format === "short" && (a.data as any)?.measured?.aspect === "9:16") score += 1;
       if (p.style && f.style?.some((x: string) => x.endsWith(p.style!))) score += 2;
-      if (p.brand === "A" && f.topic?.some((x: string) => x === "game-dev" || x === "indie-game-ad")) score += 2;
+      if (p.brand === "EMG" && f.topic?.some((x: string) => x === "game-dev" || x === "indie-game-ad")) score += 2;
       const media: string[] = (a.data as any)?.media ?? [];
       scored.push({ score, ref: { id: a.id, title: a.title, rating: v.rating, why: v.why, copy: v.copy, avoid: v.avoid, stills: media.map((m) => path.join(this.s.config.libraryDir, m)), facets: f } });
     }

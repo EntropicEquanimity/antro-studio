@@ -22,6 +22,6 @@ facets:
 data:
   pattern: Open on a situation where something is clearly about to go wrong (car driving off with the nozzle in, object about to fall) and hold or cut just before it lands.
   why: Viewers stay to see the outcome; works with sound off.
-  adapt_brand_a: A Unity physics tower wobbling before it collapses, or a player about to step on an obvious trap.
+  adapt_brand_emg: A Unity physics tower wobbling before it collapses, or a player about to step on an obvious trap.
   examples:
     - ref_anticipation-hook-explainer

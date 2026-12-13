@@ -23,6 +23,6 @@ facets:
 data:
   pattern: "First frame: a full-width word or phrase people recognise (anime move, meme line) with a matching gesture, then cut into the topic title."
   why: Instant recognition and a little humour before anything happens.
-  adapt_brand_a: "'LEVEL UP' or 'PATCH NOTES' slammed over the opening Unity shot."
+  adapt_brand_emg: "'LEVEL UP' or 'PATCH NOTES' slammed over the opening Unity shot."
   examples:
     - ref_tokyo-aesthetic-vlog

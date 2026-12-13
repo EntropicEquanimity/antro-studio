@@ -57,7 +57,7 @@ program.hook("preAction", async (_root, cmd) => {
   }
 });
 const list = (v: string, prev: string[] = []) => prev.concat(v.split(",").map((s) => s.trim()).filter(Boolean));
-/** --where tone=funny --where fit=brand-a,either  ->  { tone: ["funny"], fit: ["brand-a", "either"] } */
+/** --where tone=funny --where fit=brand-emg,either  ->  { tone: ["funny"], fit: ["brand-emg", "either"] } */
 const where = (v: string, prev: Record<string, string[]> = {}) => {
   const i = v.indexOf("=");
   if (i < 1) throw new Error(`--where needs facet=value, got "${v}"`);
@@ -427,7 +427,7 @@ go
   .command("start")
   .description("start a video: makes the project and its job, then prints the brief to hand to your helper")
   .argument("<topic...>")
-  .requiredOption("--brand <brand>", "brand, e.g. A or B")
+  .requiredOption("--brand <brand>", "brand, e.g. EMG or BLS")
   .option("--research", "research the niche first")
   .option("--style <name>", "style name or group (default: the helper chooses)")
   .option("--project <id>", "use an existing project")

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { renameBrandIds } from "./brand-ids.js";
 
 /**
  * Data migrations: when a release changes a data format, it adds a step here. The new version
@@ -12,7 +13,9 @@ export interface Migration {
   run(home: string): Promise<void> | void;
 }
 
-export const MIGRATIONS: Migration[] = [];
+export const MIGRATIONS: Migration[] = [
+  { to: 2, title: "Rename brands A and B to EMG and BLS", run: (home) => renameBrandIds(home).then(() => {}) },
+];
 export const DATA_VERSION = MIGRATIONS.reduce((v, m) => Math.max(v, m.to), 1);
 
 const file = (home: string) => path.join(home, ".studio", "data-version");

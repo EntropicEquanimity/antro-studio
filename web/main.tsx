@@ -65,7 +65,7 @@ function Sidebar({ route, collapsed, toggle }: { route: string[]; collapsed: boo
       {!collapsed && meta?.brands?.length > 1 && (
         <div className="brandchips" title="Show one brand or both">
           {["", ...meta.brands].map((b: string) => (
-            <button key={b} className={`chip ${brand.value === b ? "on" : ""} ${b ? "brand-" + b : ""}`} onClick={() => brand.set(b)}>{b ? `Brand ${b}` : "Both"}</button>
+            <button key={b} className={`chip ${brand.value === b ? "on" : ""} ${b ? "brand-" + b : ""}`} onClick={() => brand.set(b)}>{b || "Both"}</button>
           ))}
         </div>
       )}
@@ -99,7 +99,10 @@ function Rail() {
 
 function App() {
   const [route] = useRoute();
-  const [brand, setBrand] = useStored("studio.brand", "");
+  const [stored, setBrand] = useStored("studio.brand", "");
+  const known: string[] | undefined = useLoad<any>("/meta").data?.brands;
+  // A filter saved for a brand that no longer exists (A and B were renamed EMG and BLS) shows both.
+  const brand = known && !known.includes(stored) ? "" : stored;
   const [side, setSide] = useStored("studio.side", "open");
   const [rail, setRail] = useStored("studio.rail", "auto");
   const wide = useWide(1500);

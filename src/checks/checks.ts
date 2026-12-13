@@ -24,6 +24,9 @@ export function checkTimeline(t: Timeline, f: FormatProfile, assets: Map<string,
   if (t.durationMs > f.targetMs) {
     add("length-target", false, "warn", `longer than the ${f.targetMs / 1000} s target for ${f.name}`);
   }
+  if (f.minMs && t.durationMs < f.minMs) {
+    add("length-min", false, "warn", `shorter than the ${f.minMs / 1000} s minimum for ${f.name}`);
+  }
 
   const capTop = f.safe.top, capBottom = 1 - f.safe.bottom;
   add("caption-safe-zone", t.style.captionY >= capTop && t.style.captionY <= capBottom, "block",

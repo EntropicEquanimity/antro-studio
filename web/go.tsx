@@ -38,7 +38,7 @@ function until(iso: string | undefined): string {
 /** Visual, instinctual Create New Video flow: pick format, topic, brand, visual style, and dispatch directly to a connected helper. */
 export function GoStart({ brands }: { brands: string[] }) {
   const [topic, setTopic] = useState("");
-  const [brand, setBrand] = useState(brands[0] ?? "A");
+  const [brand, setBrand] = useState(brands[0] ?? "");
   const [format, setFormat] = useState<"short" | "long">("short");
   const [research, setResearch] = useState(false);
   const [style, setStyle] = useState("default");
@@ -121,7 +121,7 @@ export function GoStart({ brands }: { brands: string[] }) {
         <div className="row" style={{ gap: 4 }}>
           {brands.map((b) => (
             <button key={b} type="button" className={`btn small ${brand === b ? "primary" : ""}`} onClick={() => setBrand(b)}>
-              Brand {b}
+              {b}
             </button>
           ))}
         </div>

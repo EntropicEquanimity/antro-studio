@@ -22,6 +22,6 @@ facets:
 data:
   pattern: An unrelated, entertaining video carries the viewer; the final beat lands on the product as the punchline ('...and land at <store>').
   why: The ad is the payoff of a joke, so it is watched and shared rather than skipped.
-  adapt_brand_a: Any absurd sim ends with '...which is exactly what you do in <game>. Wishlist now.'
+  adapt_brand_emg: Any absurd sim ends with '...which is exactly what you do in <game>. Wishlist now.'
   examples:
     - ref_whatif-pole-vault-ford-ad

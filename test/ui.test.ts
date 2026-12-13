@@ -64,7 +64,7 @@ describe("web UI server", () => {
   });
 
   it("runs the person's flow: new video, edit script, advance, send back", async () => {
-    const made = await (await call("POST", "/api/projects", { title: "Wall jumps", brand: "A", format: "short" })).json();
+    const made = await (await call("POST", "/api/projects", { title: "Wall jumps", brand: "EMG", format: "short" })).json();
     const id = made.project.id;
     assert.equal((await call("PUT", `/api/projects/${id}/docs/script`, { text: "hello" })).status, 200);
     const doc = await (await call("GET", `/api/projects/${id}/docs/script`)).json();
@@ -82,9 +82,9 @@ describe("web UI server", () => {
   it("saves and returns the niche profile", async () => {
     const before = await (await call("GET", "/api/niche")).json();
     assert.equal(before.length, 2);
-    const r = await call("PUT", "/api/niche/B", { niche: "Space history", languages: ["en", "es"], exampleChannels: ["Kurzgesagt"] });
+    const r = await call("PUT", "/api/niche/BLS", { niche: "Space history", languages: ["en", "es"], exampleChannels: ["Kurzgesagt"] });
     assert.equal(r.status, 200);
-    const b = (await (await call("GET", "/api/niche")).json()).find((x: any) => x.brand === "B");
+    const b = (await (await call("GET", "/api/niche")).json()).find((x: any) => x.brand === "BLS");
     assert.equal(b.niche, "Space history");
     assert.equal(b.updatedBy, "person");
     assert.equal((await call("PUT", "/api/niche/Z", { niche: "x" })).status >= 400, true);
@@ -119,7 +119,7 @@ describe("web UI server", () => {
   });
 
   it("takes a voice recording and game clips for a video", async () => {
-    const made = await (await call("POST", "/api/projects", { title: "Recorded", brand: "A", format: "short" })).json();
+    const made = await (await call("POST", "/api/projects", { title: "Recorded", brand: "EMG", format: "short" })).json();
     const send = (role: string, name: string) => fetch(base() + `/api/projects/${made.project.id}/media?role=${role}&name=${name}`, { method: "POST", headers: { "x-studio-token": TOKEN }, body: "bytes" });
     assert.equal((await fetch(base() + `/api/projects/${made.project.id}/media?role=voice&name=v.webm`, { method: "POST", body: "x" })).status, 403);
     assert.equal((await send("voice", "voice.webm")).status, 200);
@@ -131,7 +131,7 @@ describe("web UI server", () => {
 
   it("records voiceover takes, picks one and joins them into the voice file", async () => {
     const { execFileSync } = await import("node:child_process");
-    const made = await (await call("POST", "/api/projects", { title: "Spoken", brand: "A", format: "short" })).json();
+    const made = await (await call("POST", "/api/projects", { title: "Spoken", brand: "EMG", format: "short" })).json();
     const id = made.project.id;
     const wav = path.join(tmpdir(), `take-${Date.now()}.wav`);
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=1", wav]);
@@ -167,16 +167,16 @@ describe("web UI server", () => {
 
   it("shows the judge's agreement and rubrics, and lets the person edit one", async () => {
     mkdirSync(path.join(studio.config.libraryDir, "rubrics"), { recursive: true });
-    writeFileSync(path.join(studio.config.libraryDir, "rubrics", "A-short.yaml"), ["name: A-short", "brand: A", "format: short", "version: 1", "passScore: 3.6", "criteria:", "  - id: hook", "    title: Hook", "    weight: 3", "    question: Q?", "    anchors: { 1: a, 3: b, 5: c }"].join(String.fromCharCode(10)) + String.fromCharCode(10));
+    writeFileSync(path.join(studio.config.libraryDir, "rubrics", "EMG-short.yaml"), ["name: EMG-short", "brand: EMG", "format: short", "version: 1", "passScore: 3.6", "criteria:", "  - id: hook", "    title: Hook", "    weight: 3", "    question: Q?", "    anchors: { 1: a, 3: b, 5: c }"].join(String.fromCharCode(10)) + String.fromCharCode(10));
     const t = await (await call("GET", "/api/taste")).json();
     assert.ok(Array.isArray(t.agreement) && Array.isArray(t.picks) && Array.isArray(t.proposals));
     const rs = await (await call("GET", "/api/rubrics")).json();
     assert.equal(rs[0].passScore, 3.6);
-    assert.equal((await call("PUT", "/api/rubrics/A-short", { passScore: 3.9 }, { "x-studio-token": "wrong" })).status, 403);
-    const ok = await call("PUT", "/api/rubrics/A-short", { passScore: 3.9, criteria: [{ id: "hook", weight: 4 }] });
+    assert.equal((await call("PUT", "/api/rubrics/EMG-short", { passScore: 3.9 }, { "x-studio-token": "wrong" })).status, 403);
+    const ok = await call("PUT", "/api/rubrics/EMG-short", { passScore: 3.9, criteria: [{ id: "hook", weight: 4 }] });
     assert.equal((await ok.json()).version, 2);
     assert.equal((await (await call("GET", "/api/rubrics")).json())[0].criteria[0].weight, 4);
-    const bad = await call("PUT", "/api/rubrics/A-short", { passScore: 9 });
+    const bad = await call("PUT", "/api/rubrics/EMG-short", { passScore: 9 });
     assert.equal(bad.status, 409);
     assert.match((await bad.json()).message, /pass mark/);
     // an unknown file is refused, a real one is removed

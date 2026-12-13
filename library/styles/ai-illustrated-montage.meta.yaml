@@ -57,8 +57,8 @@ data:
   why_it_works: |
     322K likes. The look is clean and readable at phone size, and the 'is this AI?' debate fills the comments, which boosts reach. Short (15 s) so it loops.
   brand_notes:
-    brand-a: Could illustrate game lore or a feature list, but Brand A should show the real game.
-    brand-b: Strong fit for topic montages (history, science, places) made with image generation plus Remotion parallax.
+    brand-emg: Could illustrate game lore or a feature list, but Brand A should show the real game.
+    brand-bls: Strong fit for topic montages (history, science, places) made with image generation plus Remotion parallax.
   remotion_parts_needed:
     - ken-burns/parallax image shot
     - subtitle-italic caption

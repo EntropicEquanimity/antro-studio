@@ -17,7 +17,7 @@ test("person can cancel, restore, and permanently delete a video; agents cannot"
     const person = new StudioApi(s, "person");
     const agent = new StudioApi(s, "agent:claude");
 
-    const created = await person.projectNew({ title: "Throwaway Video", brand: "A", format: "short" });
+    const created = await person.projectNew({ title: "Throwaway Video", brand: "EMG", format: "short" });
     const id = created.project.id;
 
     // Agents cannot cancel or delete

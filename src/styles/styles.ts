@@ -32,6 +32,8 @@ export interface FormatProfile {
   height: number;
   fps: number;
   maxMs: number;
+  /** Shortest a finished video should be; shorter only warns. */
+  minMs?: number;
   targetMs: number;
   loudnessLufs: number;
   loudnessToleranceLu: number;

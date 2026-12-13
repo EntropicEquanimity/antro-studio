@@ -37,7 +37,7 @@ function IdeaCard({ i, busy, run }: { i: any; busy: boolean; run: (f: () => Prom
     <article className={`card idea-card ${i.status} brand${i.brand}`}>
       <div className="row wrap">
         <span className={`idea-frame ${i.format === "long" ? "wide" : ""}`} title={i.format}><i /></span>
-        <span className={`tag brand${i.brand}`}>Brand {i.brand}</span>
+        <span className={`tag brand${i.brand}`}>{i.brand}</span>
         <span className="tag">{i.format}</span>
         <span className="grow" />
         {i.status === "kept" && <span className="pill ok">Kept</span>}
@@ -93,7 +93,7 @@ export function Ideas({ section }: { section?: string }) {
         <>
           <div className="row wrap">
             <span className="grow" />
-            <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>Brand {x}</option>)}</select>
+            <select value={b} onChange={(e) => setBrand(e.target.value)}>{meta.brands.map((x: string) => <option key={x} value={x}>{x}</option>)}</select>
           </div>
           <Research brand={b} key={b} />
         </>
@@ -103,7 +103,7 @@ export function Ideas({ section }: { section?: string }) {
         <span className="grow" />
         <select value={brand} onChange={(e) => setBrand(e.target.value)}>
           <option value="">All channels</option>
-          {meta.brands.map((x: string) => <option key={x} value={x}>Brand {x}</option>)}
+          {meta.brands.map((x: string) => <option key={x} value={x}>{x}</option>)}
         </select>
       </div>
       <Err msg={err} />
