@@ -52,3 +52,14 @@ brands/*/assets/**/*.blend
 
 # Reel analyzer outputs (downloaded videos, transcripts, frames)
 /reels/
+
+# Written by the installer, not source
+/runtime/
+/remotion/
+/studio.cmd
+/studio-ui.cmd
+/studio.mjs
+/studio.ico
+/unins000.*
+/setup.log
+/mark-bgm-mine.ps1
