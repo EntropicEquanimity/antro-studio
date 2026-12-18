@@ -1,0 +1,15 @@
+{
+  "id": "p19",
+  "title": "SECRET-TITLE p19",
+  "brand": "EMG",
+  "format": "short",
+  "events": [
+    {
+      "at": "2026-11-18T11:00:00.000Z",
+      "actor": "studio",
+      "verb": "review",
+      "stage": "review",
+      "note": "SENSITIVE-NOTE"
+    }
+  ]
+}

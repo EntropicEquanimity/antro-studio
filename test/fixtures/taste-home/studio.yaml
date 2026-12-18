@@ -1,0 +1,5 @@
+libraryDir: library
+projectsDir: projects
+brands:
+  EMG: {}
+  BLS: {}

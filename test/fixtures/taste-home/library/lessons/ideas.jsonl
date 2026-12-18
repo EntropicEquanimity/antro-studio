@@ -1,0 +1,6 @@
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"EMG","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"keep","note":"SENSITIVE-NOTE","actor":"person"}
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"EMG","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"keep","note":"SENSITIVE-NOTE","actor":"person"}
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"EMG","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"drop","note":"SENSITIVE-NOTE","actor":"person"}
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"EMG","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"make","note":"SENSITIVE-NOTE","actor":"person"}
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"BLS","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"keep","note":"SENSITIVE-NOTE","actor":"person"}
+{"at":"2026-10-01T09:00:00.000Z","idea":"i1","brand":"BLS","title":"SECRET-IDEA","hooks":["SECRET-HOOK"],"verdict":"more","note":"SENSITIVE-NOTE","actor":"person"}

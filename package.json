@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc -p . && tsx tools/build-ui.ts",
     "studio": "tsx src/cli/main.ts",
+    "taste-report": "tsx tools/taste-report/main.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc -p . --noEmit && tsc -p web --noEmit"
   },

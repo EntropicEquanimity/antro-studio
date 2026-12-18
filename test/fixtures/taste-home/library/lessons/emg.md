@@ -1,0 +1,3 @@
+# EMG lessons
+
+SECRET-LESSON-TEXT

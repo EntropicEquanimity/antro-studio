@@ -1,0 +1,15 @@
+{
+  "id": "p25",
+  "title": "SECRET-TITLE p25",
+  "brand": "BLS",
+  "format": "short",
+  "events": [
+    {
+      "at": "2026-10-09T11:00:00.000Z",
+      "actor": "studio",
+      "verb": "review",
+      "stage": "review",
+      "note": "SENSITIVE-NOTE"
+    }
+  ]
+}
