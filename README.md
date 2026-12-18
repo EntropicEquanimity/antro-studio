@@ -2,7 +2,7 @@
 
 An agent-driven video pipeline with a person in control. Claude Code agents take a short video from idea to a judged preview; the person records, approves each gate and decides what ships. This case study is about the taste loop: an AI judge scores every preview against a written rubric, the person's decisions are logged against the judge's, and the gap between them is measured.
 
-> **Placeholders.** Numbers marked `[[TODO: …]]` come from `npm run taste-report` on the owner's studio. They are filled in by hand after each run, never estimated.
+> **Numbers.** Every number here comes from `npm run taste-report` on the owner's studio, filled in by hand after each run and never estimated. `[[TODO: …]]` marks what has no data yet.
 
 ## Case study: does the judge match the person's taste?
 
@@ -40,18 +40,18 @@ These are guardrails, not security: an agent with file access could still edit p
 
 ### Results
 
-Data window: [[TODO: first and last decision date]]
+**As of 2026-12-18 there is no judge-person data yet.** The taste report on the owner's studio finds 4 projects, 0 judged decisions, 0 A/B picks, 0 script choices, 0 hand edits and 1 idea verdict. One project has a review pack built, but no video has been through a judged review and then approved or sent back. No agreement rate can be reported, and none is estimated here.
+
+The tables below fill in from `npm run taste-report` once there are judged decisions. Below about 20 decisions per brand, treat the rates as anecdotes: the report prints the 95% interval for that reason.
 
 | Brand | Judged decisions | Agreement | 95% interval | Last 10 |
 | --- | --- | --- | --- | --- |
-| EMG | [[TODO]] | [[TODO]] | [[TODO]] | [[TODO]] |
-| BLS | [[TODO]] | [[TODO]] | [[TODO]] | [[TODO]] |
+| EMG | 0 | n/a | n/a | n/a |
+| BLS | 0 | n/a | n/a | n/a |
 
-[[TODO: if the report shows fewer than about 20 judged decisions in total, say so here in one sentence, e.g. "Only N judged reviews so far, too few for firm conclusions."]]
+**Lessons updates.** None yet. [[TODO: one line per update once they exist, e.g. "After the lessons update on DATE, agreement went from X% (n=…) to Y% (n=…)." Say "n too small" where the report does.]]
 
-**Lessons updates.** [[TODO: one line per update, e.g. "After the lessons update on DATE, agreement went from X% (n=…) to Y% (n=…)." Say "n too small" where the report does.]]
-
-**Where the judge and the person disagree.** [[TODO: the top kinds of disagreement with counts and the criteria most often involved, from the report.]]
+**Where the judge and the person disagree.** No disagreements yet. [[TODO: the top kinds of disagreement with counts and the criteria most often involved, from the report.]]
 
 **What changed because of it.** [[TODO: rubric versions or proposals that came out of the disagreements, if any.]]
 
