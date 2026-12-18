@@ -3,8 +3,8 @@
 The studio updates itself from GitHub releases, the same way antro does. Releases live on this
 repo's Releases page (**EntropicEquanimity/antro-studio**), tagged `v<version>`, for example
 `v0.2.0`. The repo is public, so no token is needed to update. The old shared repo
-`antro-releases` is retired for downloads; only a temporary bridge step in the release workflow
-still copies each release there (as `studio-v0.2.0`) for copies installed before the move.
+`antro-releases` is retired for downloads; it keeps the older `studio-v*` releases, up to
+`studio-v0.2.15`, so copies installed before the move can update to a version that reads this repo.
 A home whose `studio.yaml` still names `antro-releases` is read from this repo instead.
 
 ## On your PC
@@ -107,9 +107,6 @@ One-time setup, in the studio repo's Settings → Secrets and variables → Acti
 
 1. Run `npm run studio -- release-key` (in a clone), then add the **secret** `SIGNING_KEY`
    and the **variable** `RELEASE_PUBKEY` it prints. Use a different key pair from antro's.
-2. Optional, bridge only: the **secret** `RELEASES_TOKEN` (a fine-grained token with Contents
-   read and write on `antro-releases`) and the variable `RELEASES_REPO`. Delete the secret, and
-   the bridge step in the workflow, once installs are on a version from this change.
 
 Then for each release, go to Actions → **release** → **Run workflow** and type the version
 (for example `0.2.0`). Pushing a `v0.2.0` tag works too. The workflow:
@@ -117,7 +114,7 @@ Then for each release, go to Actions → **release** → **Run workflow** and ty
 1. Runs the typecheck and tests, and builds.
 2. Packs `antro-studio.tar.gz` and writes `SHA256SUMS`.
 3. Signs `SHA256SUMS` with the signing key.
-4. Publishes the release here as `v0.2.0` (and, while the bridge secret exists, to `antro-releases` as `studio-v0.2.0`).
+4. Publishes the release here as `v0.2.0`.
 
 A version with a dash (`0.3.0-beta.1`) becomes a pre-release.
 
