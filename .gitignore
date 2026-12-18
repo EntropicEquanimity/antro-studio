@@ -63,3 +63,8 @@ brands/*/assets/**/*.blend
 /unins000.*
 /setup.log
 /mark-bgm-mine.ps1
+
+# Personal studio data: other creators' reels, taste logs and voice samples stay local
+/library/references/
+/library/lessons/
+/library/narrators/
