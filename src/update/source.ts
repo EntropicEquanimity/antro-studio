@@ -38,11 +38,11 @@ export class UpdateError extends Error {
 }
 
 export interface GitHubReleasesOptions {
-  /** owner/name, e.g. EntropicEquanimity/antro-releases (shared by antro and its offshoots). */
+  /** owner/name, e.g. EntropicEquanimity/antro-studio (the repo that holds the releases). */
   repo: string;
-  /** Tags of this app in the shared repo start with this, e.g. "studio-" for studio-v0.2.0. */
+  /** Tags start with this before the version. Empty for this repo's own tags (v0.2.0); "studio-" for a shared repo (studio-v0.2.0). */
   tagPrefix: string;
-  /** Optional fine-grained token (Contents: read-only). The public releases repo needs none. */
+  /** Optional fine-grained token (Contents: read-only). A public repo needs none. */
   token?: string;
   apiBase?: string;
   fetch?: typeof fetch;
