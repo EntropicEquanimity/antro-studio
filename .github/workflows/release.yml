@@ -2,15 +2,15 @@
 # Actions -> release -> Run workflow and type the version (it creates the tag).
 # A version with a dash (0.2.0-beta.1) is a pre-release.
 #
-# The release is published twice: here (private, with notes) and in the public
-# releases repo shared by antro and its offshoots, as studio-v<version>, which
-# installed copies of the studio update from (docs/UPDATES.md).
+# The release is published here (a public repo), as v<version>. Installed copies of
+# the studio update from this repo's releases (docs/UPDATES.md). A temporary bridge
+# step also copies it to antro-releases for older installs.
 #
 # One-time setup in this repo's Settings -> Secrets and variables -> Actions:
 #   secret   SIGNING_KEY     from `studio release-key`
 #   variable RELEASE_PUBKEY  from `studio release-key`
-#   secret   RELEASES_TOKEN  fine-grained token, Contents read/write on the releases repo
-#   variable RELEASES_REPO   optional, default EntropicEquanimity/antro-releases
+#   secret   RELEASES_TOKEN  optional, bridge only: fine-grained token, Contents read/write on antro-releases
+#   variable RELEASES_REPO   optional, bridge only, default EntropicEquanimity/antro-releases
 name: release
 
 on:
@@ -118,14 +118,17 @@ jobs:
           git tag "$TAG"
           git push origin "$TAG"
       # The setup exe is listed first, and the notes start with plain "how to install" steps.
-      - name: Publish here (private)
+      - name: Publish here
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" release/AntroStudioSetup.exe release/antro-studio.tar.gz release/install.ps1 release/SHA256SUMS release/SHA256SUMS.sig \
             --verify-tag --notes-file tools/installer/RELEASE-HEADER.md --generate-notes $PRE
           gh release view "$TAG" --json body --jq .body > release/notes.md
-      - name: Publish to the public releases repo
+      # Copies installed before this change still check antro-releases (studio-v tags).
+      # Runs only while the RELEASES_TOKEN secret exists; delete that secret and this step
+      # once installs are on a version from this change.
+      - name: "Bridge: also publish to antro-releases"
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
