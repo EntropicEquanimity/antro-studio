@@ -78,6 +78,12 @@ export interface IdeaSignal {
   actor: string;
 }
 
+export interface LessonsUpdate {
+  at: string;
+  brand: string;
+  chars: number;
+}
+
 /**
  * Taste signals (spec 5.1 layers 4-5, 5.3): A/B picks, judge-person agreement, hand edits and
  * the lessons file. Logs are JSON lines in library/lessons/, versioned with the library.
@@ -214,7 +220,13 @@ export class TasteSignals {
   async writeLessons(brand: string, text: string): Promise<string> {
     await fs.mkdir(this.dir, { recursive: true });
     await fs.writeFile(this.lessonsFile(brand), text.endsWith("\n") ? text : text + "\n", "utf8");
+    await this.append<LessonsUpdate>("lessons-updates.jsonl", { at: this.clock.now().toISOString(), brand, chars: text.length });
     return this.lessonsFile(brand);
+  }
+
+  /** When each brand's lessons were rewritten, oldest first (for before-and-after agreement). */
+  lessonsUpdates(brand?: string): Promise<LessonsUpdate[]> {
+    return this.read<LessonsUpdate>("lessons-updates.jsonl").then((xs) => xs.filter((x) => !brand || x.brand === brand));
   }
 
   /** Agents never edit a rubric; they leave a proposal for the person. */

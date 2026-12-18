@@ -1,0 +1,22 @@
+{
+  "id": "p12",
+  "title": "SECRET-TITLE p12",
+  "brand": "EMG",
+  "format": "short",
+  "events": [
+    {
+      "at": "2026-10-18T11:00:00.000Z",
+      "actor": "studio",
+      "verb": "review",
+      "stage": "review",
+      "note": "SENSITIVE-NOTE"
+    },
+    {
+      "at": "2026-10-18T12:00:40.000Z",
+      "actor": "person",
+      "verb": "sent_back",
+      "stage": "review",
+      "note": "Vetoed in antro (SENSITIVE-NOTE)"
+    }
+  ]
+}

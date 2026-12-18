@@ -1,0 +1,6 @@
+{"at":"2026-10-01T09:00:00.000Z","project":"p01","brand":"EMG","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"],"reason":"SENSITIVE-REASON"}
+{"at":"2026-10-01T09:00:00.000Z","project":"p02","brand":"EMG","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"]}
+{"at":"2026-10-01T09:00:00.000Z","project":"p03","brand":"EMG","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"],"reason":"SENSITIVE-REASON"}
+{"at":"2026-10-01T09:00:00.000Z","project":"p04","brand":"EMG","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"]}
+{"at":"2026-10-01T09:00:00.000Z","project":"p21","brand":"BLS","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"],"reason":"SENSITIVE-REASON"}
+{"at":"2026-10-01T09:00:00.000Z","project":"p22","brand":"BLS","topic":"hook","chosen":"SECRET-PICK","rejected":["SECRET-REJECT"]}

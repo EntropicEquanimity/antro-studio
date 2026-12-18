@@ -1,0 +1,22 @@
+{
+  "id": "p06",
+  "title": "SECRET-TITLE p06",
+  "brand": "EMG",
+  "format": "short",
+  "events": [
+    {
+      "at": "2026-09-24T11:00:00.000Z",
+      "actor": "studio",
+      "verb": "review",
+      "stage": "review",
+      "note": "SENSITIVE-NOTE"
+    },
+    {
+      "at": "2026-09-24T14:00:00.000Z",
+      "actor": "person",
+      "verb": "sent_back",
+      "stage": "assemble",
+      "note": "SENSITIVE-NOTE"
+    }
+  ]
+}

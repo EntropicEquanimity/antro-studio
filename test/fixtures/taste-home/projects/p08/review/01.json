@@ -1,0 +1,64 @@
+{
+  "round": 3,
+  "at": "2026-10-02T12:00:00.000Z",
+  "by": "agent:judge",
+  "rubric": {
+    "name": "EMG-short",
+    "version": 1
+  },
+  "weighted": 3.5,
+  "mustPassFailed": [
+    "hook"
+  ],
+  "hardChecksPass": true,
+  "scores": [
+    {
+      "criterion": "hook",
+      "score": 2,
+      "evidence": [
+        {
+          "note": "SENSITIVE-EVIDENCE"
+        }
+      ]
+    },
+    {
+      "criterion": "pacing",
+      "score": 1,
+      "evidence": [
+        {
+          "note": "SENSITIVE-EVIDENCE"
+        }
+      ]
+    },
+    {
+      "criterion": "clarity",
+      "score": 3,
+      "evidence": [
+        {
+          "note": "SENSITIVE-EVIDENCE"
+        }
+      ]
+    },
+    {
+      "criterion": "visuals",
+      "score": 3,
+      "evidence": [
+        {
+          "note": "SENSITIVE-EVIDENCE"
+        }
+      ]
+    },
+    {
+      "criterion": "audio",
+      "score": 3,
+      "evidence": [
+        {
+          "note": "SENSITIVE-EVIDENCE"
+        }
+      ]
+    }
+  ],
+  "fixes": [],
+  "verdict": "ask_person",
+  "summary": "SENSITIVE-SUMMARY"
+}
