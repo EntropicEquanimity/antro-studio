@@ -2,7 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1 [-StudioHome D:\antro-studio] [-Adopt C:\path\to\clone]
 #
-# Downloads the newest studio release from the public releases repo, checks its SHA-256,
+# Downloads the newest studio release from this repo's GitHub releases, checks its SHA-256,
 # unpacks it into <StudioHome>\app\<version>, installs its packages, then runs
 # `studio update setup`, which verifies the release signature, copies the starter library and
 # Claude skills, and writes studio.cmd, studio.mjs and .mcp.json.
@@ -11,7 +11,7 @@ param(
   [string]$StudioHome = "D:\antro-studio",
   [string]$Adopt = "",
   [string]$Version = "",
-  [string]$Repo = "EntropicEquanimity/antro-releases",
+  [string]$Repo = "EntropicEquanimity/antro-studio",
   [switch]$Prerelease
 )
 $ErrorActionPreference = "Stop"
@@ -25,11 +25,11 @@ if ($nv -lt [version]"22.13.0") { throw "Node.js $nodeVersion is too old; instal
 
 $headers = @{ "User-Agent" = "antro-studio-installer"; "Accept" = "application/vnd.github+json" }
 $releases = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$Repo/releases?per_page=100"
-$mine = $releases | Where-Object { $_.tag_name -like "studio-v*" -and -not $_.draft -and ($Prerelease -or -not $_.prerelease) }
-if ($Version) { $mine = $mine | Where-Object { $_.tag_name -eq "studio-v$($Version.TrimStart('v'))" } }
+$mine = $releases | Where-Object { $_.tag_name -like "v*" -and -not $_.draft -and ($Prerelease -or -not $_.prerelease) }
+if ($Version) { $mine = $mine | Where-Object { $_.tag_name -eq "v$($Version.TrimStart('v'))" } }
 $release = $mine | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1
 if (-not $release) { throw "No antro-studio release found in $Repo" }
-$ver = $release.tag_name.Substring("studio-v".Length)
+$ver = $release.tag_name.Substring(1)
 Write-Host "Installing antro-studio $ver into $StudioHome"
 
 $dl = Join-Path $StudioHome ".studio\downloads\$ver"

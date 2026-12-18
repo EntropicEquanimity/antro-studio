@@ -86,10 +86,10 @@ export interface Config {
   voiceStudio: { url: string; model: string; dir: string };
   /** A judge that watches the real video through the Antigravity CLI (agy). The stills judge stays as the fallback. */
   videoJudge: { enabled: boolean; bin: string; model: string; timeoutMinutes: number };
-  /** Self-update from the shared public releases repo (docs/UPDATES.md). */
+  /** Self-update from this repo's own GitHub releases (docs/UPDATES.md). */
   update: {
     repo: string;
-    /** This app's tags in the shared repo: studio-v0.2.0. */
+    /** Tag prefix before the version; empty for this repo's own tags (v0.2.0). */
     tagPrefix: string;
     asset: string;
     /** tell (show "Update ready"), auto (install when idle) or off. `studio update mode` overrides it. */
@@ -191,8 +191,7 @@ export function loadConfig(start = process.env.STUDIO_HOME ?? process.cwd()): Co
       timeoutMinutes: Number(raw.videoJudge?.timeoutMinutes ?? 10),
     },
     update: {
-      repo: String(raw.update?.repo ?? "EntropicEquanimity/antro-releases"),
-      tagPrefix: String(raw.update?.tagPrefix ?? "studio-"),
+      ...legacyUpdateRepo(String(raw.update?.repo ?? "EntropicEquanimity/antro-studio"), String(raw.update?.tagPrefix ?? "")),
       asset: String(raw.update?.asset ?? "antro-studio.tar.gz"),
       mode: (["tell", "auto", "off"].includes(raw.update?.mode) ? raw.update.mode : "tell") as "tell" | "auto" | "off",
       checkHours: Number(raw.update?.checkHours ?? 6),
@@ -226,4 +225,10 @@ export function deepMerge(base: any, over: any): any {
 function readYaml(file: string): any {
   if (!existsSync(file)) return {};
   return YAML.parse(readFileSync(file, "utf8")) ?? {};
+}
+
+/** Homes installed before releases moved here may still name the old shared repo (studio- tags); read this repo's own releases instead. */
+function legacyUpdateRepo(repo: string, tagPrefix: string): { repo: string; tagPrefix: string } {
+  if (repo.toLowerCase() === "entropicequanimity/antro-releases") return { repo: "EntropicEquanimity/antro-studio", tagPrefix: "" };
+  return { repo, tagPrefix };
 }

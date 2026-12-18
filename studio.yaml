@@ -48,8 +48,8 @@ antro:                     # the antro link (docs/ANTRO.md)
   syncMinutes: 30          # how often handed-off posts are read back from antro
 
 update:                    # self-update (docs/UPDATES.md); only for an installed studio, not a git clone
-  repo: EntropicEquanimity/antro-releases   # public, shared by antro and its offshoots
-  tagPrefix: studio-       # this app's releases there: studio-v0.2.0
+  repo: EntropicEquanimity/antro-studio   # public; this repo's own releases
+  tagPrefix: ""            # tags are plain v0.2.0
   mode: tell               # tell: show "Update ready" | auto: install when idle | off
   checkHours: 6            # also checks at start
   prerelease: false

@@ -5,6 +5,21 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { deepMerge, loadConfig } from "../src/config/config.js";
 
+describe("update source", () => {
+  it("defaults to this repo with plain v tags", () => {
+    const c = loadConfig(mkdtempSync(path.join(tmpdir(), "cfg-")));
+    assert.equal(c.update.repo, "EntropicEquanimity/antro-studio");
+    assert.equal(c.update.tagPrefix, "");
+  });
+  it("maps the retired antro-releases repo to this repo", () => {
+    const home = mkdtempSync(path.join(tmpdir(), "cfg-"));
+    writeFileSync(path.join(home, "studio.yaml"), "update: { repo: EntropicEquanimity/Antro-Releases, tagPrefix: studio- }\n");
+    const c = loadConfig(home);
+    assert.equal(c.update.repo, "EntropicEquanimity/antro-studio");
+    assert.equal(c.update.tagPrefix, "");
+  });
+});
+
 describe("studio.local.yaml", () => {
   it("overrides single settings without wiping the rest of a section", () => {
     const home = mkdtempSync(path.join(tmpdir(), "cfg-"));
