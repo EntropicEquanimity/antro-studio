@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { busyJobs, withBusy } from "../src/update/busy.js";
 import { StudioHome } from "../src/update/home.js";
 import { migrate } from "../src/update/migrations.js";
-import { systemRunner, type Runner } from "../src/update/runner.js";
+import { systemRunner, tarCommand, type Runner } from "../src/update/runner.js";
 import { compareVersions } from "../src/update/semver.js";
 import { applyShipped, buildManifest, pendingCopyName, sha256File } from "../src/update/shipped.js";
 import { generateKey, signMessage, verifySignature } from "../src/update/sign.js";
@@ -116,7 +116,7 @@ function makeRelease(root: string, version: string, shipped: Record<string, stri
   const out = path.join(root, `out-${version}`);
   mkdirSync(out, { recursive: true });
   const tarball = path.join(out, "antro-studio.tar.gz");
-  execFileSync("tar", ["-czf", tarball, "-C", stage, "."]);
+  execFileSync(tarCommand(), ["-czf", tarball, "-C", stage, "."]);
   const sums = `${sha256File(tarball)}  antro-studio.tar.gz\n`;
   write(path.join(out, "SHA256SUMS"), sums);
   if (o.corrupt) write(tarball, "corrupted");
@@ -157,8 +157,8 @@ function setup(o: { mode?: UpdateMode; runner?: Runner; publicKey?: string } = {
   const home = new StudioHome(homeDir);
   // Pretend 0.1.0 was installed with one style, one rubric and studio.yaml.
   const v1 = makeRelease(root, "0.1.0", { "library/styles/a.meta.yaml": "a1", "library/rubrics/EMG-short.yaml": "r1", "studio.yaml": "s1" });
-  execFileSync("mkdir", ["-p", home.appDir("0.1.0")]);
-  execFileSync("tar", ["-xzf", v1.assets[0].url, "-C", home.appDir("0.1.0")]);
+  mkdirSync(home.appDir("0.1.0"), { recursive: true });
+  execFileSync(tarCommand(), ["-xzf", v1.assets[0].url, "-C", home.appDir("0.1.0")]);
   setupHome({ home, version: "0.1.0", publicKey: "", appRoot: home.appDir("0.1.0"), asset: "antro-studio.tar.gz", clock: fixedClock("2026-12-04T10:00:00Z") });
   write(path.join(homeDir, "projects/p1/project.yaml"), "title: my project\n");
   const source = new FakeSource();
@@ -287,8 +287,9 @@ test("setup: verifies the download and copies data from a clone without overwrit
   const root = tmp("setup");
   const home = new StudioHome(path.join(root, "home"));
   const rel = makeRelease(root, "0.3.0", { "library/rubrics/EMG-short.yaml": "r", "studio.yaml": "s" });
-  execFileSync("mkdir", ["-p", home.appDir("0.3.0"), path.join(home.downloadsDir, "0.3.0")]);
-  execFileSync("tar", ["-xzf", rel.assets[0].url, "-C", home.appDir("0.3.0")]);
+  mkdirSync(home.appDir("0.3.0"), { recursive: true });
+  mkdirSync(path.join(home.downloadsDir, "0.3.0"), { recursive: true });
+  execFileSync(tarCommand(), ["-xzf", rel.assets[0].url, "-C", home.appDir("0.3.0")]);
   for (const a of rel.assets) writeFileSync(path.join(home.downloadsDir, "0.3.0", a.name), readFileSync(a.url));
   const clone = path.join(root, "clone");
   write(path.join(clone, "projects/p/project.yaml"), "x");
