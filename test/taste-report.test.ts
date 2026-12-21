@@ -7,7 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { TasteSignals } from "../src/taste/signals.js";
 import { fixedClock } from "../src/util/clock.js";
-import { buildReport, loadTasteData, renderMarkdown, type Report } from "../tools/taste-report/report.js";
+import { buildReport, cohenKappa, loadTasteData, renderMarkdown, wilson, type Report } from "../tools/taste-report/report.js";
 
 const repo = path.resolve(import.meta.dirname, "..");
 const fixture = path.join(repo, "test", "fixtures", "taste-home");
@@ -162,4 +162,91 @@ test("the command is read-only and prints nothing private", () => {
     assert.doesNotMatch(out, /SECRET|SENSITIVE/);
     assert.doesNotMatch(out, /\bp\d{2}\b/);
   }
+});
+
+test("cohenKappa handles exact, chance, inverse, mixed and undefined cases", () => {
+  assert.equal(cohenKappa(0, 0, 0, 0), null);
+  assert.equal(cohenKappa(5, 0, 0, 0), null); // pe === 1 (all pass)
+  assert.equal(cohenKappa(0, 0, 0, 5), null); // pe === 1 (all send_back)
+  assert.equal(cohenKappa(6, 0, 0, 4), 1);
+  assert.equal(cohenKappa(2, 2, 2, 2), 0);
+  assert.equal(cohenKappa(0, 5, 5, 0), -1);
+  assert.equal(cohenKappa(7, 2, 1, 10), 0.694);
+});
+
+test("offline blind eval report: cells, Wilson, kappa, per brand/source/rubric, unmatched counts", async () => {
+  const home = tmpHome();
+  const evalDir = path.join(home, "library", "eval");
+  const addItem = (id: string, brand: string, source: "own" | "public" | "variant") => {
+    const dir = path.join(evalDir, "items", id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "item.json"), JSON.stringify({
+      id, brand, format: "short", source, origin: `/tmp/${id}.mp4`, note: "SECRET_NOTE", addedAt: "2026-12-20T00:00:00Z", addedBy: "person",
+    }));
+  };
+  addItem("e_1", "EMG", "own");
+  addItem("e_2", "EMG", "own");
+  addItem("e_3", "EMG", "variant");
+  addItem("e_4", "EMG", "public");
+  addItem("e_5", "BLS", "own");
+  addItem("e_6", "BLS", "variant");
+  addItem("e_7", "EMG", "own"); // labelled only
+  addItem("e_8", "BLS", "public"); // judged only
+
+  const labels = [
+    { item: "e_1", verdict: "send_back", reason: "SECRET_REASON", at: "2026-12-20T10:00:00Z", by: "person" },
+    { item: "e_1", verdict: "pass", reason: "SECRET_REASON_2", at: "2026-12-20T10:01:00Z", by: "person" }, // latest wins
+    { item: "e_2", verdict: "pass", at: "2026-12-20T10:02:00Z", by: "person" },
+    { item: "e_3", verdict: "send_back", at: "2026-12-20T10:03:00Z", by: "person" },
+    { item: "e_4", verdict: "send_back", at: "2026-12-20T10:04:00Z", by: "person" },
+    { item: "e_5", verdict: "pass", at: "2026-12-20T10:05:00Z", by: "person" },
+    { item: "e_6", verdict: "send_back", at: "2026-12-20T10:06:00Z", by: "person" },
+    { item: "e_7", verdict: "pass", at: "2026-12-20T10:07:00Z", by: "person" },
+  ];
+  writeFileSync(path.join(evalDir, "labels.jsonl"), labels.map((x) => JSON.stringify(x)).join("\n") + "\n");
+
+  const judge = [
+    { item: "e_1", rubric: "EMG-short", rubricVersion: 1, verdict: "pass", rawVerdict: "pass", weighted: 4.1, scores: [], at: "2026-12-20T11:00:00Z", by: "agent:eval-judge" },
+    { item: "e_2", rubric: "EMG-short", rubricVersion: 1, verdict: "ask_person", rawVerdict: "revise", weighted: 3.1, scores: [], at: "2026-12-20T11:01:00Z", by: "agent:eval-judge" },
+    { item: "e_3", rubric: "EMG-short", rubricVersion: 1, verdict: "revise", rawVerdict: "revise", weighted: 2.5, scores: [], at: "2026-12-20T11:02:00Z", by: "agent:eval-judge" },
+    { item: "e_4", rubric: "EMG-short", rubricVersion: 2, verdict: "pass", rawVerdict: "pass", weighted: 3.8, scores: [], at: "2026-12-20T11:03:00Z", by: "agent:eval-judge" },
+    { item: "e_5", rubric: "BLS-short", rubricVersion: 1, verdict: "pass", rawVerdict: "pass", weighted: 4.0, scores: [], at: "2026-12-20T11:04:00Z", by: "agent:eval-judge" },
+    { item: "e_6", rubric: "BLS-short", rubricVersion: 1, verdict: "pass", rawVerdict: "pass", weighted: 3.7, scores: [], at: "2026-12-20T11:05:00Z", by: "agent:eval-judge" },
+    { item: "e_6", rubric: "BLS-short", rubricVersion: 1, verdict: "ask_person", rawVerdict: "pass", weighted: 3.2, scores: [], at: "2026-12-20T11:06:00Z", by: "agent:eval-judge" }, // latest wins
+    { item: "e_8", rubric: "BLS-short", rubricVersion: 1, verdict: "pass", rawVerdict: "pass", weighted: 4.2, scores: [], at: "2026-12-20T11:07:00Z", by: "agent:eval-judge" },
+  ];
+  writeFileSync(path.join(evalDir, "judge.jsonl"), judge.map((x) => JSON.stringify(x)).join("\n") + "\n");
+
+  const r = buildReport(await loadTasteData(home, { git: false }));
+  const ev = r.offlineEval;
+  assert.equal(ev.labelledNotJudged, 1);
+  assert.equal(ev.judgedNotLabelled, 1);
+
+  assert.deepEqual([ev.overall.n, ev.overall.agreed, ev.overall.rate, ev.overall.kappa], [6, 4, 0.667, 0.333]);
+  assert.deepEqual(ev.overall.wilson, wilson(4, 6));
+  assert.deepEqual([ev.overall.bothPass, ev.overall.bothSendBack, ev.overall.tooLenient, ev.overall.tooStrict], [2, 2, 1, 1]);
+  assert.ok(ev.overall.warning && /Only 6 blind eval clips/.test(ev.overall.warning));
+
+  assert.deepEqual([ev.brands.EMG.n, ev.brands.EMG.agreed, ev.brands.EMG.rate, ev.brands.EMG.kappa], [4, 2, 0.5, 0]);
+  assert.deepEqual([ev.brands.EMG.bothPass, ev.brands.EMG.bothSendBack, ev.brands.EMG.tooLenient, ev.brands.EMG.tooStrict], [1, 1, 1, 1]);
+  assert.deepEqual([ev.brands.BLS.n, ev.brands.BLS.agreed, ev.brands.BLS.rate, ev.brands.BLS.kappa], [2, 2, 1, 1]);
+
+  assert.deepEqual([ev.sources.own.n, ev.sources.own.agreed, ev.sources.own.tooStrict], [3, 2, 1]);
+  assert.deepEqual([ev.sources.public.n, ev.sources.public.agreed, ev.sources.public.tooLenient], [1, 0, 1]);
+  assert.deepEqual([ev.sources.variant.n, ev.sources.variant.agreed, ev.sources.variant.kappa], [2, 2, null]);
+
+  assert.equal(ev.byRubricVersion["EMG-short v1"].n, 3);
+  assert.equal(ev.byRubricVersion["EMG-short v2"].n, 1);
+  assert.equal(ev.byRubricVersion["BLS-short v1"].n, 2);
+
+  const md = renderMarkdown(r);
+  const agreementIdx = md.indexOf("## Agreement");
+  const evalIdx = md.indexOf("## Offline eval (blind)");
+  const overTimeIdx = md.indexOf("## Over time");
+  assert.ok(agreementIdx >= 0 && evalIdx > agreementIdx && overTimeIdx > evalIdx, "Offline eval section must follow Agreement");
+  assert.match(md, /Labelled, not judged: 1\. Judged, not labelled: 1\./);
+  assert.match(md, /source: variant \| 2 \| 2 \| 100\.0% \| .* \| n\/a \|/);
+  assert.match(md, /EMG-short v1/);
+  assert.doesNotMatch(md, /SECRET_/);
+  assert.doesNotMatch(md, /\be_1\b/);
 });

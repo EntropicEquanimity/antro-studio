@@ -67,4 +67,5 @@ brands/*/assets/**/*.blend
 # Personal studio data: other creators' reels, taste logs and voice samples stay local
 /library/references/
 /library/lessons/
+/library/eval/
 /library/narrators/

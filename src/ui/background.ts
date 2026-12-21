@@ -52,7 +52,7 @@ export function spawnBackgroundUi(o: { home: string; port: number; entry: string
   mkdirSync(path.join(o.home, ".studio"), { recursive: true });
   const log = openSync(path.join(o.home, ".studio", "ui.log"), "a");
   try {
-    const child = spawn(process.execPath, [o.entry, "ui", "--foreground", "--no-open", "--port", String(o.port)], {
+    const child = spawn(process.execPath, [...process.execArgv, o.entry, "ui", "--foreground", "--no-open", "--port", String(o.port)], {
       detached: true,
       stdio: ["ignore", log, log],
       windowsHide: true,

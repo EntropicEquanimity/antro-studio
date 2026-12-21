@@ -257,6 +257,29 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     return { review: { round: res.review.round, verdict: res.review.verdict, judgeVerdict: res.review.judgeVerdict, weighted: res.review.weighted, mustPassFailed: res.review.mustPassFailed }, stage: res.project.stage?.name, waitingForPerson: res.project.waitingForPerson };
   });
   tool("review_get", "All judge reviews of a project, oldest first (the latest is review.json).", { id: projectId }, (a) => api.reviews(a.id));
+  tool("eval_list", "List offline blind eval items with booleans only (hasPack, hasLabel, hasJudge). Never returns owner labels.", {}, () => api.evalList());
+  tool("eval_pack", "Build the review pack for an offline eval item: frames, contact sheet, waveform, audio levels, rubric, references, picks, lessons. Returns pack.md and the frame files.", {
+    item: z.string().describe("eval item id, e.g. e_20261220_clip_a1b2"),
+  }, (a) => api.evalPack(a.item));
+  tool("eval_submit", "Submit the judge's blind evaluation for an offline eval item. Same input shape as review_submit, plus item. Only a blind judge that has never read labels.jsonl should call this.", {
+    item: z.string().describe("eval item id, e.g. e_20261220_clip_a1b2"),
+    judge: z.string().optional().describe("judge name, default eval-judge"),
+    scores: z.array(z.object({
+      criterion: z.string(), score: z.number().int().min(1).max(5),
+      evidence: z.array(z.object({ atS: z.number().optional(), note: z.string() })).min(1),
+    })),
+    references: z.array(z.object({ id: z.string(), comparison: z.string() })).optional(),
+    fixes: z.array(z.object({
+      priority: z.union([z.literal(1), z.literal(2), z.literal(3)]), stage: z.enum(["script", "record", "assemble"]),
+      atS: z.number().optional(), fix: z.string(),
+    })),
+    verdict: z.enum(["pass", "revise", "ask_person"]),
+    summary: z.string(),
+  }, async (a) => {
+    const { item, judge, ...input } = a;
+    const rec = await api.evalJudgeSubmit(item, input as any, `agent:${judge ?? "eval-judge"}`);
+    return { item: rec.item, rubric: rec.rubric, rubricVersion: rec.rubricVersion, verdict: rec.verdict, rawVerdict: rec.rawVerdict, weighted: rec.weighted };
+  });
   tool("ab_create", "Offer the person an A/B choice (2-4 options) on what matters most: hook, music, thumbnail, title. A picked hook becomes the title text when assembling.", {
     id: projectId, topic: z.string().describe("hook | music | thumbnail | title | ..."), question: z.string(),
     options: z.array(z.object({ label: z.string(), value: z.string() })).min(2).max(4),

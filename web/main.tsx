@@ -5,6 +5,7 @@ import logo from "./logo.svg"; // swap web/logo.svg to change the sidebar logo a
 
 import { BrandCtx, useBrand } from "./brand";
 import { Taste } from "./taste";
+import { Eval } from "./eval";
 import { References, ReferencePage } from "./extras";
 import { Ideas } from "./ideas";
 import { HomeBoard, VideosPage } from "./board";
@@ -30,7 +31,7 @@ function useRoute(): [string[], (h: string) => void] {
   return [r, (h) => { location.hash = h; }];
 }
 
-const NAV: [string, string, string][] = [["", "Home", "⌂"], ["projects", "Videos", "▶"], ["ideas", "Ideas", "✦"], ["library", "Library", "▤"], ["references", "References", "◎"], ["taste", "Taste", "♥"], ["settings", "Settings", "⚙"]];
+const NAV: [string, string, string][] = [["", "Home", "⌂"], ["projects", "Videos", "▶"], ["ideas", "Ideas", "✦"], ["library", "Library", "▤"], ["references", "References", "◎"], ["taste", "Taste", "♥"], ["eval", "Eval", "⚖"], ["settings", "Settings", "⚙"]];
 
 function useStored(key: string, initial: string): [string, (v: string) => void] {
   const [v, setV] = useState(() => localStorage.getItem(key) ?? initial);
@@ -116,6 +117,7 @@ function App() {
     case "ideas": page = <Ideas />; break;
     case "library": page = <Library />; break;
     case "taste": page = <Taste />; break;
+    case "eval": page = <Eval />; break;
     case "references": page = <References />; break;
     case "reference": page = <ReferencePage id={route[1]} key={route[1]} />; break;
     case "settings": page = <Settings />; break;
