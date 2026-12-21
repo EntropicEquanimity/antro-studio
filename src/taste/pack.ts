@@ -22,7 +22,7 @@ export interface PackInput {
   round: number;
   maxRounds: number;
   video: string;
-  timeline: Timeline;
+  timeline?: Timeline;
   rubric: Rubric;
   checks?: { pass: boolean; results: { id: string; pass: boolean; severity: string; message: string }[] };
   scriptText?: string;
@@ -32,12 +32,13 @@ export interface PackInput {
   previous: Review[];
   outDir: string;
   ffmpeg: string;
+  ffprobe?: string;
 }
 
 export interface Frame {
   file: string;
   atS: number;
-  /** What the timeline says is on screen then. */
+  /** What the timeline says is on screen then (empty when rendered outside the studio). */
   shows: string;
 }
 
@@ -46,6 +47,31 @@ export interface AudioLevels {
   rmsDb: number[];
   /** Stretches quieter than -45 dB RMS for 1 s or more. */
   quiet: { fromS: number; toS: number }[];
+}
+
+interface VideoMeta {
+  durationMs: number;
+  width?: number;
+  height?: number;
+}
+
+async function probeVideo(ffprobe: string, video: string): Promise<Partial<VideoMeta>> {
+  try {
+    const { stdout } = await run(ffprobe, [
+      "-v", "error", "-print_format", "json", "-show_format", "-show_streams", video,
+    ], { maxBuffer: 16 * 1024 * 1024 });
+    const info = JSON.parse(stdout);
+    const streams: any[] = info.streams ?? [];
+    const vs = streams.find((s) => s.codec_type === "video" && s.disposition?.attached_pic !== 1);
+    const dur = Number(info.format?.duration);
+    return {
+      durationMs: Number.isFinite(dur) && dur > 0 ? Math.round(dur * 1000) : undefined,
+      width: typeof vs?.width === "number" ? vs.width : undefined,
+      height: typeof vs?.height === "number" ? vs.height : undefined,
+    };
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -57,30 +83,38 @@ export async function buildReviewPack(i: PackInput): Promise<{ dir: string; inde
   await fs.rm(i.outDir, { recursive: true, force: true });
   await fs.mkdir(i.outDir, { recursive: true });
   const t = i.timeline;
-  const durS = t.durationMs / 1000;
+  const audio = await audioLevels(i.ffmpeg, i.video);
+  const probed = t ? undefined : await probeVideo(i.ffprobe ?? "ffprobe", i.video);
+  const meta: VideoMeta = t
+    ? { durationMs: t.durationMs, width: t.width, height: t.height }
+    : {
+        durationMs: probed?.durationMs ?? Math.round(audio.rmsDb.length * audio.stepS * 1000),
+        width: probed?.width,
+        height: probed?.height,
+      };
+  const durS = meta.durationMs / 1000;
 
   const frames: Frame[] = [];
-  for (const atS of frameTimes(t)) {
+  for (const atS of frameTimes(t ?? { durationMs: meta.durationMs })) {
     const file = `frame-${atS.toFixed(1).padStart(5, "0")}s.jpg`;
     await run(i.ffmpeg, ["-v", "error", "-y", "-ss", String(atS), "-i", i.video, "-frames:v", "1", "-vf", "scale=-2:720", "-q:v", "3", path.join(i.outDir, file)]);
-    frames.push({ file, atS, shows: describeAt(t, atS * 1000) });
+    frames.push({ file, atS, shows: t ? describeAt(t, atS * 1000) : "" });
   }
   const rows = Math.max(1, Math.ceil(Math.max(1, Math.floor(durS)) / 8));
   await run(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-vf", `fps=1,scale=180:-2,tile=8x${rows}`, "-frames:v", "1", "-q:v", "4", path.join(i.outDir, "contact-sheet.jpg")]);
   await run(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-filter_complex", "showwavespic=s=1600x240:split_channels=0:colors=#ffd23f", "-frames:v", "1", path.join(i.outDir, "waveform.png")]).catch(() => undefined);
-  const audio = await audioLevels(i.ffmpeg, i.video);
 
-  const pack = { ...i, frames, audio, ffmpeg: undefined, outDir: undefined };
+  const pack = { ...i, frames, audio, ffmpeg: undefined, ffprobe: undefined, outDir: undefined };
   await fs.writeFile(path.join(i.outDir, "pack.json"), JSON.stringify(pack, null, 2) + "\n", "utf8");
   const index = path.join(i.outDir, "pack.md");
-  await fs.writeFile(index, packMarkdown(i, frames, audio), "utf8");
+  await fs.writeFile(index, packMarkdown(i, frames, audio, meta), "utf8");
   return { dir: i.outDir, index, frames, audio };
 }
 
-/** A frame just after every cut, plus one every 1.5 s, at least 0.4 s apart. */
-export function frameTimes(t: Timeline): number[] {
+/** A frame just after every cut (when a timeline is given), plus one every 1.5 s, at least 0.4 s apart. */
+export function frameTimes(t: Timeline | { durationMs: number; video?: { atMs: number }[] }): number[] {
   const end = Math.max(0, t.durationMs / 1000 - 0.1);
-  const want = [0.2, ...t.video.map((c) => c.atMs / 1000 + 0.25)];
+  const want = [0.2, ...(t.video ?? []).map((c) => c.atMs / 1000 + 0.25)];
   for (let s = 1.5; s < end; s += 1.5) want.push(s);
   const out: number[] = [];
   for (const s of want.map((x) => Math.round(Math.min(x, end) * 10) / 10).sort((a, b) => a - b)) {
@@ -120,11 +154,12 @@ export async function audioLevels(ffmpeg: string, file: string, stepS = 0.5): Pr
   return { stepS, rmsDb, quiet };
 }
 
-function packMarkdown(i: PackInput, frames: Frame[], audio: AudioLevels): string {
+function packMarkdown(i: PackInput, frames: Frame[], audio: AudioLevels, meta: VideoMeta): string {
   const t = i.timeline;
   const L: string[] = [];
   L.push(`# Review pack: ${i.project.title}`, "");
-  L.push(`Project ${i.project.id}, brand ${i.project.brand}, ${i.project.format}, language ${i.project.language ?? "en"}. Review round ${i.round} of ${i.maxRounds}. Video ${(t.durationMs / 1000).toFixed(1)} s, ${t.width}x${t.height}.`, "");
+  const dims = meta.width && meta.height ? `, ${meta.width}x${meta.height}` : "";
+  L.push(`Project ${i.project.id}, brand ${i.project.brand}, ${i.project.format}, language ${i.project.language ?? "en"}. Review round ${i.round} of ${i.maxRounds}. Video ${(meta.durationMs / 1000).toFixed(1)} s${dims}.`, "");
   L.push("You are the judge. You did not make this video. Score it against the rubric using only what is in this pack: look at every frame (open the image files), the contact sheet and the waveform. Be specific and give times. Submit with the `review_submit` tool.", "");
 
   L.push("## Hard checks", "");
@@ -140,23 +175,35 @@ function packMarkdown(i: PackInput, frames: Frame[], audio: AudioLevels): string
   }
 
   L.push("## Frames", "", "`contact-sheet.jpg` shows one frame per second. Single frames (open each):", "");
-  for (const f of frames) L.push(`- ${f.atS.toFixed(1)} s \`${f.file}\`: ${f.shows}`);
+  for (const f of frames) L.push(f.shows ? `- ${f.atS.toFixed(1)} s \`${f.file}\`: ${f.shows}` : `- ${f.atS.toFixed(1)} s \`${f.file}\``);
   L.push("");
 
   L.push("## What is said (timed)", "");
-  for (const line of captionLines(t)) L.push(`- ${line}`);
+  if (t) {
+    for (const line of captionLines(t)) L.push(`- ${line}`);
+  } else {
+    L.push(i.scriptText ? "- (no timed transcript; see Script below)" : "- (no timed transcript)");
+  }
   L.push("");
 
   L.push("## Audio", "", `\`waveform.png\` shows the whole mix. RMS level every ${audio.stepS} s (dB):`, "");
-  L.push("```", chunk(audio.rmsDb.map((d) => d.toFixed(0).padStart(4)), 16).map((row, k) => `${(k * 16 * audio.stepS).toFixed(0).padStart(3)} s ${row.join("")}`).join("\n"), "```");
-  L.push(audio.quiet.length ? `Quiet stretches (under -45 dB for 1 s or more): ${audio.quiet.map((q) => `${q.fromS}-${q.toS} s`).join(", ")}` : "No quiet stretches of 1 s or more.", "");
+  if (audio.rmsDb.length) {
+    L.push("```", chunk(audio.rmsDb.map((d) => d.toFixed(0).padStart(4)), 16).map((row, k) => `${(k * 16 * audio.stepS).toFixed(0).padStart(3)} s ${row.join("")}`).join("\n"), "```");
+    L.push(audio.quiet.length ? `Quiet stretches (under -45 dB for 1 s or more): ${audio.quiet.map((q) => `${q.fromS}-${q.toS} s`).join(", ")}` : "No quiet stretches of 1 s or more.", "");
+  } else {
+    L.push("(no audio track measured)", "");
+  }
 
   L.push("## Edit (timeline)", "");
-  L.push(`- Style ${t.style.name}; captions ${t.style.fontFamily} ${t.style.captionSizePx}px at ${Math.round(t.style.captionY * 100)}% height; video fit ${t.style.videoFit}.`);
-  L.push(`- ${t.video.length} video clips: ${t.video.map((c) => `${(c.atMs / 1000).toFixed(1)}s ${path.basename(c.src)}`).join(", ")}`);
-  L.push(`- Music: ${t.music.map((m) => `${m.assetId ?? path.basename(m.src)} at volume ${m.volume}${m.duck ? ", ducked under speech" : ""}`).join("; ") || "none"}`);
-  L.push(`- SFX: ${t.sfx.length ? t.sfx.map((s) => `${(s.atMs / 1000).toFixed(1)}s`).join(", ") : "none"}`);
-  L.push(`- Overlays: ${t.overlays.map((o) => `"${o.text}" ${(o.atMs / 1000).toFixed(1)}-${((o.atMs + o.durationMs) / 1000).toFixed(1)} s`).join("; ") || "none"}`, "");
+  if (t) {
+    L.push(`- Style ${t.style.name}; captions ${t.style.fontFamily} ${t.style.captionSizePx}px at ${Math.round(t.style.captionY * 100)}% height; video fit ${t.style.videoFit}.`);
+    L.push(`- ${t.video.length} video clips: ${t.video.map((c) => `${(c.atMs / 1000).toFixed(1)}s ${path.basename(c.src)}`).join(", ")}`);
+    L.push(`- Music: ${t.music.map((m) => `${m.assetId ?? path.basename(m.src)} at volume ${m.volume}${m.duck ? ", ducked under speech" : ""}`).join("; ") || "none"}`);
+    L.push(`- SFX: ${t.sfx.length ? t.sfx.map((s) => `${(s.atMs / 1000).toFixed(1)}s`).join(", ") : "none"}`);
+    L.push(`- Overlays: ${t.overlays.map((o) => `"${o.text}" ${(o.atMs / 1000).toFixed(1)}-${((o.atMs + o.durationMs) / 1000).toFixed(1)} s`).join("; ") || "none"}`, "");
+  } else {
+    L.push("No studio timeline: this preview was rendered outside the studio (see renders/preview.source.json).", "");
+  }
 
   if (i.scriptText) L.push("## Script", "", "```markdown", i.scriptText.trim(), "```", "");
 

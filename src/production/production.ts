@@ -178,6 +178,11 @@ export class Production {
     return !!(await readJson(path.join(this.dir(id), "rough.json")));
   }
 
+  /** True when renders/preview.mp4 was adopted from outside the studio. */
+  async adoptedPreview(id: string): Promise<boolean> {
+    return exists(path.join(this.dir(id), "renders", "preview.source.json"));
+  }
+
   async timeline(id: string): Promise<Timeline> {
     const t = await readJson<Timeline>(path.join(this.dir(id), "timeline.json"));
     if (!t) throw new Error("no timeline yet; run `studio assemble <id>` first");
@@ -195,6 +200,8 @@ export class Production {
     }
     const file = path.join(this.dir(id), "renders", quality === "preview" ? "preview.mp4" : "final.mp4");
     await this.renderer.render(t, { quality, outFile: file, onProgress });
+    // A studio render replaces any preview adopted from outside.
+    if (quality === "preview") await fs.rm(path.join(this.dir(id), "renders", "preview.source.json"), { force: true });
     const post = checkOutput(await this.prober.probe(file), format, quality);
     const report = await this.saveChecks(id, [...pre, ...post], quality);
     if (quality === "final" && report.pass) {
@@ -205,9 +212,32 @@ export class Production {
     return { file, report };
   }
 
+  /** Probe an externally rendered preview, run output checks (skipping timeline checks), and save checks.json. */
+  async checkAdoptedPreview(id: string): Promise<ChecksReport> {
+    const p = await this.projects.get(id);
+    if (p.format === "carousel") throw new Error("carousels are not video");
+    const format = loadFormat(this.libraryDir, p.format as FormatName);
+    const file = path.join(this.dir(id), "renders", "preview.mp4");
+    if (!(await exists(file))) throw new Error("no preview.mp4 yet");
+    const probe = await this.prober.probe(file);
+    const results: CheckResult[] = [
+      { id: "timeline", pass: true, severity: "warn", message: "timeline checks skipped: preview was rendered outside the studio" },
+      ...checkOutput(probe, format, "preview"),
+    ];
+    // The length warnings checkTimeline would give, from the rendered length instead.
+    if (probe.durationMs !== undefined && format.minMs && probe.durationMs < format.minMs) {
+      results.push({ id: "length-min", pass: false, severity: "warn", message: `shorter than the ${format.minMs / 1000} s minimum for ${format.name}` });
+    }
+    return this.saveChecks(id, results, "preview");
+  }
+
   /** Re-run all checks without rendering (output checks use the latest render if present). */
   async check(id: string): Promise<ChecksReport> {
-    const t = await this.timeline(id);
+    const t = await readJson<Timeline>(path.join(this.dir(id), "timeline.json"));
+    if (!t) {
+      if (await this.adoptedPreview(id)) return this.checkAdoptedPreview(id);
+      throw new Error("no timeline yet; run `studio assemble <id>` first");
+    }
     const format = loadFormat(this.libraryDir, t.format);
     const results = checkTimeline(t, format, await this.assetsOf(t));
     for (const q of ["final", "preview"] as const) {

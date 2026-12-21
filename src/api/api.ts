@@ -1117,6 +1117,58 @@ export class StudioApi {
     return res;
   }
 
+  /**
+   * Adopt an MP4 rendered outside the studio (e.g. Remotion) as the project's preview:
+   * copies it to renders/preview.mp4, records preview.source.json (and optional preview.script.md),
+   * runs output checks, and advances Preview if checks pass.
+   */
+  async adoptRender(id: string, file: string, o: { script?: string } = {}) {
+    await this.guard(id);
+    const src = path.resolve(file);
+    if (path.extname(src).toLowerCase() !== ".mp4") {
+      throw new ProjectError("bad_file", `preview must be an .mp4 file: ${file}`);
+    }
+    const stat = await fs.stat(src).catch(() => undefined);
+    if (!stat?.isFile()) {
+      throw new ProjectError("bad_file", `file not found: ${file}`);
+    }
+    const rendersDir = path.join(this.s.projects.folder(id), "renders");
+    const dest = path.join(rendersDir, "preview.mp4");
+    const sourceFile = path.join(rendersDir, "preview.source.json");
+    const scriptFile = path.join(rendersDir, "preview.script.md");
+    const hasScript = o.script !== undefined;
+
+    const report = await this.busy(`adopt ${id}`, async () => {
+      await fs.mkdir(rendersDir, { recursive: true });
+      const sameFile = process.platform === "win32"
+        ? path.resolve(dest).toLowerCase() === src.toLowerCase()
+        : path.resolve(dest) === src;
+      if (!sameFile) await fs.copyFile(src, dest);
+      const source = {
+        from: src,
+        at: this.s.clock.now().toISOString(),
+        by: this.actor,
+        script: hasScript,
+      };
+      await fs.writeFile(`${sourceFile}.tmp`, JSON.stringify(source, null, 2) + "\n", "utf8");
+      await fs.rename(`${sourceFile}.tmp`, sourceFile);
+      if (hasScript) {
+        await fs.writeFile(scriptFile, o.script!, "utf8");
+      } else {
+        await fs.rm(scriptFile, { force: true });
+      }
+      return this.s.production.checkAdoptedPreview(id);
+    });
+
+    await this.s.projects.recordEvent(id, { actor: this.actor, verb: "adopted a preview", note: path.basename(src) });
+    const p = await this.s.projects.get(id);
+    const cur = this.s.projects.current(p);
+    if (report.pass && cur?.name === "preview" && cur.status === "active") {
+      await this.s.projects.advance(id, "studio", "external preview adopted and checks passed");
+    }
+    return { file: dest, report };
+  }
+
   check(id: string) {
     return this.s.production.check(id);
   }
@@ -1215,24 +1267,35 @@ export class StudioApi {
     const folder = this.s.projects.folder(id);
     const video = ["renders/preview.mp4", "renders/final.mp4"].map((f) => path.join(folder, f)).find((f) => existsSync(f));
     if (!video) throw new ProjectError("no_render", "render a preview first");
+    let timeline: Timeline | undefined;
+    try {
+      timeline = await this.s.production.timeline(id);
+    } catch (e: any) {
+      if (!(await this.s.production.adoptedPreview(id)) || !/no timeline yet/.test(String(e?.message))) throw e;
+    }
     const rubric = loadRubric(this.s.config.libraryDir, p.brand, p.format);
     const previous = await this.reviewsThisCycle(p);
     const checks = await readJson<{ pass: boolean; results: any[] }>(path.join(folder, "checks.json"));
+    const previewScript = path.join(folder, "renders", "preview.script.md");
+    const scriptText = existsSync(previewScript)
+      ? await fs.readFile(previewScript, "utf8")
+      : await this.s.docs.read(id, "script");
     return buildReviewPack({
       project: { id, title: p.title, brand: p.brand, format: p.format, language: p.language },
       round: previous.length + 1,
       maxRounds: this.s.config.maxReviseRounds,
       video,
-      timeline: await this.s.production.timeline(id),
+      timeline,
       rubric,
       checks,
-      scriptText: await this.s.docs.read(id, "script"),
+      scriptText,
       references: await this.closestReferences(p),
       picks: (await this.s.taste.picks(p.brand, 10)).map(({ topic, chosen, rejected, reason }) => ({ topic, chosen, rejected, reason })),
       lessons: await this.s.taste.lessons(p.brand),
       previous,
       outDir: path.join(folder, "review", "pack"),
       ffmpeg: this.s.config.ffmpeg,
+      ffprobe: this.s.config.ffprobe,
     });
   }
 

@@ -27,6 +27,10 @@ A video passes at a weighted 3.6 out of 5, with every must-pass criterion met an
 - After **3 rounds** (`maxReviseRounds`) it stops and asks you. A pass moves on to the Review gate, which pauses for you.
 - `studio review show <id> --all` shows every round's scores, evidence and fixes. Each one is saved in `projects/<id>/review/` and the latest in `review.json`.
 
+### External previews
+
+If a video was edited outside the studio (for example in Remotion), run `studio preview adopt <id> --file <mp4> [--script <file>]` (MCP `render_adopt`). It copies the MP4 to `renders/preview.mp4`, runs the output hard checks (skipping timeline checks), and moves a project at Preview on to Review if the checks pass. Pass `--script` (`scriptFile` in MCP) when the spoken words differ from `script.md`; the judge reads that file instead, and the review pack samples frames every 1.5 s with no timeline section.
+
 ### The video judge (Gemini through Antigravity)
 
 `studio review watch <id>` (or "Ask the video judge to watch it" on the video page) builds the same review pack, then has Gemini watch and hear the real preview through the Antigravity CLI (`agy`). Its review goes through the same checks as any other (scores, must-pass, hard checks, rounds), so the verdict rules don't change. If `agy` is missing, signed out, too slow or answers badly, nothing changes and the stills judge above can still review the video. Settings in `studio.yaml`: `videoJudge: { enabled, bin, model, timeoutMinutes }` (defaults: on, `agy`, `gemini-4-neon-high`, 10 minutes).
