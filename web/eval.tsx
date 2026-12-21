@@ -52,7 +52,7 @@ export function Eval() {
       if (r.undone) {
         const undoneId = r.undone.item;
         setSkip((xs) => xs.filter((x) => x !== undoneId));
-        setNotice(`Undid last label (${r.undone.verdict === "pass" ? "Pass" : "Send back"}).`);
+        setNotice(`Undid last label (${r.undone.verdict === "pass" ? "Yes, publish it" : "No, send it back"}).`);
       }
     });
   };
@@ -104,9 +104,10 @@ export function Eval() {
               disabled={busy}
             />
           </div>
-          <div className="row wrap" style={{ marginTop: 10 }}>
-            <button className="btn primary" disabled={busy} onClick={() => submit("pass")}>Pass</button>
-            <button className="btn" disabled={busy} onClick={() => submit("send_back")}>Send back</button>
+          <p style={{ marginTop: 10 }}><strong>Would you publish this today, as it is?</strong></p>
+          <div className="row wrap">
+            <button className="btn primary" disabled={busy} onClick={() => submit("pass")} title="Good enough to publish as it is">Yes, publish it</button>
+            <button className="btn" disabled={busy} onClick={() => submit("send_back")} title="Not good enough: it needs changes or shouldn't go out">No, send it back</button>
             <span className="grow" />
             <button className="btn" disabled={busy} onClick={skipCurrent}>Skip</button>
           </div>
