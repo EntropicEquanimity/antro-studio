@@ -35,7 +35,8 @@ import type { Timeline } from "../timeline/types.js";
 import { applyOp, EditError, type EditOp } from "../timeline/ops.js";
 import { lastEdit, markUndone, recordEdit, readLog } from "../timeline/edits.js";
 import { buildCockpit, type Cockpit } from "../timeline/cockpit.js";
-import { buildReviewPack, type PackReference } from "../taste/pack.js";
+import { buildReviewPack, closestReferences as pickClosestReferences, type PackReference } from "../taste/pack.js";
+import type { EvalItem, EvalJudgeRecord, EvalLabel, EvalListEntry, EvalNext, EvalSource, EvalStatus, EvalVerdict, VariantKind } from "../taste/eval.js";
 import { ensurePoster, type PosterInfo } from "../media/poster.js";
 import { ensurePeaks, ensureThumb, limiter } from "../media/visual.js";
 import { videoForJudge } from "../taste/judge-proxy.js";
@@ -1509,25 +1510,66 @@ export class StudioApi {
   }
 
   /** Up to 3 rated references closest to this project: brand fit, format and style facets. */
-  private async closestReferences(p: Project): Promise<PackReference[]> {
-    const hits = this.s.library.search({ kind: "reference", limit: 500 });
-    const fit = `brand-${p.brand.toLowerCase()}`;
-    const scored: { score: number; ref: PackReference }[] = [];
-    for (const h of hits) {
-      const a = await this.s.library.get(h.id);
-      const v = (a?.data as any)?.verdict;
-      if (!a || !v?.rating || !v?.why) continue;
-      const f = a.facets ?? {};
-      let score = v.rating;
-      if (f.fit?.includes(fit)) score += 3;
-      else if (f.fit?.includes("either")) score += 1;
-      if (p.format === "short" && (a.data as any)?.measured?.aspect === "9:16") score += 1;
-      if (p.style && f.style?.some((x: string) => x.endsWith(p.style!))) score += 2;
-      if (p.brand === "EMG" && f.topic?.some((x: string) => x === "game-dev" || x === "indie-game-ad")) score += 2;
-      const media: string[] = (a.data as any)?.media ?? [];
-      scored.push({ score, ref: { id: a.id, title: a.title, rating: v.rating, why: v.why, copy: v.copy, avoid: v.avoid, stills: media.map((m) => path.join(this.s.config.libraryDir, m)), facets: f } });
+  private closestReferences(p: Project): Promise<PackReference[]> {
+    return pickClosestReferences(this.s.library, this.s.config.libraryDir, p);
+  }
+
+  // ------------------------------------------------------------ offline blind eval
+
+  evalAdd(input: { file?: string; url?: string; brand: string; source?: EvalSource; note?: string }): Promise<EvalItem> {
+    return this.s.eval.add({ ...input, by: this.actor });
+  }
+
+  evalVariant(itemId: string, kind: VariantKind): Promise<EvalItem> {
+    return this.busy(`eval variant ${itemId}`, () => this.s.eval.variant(itemId, kind, this.actor));
+  }
+
+  /** Eval items with booleans only (never returns label verdicts or judge results). */
+  evalList(): Promise<EvalListEntry[]> {
+    return this.s.eval.list();
+  }
+
+  evalPack(itemId: string) {
+    return this.busy(`eval pack ${itemId}`, () => this.s.eval.pack(itemId));
+  }
+
+  async evalPackAll() {
+    const entries = await this.s.eval.list();
+    const out: { item: string; dir: string; index: string; frames: number }[] = [];
+    for (const e of entries) {
+      const r = await this.evalPack(e.id);
+      out.push({ item: e.id, dir: r.dir, index: r.index, frames: r.frames.length });
     }
-    return scored.sort((x, y) => y.score - x.score).slice(0, 3).map((x) => x.ref);
+    return out;
+  }
+
+  async evalLabel(itemId: string, verdict: EvalVerdict, reason?: string): Promise<EvalLabel> {
+    this.personOnly("label eval clips");
+    return this.s.eval.label(itemId, verdict, reason, this.actor);
+  }
+
+  async evalUndoLabel(): Promise<EvalLabel | null> {
+    this.personOnly("undo an eval label");
+    return this.s.eval.undoLabel();
+  }
+
+  async evalNextToLabel(opts: { skip?: string[] } = {}): Promise<EvalNext> {
+    this.personOnly("label eval clips");
+    return this.s.eval.nextToLabel(opts);
+  }
+
+  evalJudgeSubmit(itemId: string, input: JudgeInput, by = "agent:eval-judge"): Promise<EvalJudgeRecord> {
+    return this.s.eval.judgeSubmit(itemId, input, by);
+  }
+
+  /** Counts only (never returns label verdicts or judge results). */
+  evalStatus(): Promise<EvalStatus> {
+    return this.s.eval.status();
+  }
+
+  async evalClipPath(itemId: string): Promise<string> {
+    await this.s.eval.get(itemId);
+    return this.s.eval.clipPath(itemId);
   }
 
   // ------------------------------------------------------------ references

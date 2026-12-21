@@ -10,6 +10,7 @@ import { SidecarStore } from "../library/sidecar.js";
 import { ProjectDocs } from "../docs/docs.js";
 import { Ideas } from "../ideas/ideas.js";
 import { Niche } from "../niche/niche.js";
+import { EvalStore } from "../taste/eval.js";
 import { TasteSignals } from "../taste/signals.js";
 import { Production } from "../production/production.js";
 import { Projects } from "../projects/projects.js";
@@ -50,6 +51,7 @@ export interface Studio {
   voiceStudio: VoiceStudioClient;
   narrators: NarratorStore;
   taste: TasteSignals;
+  eval: EvalStore;
   /** Our own downloader, also used by `studio fetch` and its smoke test. */
   downloader: BuiltinDownloader;
   /** The antro link (S4): hand off, sync. */
@@ -116,6 +118,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
   const voiceStudio = new VoiceStudioClient({ url: config.voiceStudio.url, model: config.voiceStudio.model });
   const narrators = new NarratorStore({ libraryDir: config.libraryDir });
   const taste = new TasteSignals(config.libraryDir, (id) => projects.folder(id), clock);
+  const evalStore = new EvalStore(config, { prober, downloader, library, taste, clock });
   const antro = new AntroLink({
     antro: o.antro ?? new HttpAntro({ url: config.antro.url, token: readAntroToken }),
     projects, docs, library, taste, config, clock,
@@ -125,7 +128,7 @@ export function compose(config: Config = loadConfig(), clock: Clock = systemCloc
       return names.length ? JSON.parse(await fsp.readFile(path.join(dir, names.at(-1)!), "utf8")) : undefined;
     },
   });
-  return { config, library, projects, references, taxonomy, production, ideas, niche, docs, voice, voiceStudio, narrators, taste, downloader: builtin, antro, clock,
+  return { config, library, projects, references, taxonomy, production, ideas, niche, docs, voice, voiceStudio, narrators, taste, eval: evalStore, downloader: builtin, antro, clock,
     ready: async () => {
       if (index.created) await library.reindex();
     },

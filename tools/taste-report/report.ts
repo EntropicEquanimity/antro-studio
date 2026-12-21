@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../../src/config/config.js";
 import type { Project, ProjectEvent } from "../../src/projects/projects.js";
-import type { Review } from "../../src/taste/rubric.js";
+import type { EvalItem, EvalJudgeRecord, EvalLabel, EvalSource, EvalVerdict } from "../../src/taste/eval.js";
+import type { Review, Verdict } from "../../src/taste/rubric.js";
 import { TasteSignals, type AgreementRecord, type IdeaSignal, type PickRecord, type ScriptSignal } from "../../src/taste/signals.js";
 import { systemClock } from "../../src/util/clock.js";
 
@@ -32,6 +33,30 @@ export interface ProjectInfo {
   reviews: Review[];
 }
 
+export interface EvalItemInfo {
+  id: string;
+  brand: string;
+  source: EvalSource;
+}
+
+export interface EvalLabelInfo {
+  item: string;
+  verdict: EvalVerdict;
+}
+
+export interface EvalJudgeInfo {
+  item: string;
+  rubric: string;
+  rubricVersion: number;
+  verdict: Verdict;
+}
+
+export interface EvalData {
+  items: EvalItemInfo[];
+  labels: EvalLabelInfo[];
+  judge: EvalJudgeInfo[];
+}
+
 export interface TasteData {
   agreement: AgreementRecord[];
   projects: Record<string, ProjectInfo>;
@@ -41,6 +66,7 @@ export interface TasteData {
   /** Person versions in document history, counted per brand. */
   handEdits: Record<string, number>;
   lessons: LessonUpdate[];
+  eval?: EvalData;
 }
 
 export interface LoadOptions {
@@ -56,6 +82,43 @@ function readJson<T>(file: string): T | undefined {
   } catch {
     return undefined;
   }
+}
+
+function readJsonl<T>(file: string): T[] {
+  if (!existsSync(file)) return [];
+  try {
+    return readFileSync(file, "utf8")
+      .split("\n")
+      .filter((l) => l.trim())
+      .map((l) => JSON.parse(l) as T);
+  } catch {
+    return [];
+  }
+}
+
+function loadEvalData(libraryDir: string): EvalData {
+  const evalDir = path.join(libraryDir, "eval");
+  const itemsDir = path.join(evalDir, "items");
+  const items: EvalItemInfo[] = [];
+  if (existsSync(itemsDir)) {
+    for (const d of readdirSync(itemsDir, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const it = readJson<EvalItem>(path.join(itemsDir, d.name, "item.json"));
+      if (it?.id && it.brand && it.source) items.push({ id: it.id, brand: it.brand, source: it.source });
+    }
+  }
+  const labels = readJsonl<EvalLabel>(path.join(evalDir, "labels.jsonl"))
+    .filter((l) => l?.item && (l.verdict === "pass" || l.verdict === "send_back"))
+    .map((l) => ({ item: l.item, verdict: l.verdict }));
+  const judge = readJsonl<EvalJudgeRecord>(path.join(evalDir, "judge.jsonl"))
+    .filter((j) => j?.item && typeof j.verdict === "string")
+    .map((j) => ({
+      item: j.item,
+      rubric: j.rubric ?? "unknown",
+      rubricVersion: Number(j.rubricVersion ?? 0),
+      verdict: j.verdict,
+    }));
+  return { items, labels, judge };
 }
 
 function gitTimes(libraryDir: string, relFile: string): string[] {
@@ -127,7 +190,7 @@ export async function loadTasteData(home: string, opts: LoadOptions = {}): Promi
     }
     lessons.push(...found);
   }
-  return { agreement, projects, picks, scripts, ideas, handEdits, lessons: dedupeLessons(lessons) };
+  return { agreement, projects, picks, scripts, ideas, handEdits, lessons: dedupeLessons(lessons), eval: loadEvalData(cfg.libraryDir) };
 }
 
 // ------------------------------------------------------------------ numbers
@@ -143,6 +206,46 @@ export function wilson(agreed: number, n: number): [number, number] | null {
   const centre = (p + (z * z) / (2 * n)) / d;
   const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
   return [r3(Math.max(0, centre - half)), r3(Math.min(1, centre + half))];
+}
+
+/**
+ * Cohen's kappa for two raters and two classes:
+ * - bothPass: judge pass, owner pass
+ * - tooLenient: judge pass, owner send_back
+ * - tooStrict: judge send_back, owner pass
+ * - bothSendBack: judge send_back, owner send_back
+ * Returns null when undefined (n === 0 or expected chance agreement pe === 1).
+ */
+export function cohenKappa(bothPass: number, tooLenient: number, tooStrict: number, bothSendBack: number): number | null {
+  const n = bothPass + tooLenient + tooStrict + bothSendBack;
+  if (!n) return null;
+  const po = (bothPass + bothSendBack) / n;
+  const pe = ((bothPass + tooLenient) * (bothPass + tooStrict) + (tooStrict + bothSendBack) * (tooLenient + bothSendBack)) / (n * n);
+  if (Math.abs(1 - pe) < 1e-12) return null;
+  const k = r3((po - pe) / (1 - pe));
+  return Object.is(k, -0) ? 0 : k;
+}
+
+export interface EvalStat {
+  n: number;
+  agreed: number;
+  rate: number | null;
+  wilson: [number, number] | null;
+  kappa: number | null;
+  bothPass: number;
+  bothSendBack: number;
+  tooLenient: number;
+  tooStrict: number;
+  warning?: string;
+}
+
+export interface OfflineEvalReport {
+  overall: EvalStat;
+  brands: Record<string, EvalStat>;
+  sources: Record<string, EvalStat>;
+  byRubricVersion: Record<string, EvalStat>;
+  labelledNotJudged: number;
+  judgedNotLabelled: number;
 }
 
 export interface Stat {
@@ -182,6 +285,7 @@ export interface KindSummary {
 export interface Report {
   coverage: { total: number; first: string | null; last: string | null; warning?: string; brands: Record<string, { n: number; first: string; last: string; warning?: string }> };
   agreement: { overall: Stat; brands: Record<string, Stat> };
+  offlineEval: OfflineEvalReport;
   overTime: {
     window: number;
     overallMonthly: { month: string; n: number; agreed: number; rate: number | null }[];
@@ -275,6 +379,7 @@ export function buildReport(data: TasteData, opts: BuildOptions = {}): Report {
   }
 
   const agreement = { overall: stat(all), brands: Object.fromEntries(brands.filter((b) => by(b).length).map((b) => [b, stat(by(b))])) };
+  const offlineEval = buildOfflineEval(data.eval);
 
   const overTime: Report["overTime"] = {
     window,
@@ -357,13 +462,102 @@ export function buildReport(data: TasteData, opts: BuildOptions = {}): Report {
     };
   }
 
-  return { coverage, agreement, overTime, lessons, disagreements: { total: dis.length, kinds: kindSummary, byRound }, signals };
+  return { coverage, agreement, offlineEval, overTime, lessons, disagreements: { total: dis.length, kinds: kindSummary, byRound }, signals };
+}
+
+interface MatchedEval {
+  brand: string;
+  source: string;
+  rubricVersion: string;
+  owner: EvalVerdict;
+  judge: EvalVerdict;
+}
+
+function evalStat(xs: MatchedEval[], who?: string): EvalStat {
+  let bothPass = 0;
+  let bothSendBack = 0;
+  let tooLenient = 0;
+  let tooStrict = 0;
+  for (const x of xs) {
+    if (x.judge === "pass" && x.owner === "pass") bothPass++;
+    else if (x.judge === "send_back" && x.owner === "send_back") bothSendBack++;
+    else if (x.judge === "pass" && x.owner === "send_back") tooLenient++;
+    else tooStrict++;
+  }
+  const n = xs.length;
+  const agreed = bothPass + bothSendBack;
+  const warning = n < SMALL_TOTAL
+    ? (who
+      ? `Only ${n} blind eval clips so far for ${who}: too few for firm conclusions.`
+      : `Only ${n} blind eval clips so far: too few for firm conclusions. Numbers below are what exists.`)
+    : undefined;
+  return {
+    n,
+    agreed,
+    rate: rate(agreed, n),
+    wilson: wilson(agreed, n),
+    kappa: cohenKappa(bothPass, tooLenient, tooStrict, bothSendBack),
+    bothPass,
+    bothSendBack,
+    tooLenient,
+    tooStrict,
+    ...(warning ? { warning } : {}),
+  };
+}
+
+function buildOfflineEval(data: EvalData | undefined): OfflineEvalReport {
+  const itemsById = new Map((data?.items ?? []).map((it) => [it.id, it]));
+  const latestLabels = new Map<string, EvalLabelInfo>();
+  for (const l of data?.labels ?? []) latestLabels.set(l.item, l);
+  const latestJudges = new Map<string, EvalJudgeInfo>();
+  for (const j of data?.judge ?? []) latestJudges.set(j.item, j);
+
+  let labelledNotJudged = 0;
+  let judgedNotLabelled = 0;
+  const matched: MatchedEval[] = [];
+
+  for (const [id, label] of latestLabels) {
+    const j = latestJudges.get(id);
+    if (!j) {
+      labelledNotJudged++;
+      continue;
+    }
+    const item = itemsById.get(id);
+    matched.push({
+      brand: item?.brand ?? "unknown",
+      source: item?.source ?? "unknown",
+      rubricVersion: `${j.rubric} v${j.rubricVersion}`,
+      owner: label.verdict,
+      judge: j.verdict === "pass" ? "pass" : "send_back",
+    });
+  }
+  for (const id of latestJudges.keys()) {
+    if (!latestLabels.has(id)) judgedNotLabelled++;
+  }
+
+  const brandNames = [...new Set(matched.map((m) => m.brand))].sort();
+  const sourceOrder = ["own", "public", "variant"];
+  const sourceNames = [
+    ...sourceOrder.filter((s) => matched.some((m) => m.source === s)),
+    ...[...new Set(matched.map((m) => m.source))].filter((s) => !sourceOrder.includes(s)).sort(),
+  ];
+  const rubricNames = [...new Set(matched.map((m) => m.rubricVersion))].sort();
+
+  return {
+    overall: evalStat(matched),
+    brands: Object.fromEntries(brandNames.map((b) => [b, evalStat(matched.filter((m) => m.brand === b), b)])),
+    sources: Object.fromEntries(sourceNames.map((s) => [s, evalStat(matched.filter((m) => m.source === s), s)])),
+    byRubricVersion: Object.fromEntries(rubricNames.map((rv) => [rv, evalStat(matched.filter((m) => m.rubricVersion === rv), rv)])),
+    labelledNotJudged,
+    judgedNotLabelled,
+  };
 }
 
 // ------------------------------------------------------------------ markdown
 
 const pct = (x: number | null) => (x == null ? "n/a" : `${(x * 100).toFixed(1)}%`);
 const ci = (w: [number, number] | null) => (w ? `${pct(w[0])} to ${pct(w[1])}` : "n/a");
+const fmtKappa = (k: number | null) => (k == null ? "n/a" : k.toFixed(3));
 
 function table(head: string[], rows: (string | number)[][]): string {
   return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
@@ -380,6 +574,31 @@ export function renderMarkdown(r: Report): string {
   out.push("## Agreement", "");
   const row = (name: string, s: Stat) => [name, s.n, s.agreed, pct(s.rate), ci(s.wilson), pct(s.last10Rate)];
   out.push(table(["Brand", "n", "Agreed", "Rate", "95% interval (Wilson)", "Last 10"], [...Object.entries(r.agreement.brands).map(([b, s]) => row(b, s)), row("All", r.agreement.overall)]), "");
+
+  out.push("## Offline eval (blind)", "");
+  const ev = r.offlineEval;
+  if (!ev.overall.n) {
+    out.push("No blind eval clips with both a label and a judge result yet.", "");
+  } else {
+    if (ev.overall.warning) out.push(`> ${ev.overall.warning}`, "");
+    const evRow = (name: string, s: EvalStat) => [
+      name, s.n, s.agreed, pct(s.rate), ci(s.wilson), fmtKappa(s.kappa),
+      s.bothPass, s.bothSendBack, s.tooLenient, s.tooStrict,
+    ];
+    const head = ["Group", "n", "Agreed", "Rate", "95% interval (Wilson)", "Cohen's kappa", "Both pass", "Both send back", "Too lenient", "Too strict"];
+    out.push(table(head, [
+      evRow("All", ev.overall),
+      ...Object.entries(ev.brands).map(([b, s]) => evRow(b, s)),
+      ...Object.entries(ev.sources).map(([src, s]) => evRow(`source: ${src}`, s)),
+    ]), "");
+    if (Object.keys(ev.byRubricVersion).length) {
+      out.push("By rubric version:", "", table(
+        ["Rubric version", ...head.slice(1)],
+        Object.entries(ev.byRubricVersion).map(([rv, s]) => evRow(rv, s)),
+      ), "");
+    }
+  }
+  out.push(`Labelled, not judged: ${ev.labelledNotJudged}. Judged, not labelled: ${ev.judgedNotLabelled}.`, "");
 
   out.push("## Over time", "", "Per calendar month (UTC):", "");
   for (const [b, t] of Object.entries(r.overTime.brands)) {

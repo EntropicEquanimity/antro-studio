@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Idea } from "../ideas/ideas.js";
 import { loadConfig } from "../config/config.js";
+import { VARIANT_KINDS, type EvalSource, type EvalVerdict, type VariantKind } from "../taste/eval.js";
 
 // Who is acting. Agents set STUDIO_ACTOR=agent:<name>; the person leaves it unset.
 // The rules for agents live in StudioApi. The MCP server always acts as an agent.
@@ -777,6 +778,99 @@ taste
     print(r, () => {
       console.log(`${r.name} v${r.version}, pass at ${r.passScore}`);
       for (const c of r.criteria) console.log(`  ${c.id.padEnd(12)} weight ${String(c.weight).padEnd(4)}${c.minScore ? ` must reach ${c.minScore}` : ""}  ${c.title}`);
+    });
+  });
+
+// ---------------------------------------------------------------- offline blind eval
+const evalCmd = program.command("eval").description("offline blind eval of the taste judge");
+
+evalCmd
+  .command("add")
+  .description("add a short clip (.mp4 file or supported URL) to the offline eval set")
+  .argument("<file-or-url>")
+  .requiredOption("--brand <brand>", "configured brand, e.g. EMG or BLS")
+  .addOption(new Option("--source <source>", "where the clip came from").choices(["own", "public"]))
+  .option("--note <text>", "optional short note or title")
+  .action(async (target: string, o: { brand: string; source?: EvalSource; note?: string }) => {
+    const isUrl = /^https?:\/\//i.test(target);
+    const item = await withApi((api) =>
+      api.evalAdd({
+        ...(isUrl ? { url: target } : { file: target }),
+        brand: o.brand,
+        source: o.source ?? (isUrl ? "public" : "own"),
+        note: o.note,
+      }),
+    );
+    print(item, () => console.log(`added ${item.id}  ${item.brand}  ${item.source}${item.note ? `  ${item.note}` : ""}`));
+  });
+
+evalCmd
+  .command("variant")
+  .description("make a deliberately flawed variant of an eval clip")
+  .argument("<item>", "parent eval item id")
+  .addOption(new Option("--kind <kind>", "flaw to introduce").choices([...VARIANT_KINDS]).makeOptionMandatory())
+  .action(async (item: string, o: { kind: VariantKind }) => {
+    const v = await withApi((api) => api.evalVariant(item, o.kind));
+    print(v, () => console.log(`created ${v.id}  ${v.brand}  variant:${v.variant}  (from ${v.parent})`));
+  });
+
+evalCmd
+  .command("list")
+  .description("list eval items with pack/label/judge presence flags (booleans only)")
+  .action(async () => {
+    const items = await withApi((api) => api.evalList());
+    print(items, () => {
+      if (!items.length) return console.log("no eval items yet");
+      for (const it of items) {
+        const flags = [it.hasPack ? "pack" : "-", it.hasLabel ? "label" : "-", it.hasJudge ? "judge" : "-"].join(" ");
+        const src = it.variant ? `variant:${it.variant}` : it.source;
+        console.log(`${it.id}  ${it.brand}  ${src.padEnd(20)} [${flags}]${it.note ? `  ${it.note}` : ""}`);
+      }
+    });
+  });
+
+evalCmd
+  .command("pack")
+  .description("build the review pack for one eval item, or all items with --all")
+  .argument("[item]", "eval item id")
+  .option("--all", "build review packs for every eval item")
+  .action(async (item: string | undefined, o: { all?: boolean }) => {
+    if (o.all) {
+      const res = await withApi((api) => api.evalPackAll());
+      print(res, () => {
+        if (!res.length) return console.log("no eval items to pack");
+        for (const r of res) console.log(`${r.item}  ${r.frames} frames  ${r.index}`);
+      });
+      return;
+    }
+    if (!item) throw new Error("give an eval item id, or --all");
+    const r = await withApi((api) => api.evalPack(item));
+    print(r, () => console.log(`${r.index}\n${r.frames.length} frames, ${r.audio.quiet.length} quiet stretches`));
+  });
+
+evalCmd
+  .command("label")
+  .description("record your blind verdict for an eval item (person only)")
+  .argument("<item>", "eval item id")
+  .argument("<verdict>", "pass or send-back")
+  .option("--reason <text>", "optional short reason")
+  .action(async (item: string, verdict: string, o: { reason?: string }) => {
+    const v: EvalVerdict = verdict === "pass" ? "pass" : verdict === "send-back" || verdict === "send_back" ? "send_back" : (() => { throw new Error(`verdict must be pass or send-back, got "${verdict}"`); })();
+    const rec = await withApi((api) => api.evalLabel(item, v, o.reason));
+    print(rec, () => console.log(`labelled ${rec.item}: ${rec.verdict}${rec.reason ? ` (${rec.reason})` : ""}`));
+  });
+
+evalCmd
+  .command("status")
+  .description("counts of eval items, packs, labels and judge results (no verdicts)")
+  .action(async () => {
+    const st = await withApi((api) => api.evalStatus());
+    print(st, () => {
+      console.log(`total ${st.total}  packed ${st.packed}  labelled ${st.labelled}  judged ${st.judged}  both ${st.both}`);
+      console.log(`labelled, not judged: ${st.labelledNotJudged}  |  judged, not labelled: ${st.judgedNotLabelled}`);
+      for (const [b, c] of Object.entries(st.byBrand).sort(([a], [d]) => a.localeCompare(d))) {
+        console.log(`  ${b}: total ${c.total}, packed ${c.packed}, labelled ${c.labelled}, judged ${c.judged}`);
+      }
     });
   });
 

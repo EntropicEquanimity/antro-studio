@@ -1,10 +1,17 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import type { Library } from "../library/library.js";
 import type { Timeline } from "../timeline/types.js";
 import type { Review, Rubric } from "./rubric.js";
 import { runHidden } from "../util/proc.js";
 
 const run = runHidden;
+
+export type PackRunner = (
+  file: string,
+  args: readonly string[],
+  opts?: object,
+) => Promise<{ stdout: string; stderr: string }>;
 
 export interface PackReference {
   id: string;
@@ -33,6 +40,8 @@ export interface PackInput {
   outDir: string;
   ffmpeg: string;
   ffprobe?: string;
+  /** Optional process runner (tests can replace ffmpeg/ffprobe without spawning). */
+  runner?: PackRunner;
 }
 
 export interface Frame {
@@ -55,9 +64,9 @@ interface VideoMeta {
   height?: number;
 }
 
-async function probeVideo(ffprobe: string, video: string): Promise<Partial<VideoMeta>> {
+async function probeVideo(ffprobe: string, video: string, exec: PackRunner): Promise<Partial<VideoMeta>> {
   try {
-    const { stdout } = await run(ffprobe, [
+    const { stdout } = await exec(ffprobe, [
       "-v", "error", "-print_format", "json", "-show_format", "-show_streams", video,
     ], { maxBuffer: 16 * 1024 * 1024 });
     const info = JSON.parse(stdout);
@@ -82,9 +91,10 @@ async function probeVideo(ffprobe: string, video: string): Promise<Partial<Video
 export async function buildReviewPack(i: PackInput): Promise<{ dir: string; index: string; frames: Frame[]; audio: AudioLevels }> {
   await fs.rm(i.outDir, { recursive: true, force: true });
   await fs.mkdir(i.outDir, { recursive: true });
+  const exec: PackRunner = i.runner ?? ((file, args, opts) => run(file, args, opts) as Promise<{ stdout: string; stderr: string }>);
   const t = i.timeline;
-  const audio = await audioLevels(i.ffmpeg, i.video);
-  const probed = t ? undefined : await probeVideo(i.ffprobe ?? "ffprobe", i.video);
+  const audio = await audioLevels(i.ffmpeg, i.video, 0.5, exec);
+  const probed = t ? undefined : await probeVideo(i.ffprobe ?? "ffprobe", i.video, exec);
   const meta: VideoMeta = t
     ? { durationMs: t.durationMs, width: t.width, height: t.height }
     : {
@@ -97,14 +107,14 @@ export async function buildReviewPack(i: PackInput): Promise<{ dir: string; inde
   const frames: Frame[] = [];
   for (const atS of frameTimes(t ?? { durationMs: meta.durationMs })) {
     const file = `frame-${atS.toFixed(1).padStart(5, "0")}s.jpg`;
-    await run(i.ffmpeg, ["-v", "error", "-y", "-ss", String(atS), "-i", i.video, "-frames:v", "1", "-vf", "scale=-2:720", "-q:v", "3", path.join(i.outDir, file)]);
+    await exec(i.ffmpeg, ["-v", "error", "-y", "-ss", String(atS), "-i", i.video, "-frames:v", "1", "-vf", "scale=-2:720", "-q:v", "3", path.join(i.outDir, file)]);
     frames.push({ file, atS, shows: t ? describeAt(t, atS * 1000) : "" });
   }
   const rows = Math.max(1, Math.ceil(Math.max(1, Math.floor(durS)) / 8));
-  await run(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-vf", `fps=1,scale=180:-2,tile=8x${rows}`, "-frames:v", "1", "-q:v", "4", path.join(i.outDir, "contact-sheet.jpg")]);
-  await run(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-filter_complex", "showwavespic=s=1600x240:split_channels=0:colors=#ffd23f", "-frames:v", "1", path.join(i.outDir, "waveform.png")]).catch(() => undefined);
+  await exec(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-vf", `fps=1,scale=180:-2,tile=8x${rows}`, "-frames:v", "1", "-q:v", "4", path.join(i.outDir, "contact-sheet.jpg")]);
+  await exec(i.ffmpeg, ["-v", "error", "-y", "-i", i.video, "-filter_complex", "showwavespic=s=1600x240:split_channels=0:colors=#ffd23f", "-frames:v", "1", path.join(i.outDir, "waveform.png")]).catch(() => undefined);
 
-  const pack = { ...i, frames, audio, ffmpeg: undefined, ffprobe: undefined, outDir: undefined };
+  const pack = { ...i, frames, audio, ffmpeg: undefined, ffprobe: undefined, outDir: undefined, runner: undefined };
   await fs.writeFile(path.join(i.outDir, "pack.json"), JSON.stringify(pack, null, 2) + "\n", "utf8");
   const index = path.join(i.outDir, "pack.md");
   await fs.writeFile(index, packMarkdown(i, frames, audio, meta), "utf8");
@@ -134,8 +144,9 @@ export function describeAt(t: Timeline, ms: number): string {
   return parts.join("; ") || "nothing on the timeline";
 }
 
-export async function audioLevels(ffmpeg: string, file: string, stepS = 0.5): Promise<AudioLevels> {
-  const { stdout } = await run(ffmpeg, [
+export async function audioLevels(ffmpeg: string, file: string, stepS = 0.5, exec?: PackRunner): Promise<AudioLevels> {
+  const call: PackRunner = exec ?? ((f, a, o) => run(f, a, o) as Promise<{ stdout: string; stderr: string }>);
+  const { stdout } = await call(ffmpeg, [
     "-hide_banner", "-nostats", "-i", file, "-vn", "-af",
     `aresample=48000,asetnsamples=n=${Math.round(48000 * stepS)},astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-`,
     "-f", "null", "-",
@@ -256,4 +267,42 @@ function chunk<T>(xs: T[], n: number): T[][] {
   const out: T[][] = [];
   for (let k = 0; k < xs.length; k += n) out.push(xs.slice(k, k + n));
   return out;
+}
+
+/** Up to 3 rated references closest to a brand/format/style: brand fit, format and style facets. */
+export async function closestReferences(
+  library: Library,
+  libraryDir: string,
+  p: { brand: string; format: string; style?: string },
+): Promise<PackReference[]> {
+  const hits = library.search({ kind: "reference", limit: 500 });
+  const fit = `brand-${p.brand.toLowerCase()}`;
+  const scored: { score: number; ref: PackReference }[] = [];
+  for (const h of hits) {
+    const a = await library.get(h.id);
+    const v = (a?.data as any)?.verdict;
+    if (!a || !v?.rating || !v?.why) continue;
+    const f = a.facets ?? {};
+    let score = v.rating;
+    if (f.fit?.includes(fit)) score += 3;
+    else if (f.fit?.includes("either")) score += 1;
+    if (p.format === "short" && (a.data as any)?.measured?.aspect === "9:16") score += 1;
+    if (p.style && f.style?.some((x: string) => x.endsWith(p.style!))) score += 2;
+    if (p.brand === "EMG" && f.topic?.some((x: string) => x === "game-dev" || x === "indie-game-ad")) score += 2;
+    const media: string[] = (a.data as any)?.media ?? [];
+    scored.push({
+      score,
+      ref: {
+        id: a.id,
+        title: a.title,
+        rating: v.rating,
+        why: v.why,
+        copy: v.copy,
+        avoid: v.avoid,
+        stills: media.map((m) => path.join(libraryDir, m)),
+        facets: f,
+      },
+    });
+  }
+  return scored.sort((x, y) => y.score - x.score).slice(0, 3).map((x) => x.ref);
 }

@@ -96,6 +96,8 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (method === "GET" && url.pathname === "/app.js") return send(res, 200, "text/javascript; charset=utf-8", assets.js);
     if (method === "GET" && url.pathname === "/app.css") return send(res, 200, "text/css; charset=utf-8", assets.css);
     if (method === "GET" && url.pathname.startsWith("/file/")) return serveFile(req, res, url.pathname.slice(6));
+    const evalClip = method === "GET" ? url.pathname.match(/^\/(?:api\/)?eval\/clip\/([\w-]+)$/) : null;
+    if (evalClip) return await serveEvalClip(req, res, evalClip[1]);
 
     if (!url.pathname.startsWith("/api/")) throw new HttpError(404, "not found", "not_found");
     if (method !== "GET" && req.headers["x-studio-token"] !== token) throw new HttpError(403, "missing token; reload the page", "forbidden");
@@ -214,6 +216,19 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
       case "PUT /rubrics/:id": return api.rubricSave(id, { passScore: b.passScore === undefined ? undefined : Number(b.passScore), criteria: Array.isArray(b.criteria) ? b.criteria : undefined });
       case "POST /rubrics/proposals/dismiss": return void api.rubricProposalDismiss(need(b, "file"));
       case "GET /taste": return taste();
+      case "GET /eval/next": {
+        const skipRaw = url.searchParams.get("skip") ?? "";
+        const skip = skipRaw ? skipRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+        return api.evalNextToLabel({ skip });
+      }
+      case "POST /eval/label": {
+        const item = String(need(b, "item"));
+        const rawVerdict = String(need(b, "verdict"));
+        const verdict = rawVerdict === "pass" ? "pass" : rawVerdict === "send_back" || rawVerdict === "send-back" ? "send_back" : null;
+        if (!verdict) throw new HttpError(400, "verdict must be pass or send_back", "bad_request");
+        return api.evalLabel(item, verdict, b.reason ? String(b.reason) : undefined);
+      }
+      case "POST /eval/undo": return { undone: await api.evalUndoLabel() };
       case "POST /update/check": return updateJob("check");
       case "POST /update/install": return updateJob("install");
       case "POST /update/rollback": return updateJob("rollback");
@@ -359,6 +374,12 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     return { antro, update, checks, ollama: await llm.status(), actor: api.actor };
   }
 
+  async function serveEvalClip(req: http.IncomingMessage, res: http.ServerResponse, id: string): Promise<void> {
+    const file = await api.evalClipPath(id);
+    if (!existsSync(file) || !statSync(file).isFile()) throw new HttpError(404, "not found", "not_found");
+    streamMediaFile(req, res, file, "video/mp4");
+  }
+
   function serveFile(req: http.IncomingMessage, res: http.ServerResponse, rel: string): void {
     const decoded = decodeURIComponent(rel);
     let root: string, sub: string;
@@ -375,6 +396,10 @@ export async function startUi(studio: Studio, api: StudioApi, o: UiOptions = {})
     if (!file.startsWith(path.resolve(root) + path.sep) || !existsSync(file) || !statSync(file).isFile()) throw new HttpError(404, "not found", "not_found");
     const type = MIME[path.extname(file).toLowerCase()];
     if (!type) throw new HttpError(404, "not found", "not_found");
+    streamMediaFile(req, res, file, type);
+  }
+
+  function streamMediaFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, type: string): void {
     const size = statSync(file).size;
     const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
     if (range) {

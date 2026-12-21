@@ -45,6 +45,21 @@ If a video was edited outside the studio (for example in Remotion), run `studio 
 
 The **Taste** page shows how often the judge agreed with you, lets you change the pass mark, weights, must-reach scores and wording of each rubric (each save makes a new version and keeps the old file in `library/rubrics/history/`), lists the changes agents suggested with a button to remove each one, and shows your recent A/B picks.
 
+## Offline eval
+
+Measure how often the AI judge agrees with you on a fixed set of short clips without creating projects or publishing anything.
+
+- **Why blind**: you label each clip without seeing any judge score or verdict, and the **studio-eval-judge** subagent (`.claude/agents/studio-eval-judge.md`) judges each review pack without access to `labels.jsonl`. Neither side can anchor on the other.
+- **Commands**:
+  - `studio eval add <file|url> --brand <B> [--source own|public] [--note "..."]` — copy an `.mp4` (or download a supported URL) into the eval set.
+  - `studio eval variant <item> --kind cut-hook|quiet|frozen|placeholder` — generate a deliberately flawed copy (`cut-hook` drops the first 3 s, `quiet` drops audio −25 dB, `frozen` freezes a frame over the middle 40%, `placeholder` puts a grey `FOOTAGE NEEDED` card over the middle 30%).
+  - `studio eval list` — list items with booleans only (`pack`, `label`, `judge`; no verdicts).
+  - `studio eval pack <item|--all>` — build review packs (no timeline; uses the brand rubric, references, picks, lessons, and non-blocking output checks).
+  - `studio eval label <item> pass|send-back [--reason "..."]` — record your verdict from the CLI (person only), or use the **Eval** page (`#/eval`) in the web UI to watch clips in a shuffled blind queue with Pass, Send back, Skip, and Undo last.
+  - `studio eval status` — show counts only (total, packed, labelled, judged, unmatched).
+- **Where data lives**: `<studio home>/library/eval/` (`items/<id>/clip.mp4`, `item.json`, `pack/`, `labels.jsonl`, `judge.jsonl`). It is git-ignored (`/library/eval/`) and stays local only because it holds other creators' clips and your taste labels.
+- **Report**: `npm run taste-report` (`tools/taste-report`) loads `library/eval/` and prints an **Offline eval (blind)** section right after **Agreement**, with agreement rate, 95% Wilson interval, Cohen's kappa, the 2×2 breakdown (both pass, both send back, too lenient, too strict) overall, per brand, per source, and by rubric version, plus unmatched counts.
+
 ## Not yet
 
 - Antro's vetoes, retention and views feed in at S4.
