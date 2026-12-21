@@ -522,6 +522,24 @@ program
     if (!res.report.pass) process.exitCode = 2;
   });
 
+const preview = program.command("preview").description("external preview renders");
+
+preview
+  .command("adopt")
+  .description("adopt an external MP4 as the project's preview, run output hard checks, and advance Preview if passing")
+  .argument("<project>")
+  .requiredOption("--file <mp4>", "path to the rendered .mp4 file")
+  .option("--script <file>", "optional file with the words actually spoken (shown to the judge instead of script.md)")
+  .action(async (id: string, o: { file: string; script?: string }) => {
+    const script = o.script ? readFileSync(o.script === "-" ? 0 : o.script, "utf8") : undefined;
+    const res = await withApi((api) => api.adoptRender(id, o.file, { script }));
+    print(res, () => {
+      console.log(res.file);
+      printChecks(res.report.results);
+    });
+    if (!res.report.pass) process.exitCode = 2;
+  });
+
 program
   .command("check")
   .description("run the hard checks on the timeline and the latest render")

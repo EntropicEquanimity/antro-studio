@@ -1,3 +1,4 @@
+import { promises as fs } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -203,6 +204,19 @@ export function createMcpServer(studio: Studio, actor = mcpActor()): McpServer {
     });
     return res;
   });
+  tool(
+    "render_adopt",
+    "Take an MP4 rendered outside the studio (e.g. a Remotion edit) as the project's preview: copies it to renders/preview.mp4, runs the output hard checks (timeline checks are skipped), and finishes the Preview stage if it passes. Optional scriptFile: the words actually spoken, shown to the judge instead of script.md.",
+    {
+      id: projectId,
+      file: z.string().describe("path to the external .mp4 file"),
+      scriptFile: z.string().optional().describe("path to a file with the words actually spoken"),
+    },
+    async (a) => {
+      const script = a.scriptFile ? await fs.readFile(a.scriptFile, "utf8") : undefined;
+      return api.adoptRender(a.id, a.file, { script });
+    },
+  );
   tool("timeline_edit", "One simple, undoable edit of the cut (logged under your name). op: trim {shot,startMs?,durationMs?}, drop {shot}, move {shot,to}, caption {from,to,text?,startMs?,endMs?} (caption word indexes; see cockpit), volume {lane: voice|music|sfx,index,volume 0..1}, sfxMove {index,atMs}, sfxDelete {index}, musicSwap {index,assetId}. Shots play back to back: drop/move/trim close gaps but do not move voice or captions. Render a preview afterwards.", {
     id: projectId,
     op: z.enum(["trim", "drop", "move", "caption", "volume", "sfxMove", "sfxDelete", "musicSwap"]),
